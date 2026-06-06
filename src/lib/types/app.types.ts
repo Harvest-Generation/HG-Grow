@@ -1,0 +1,27 @@
+export type UserRole = 'admin' | 'teacher' | 'learner'
+
+export type ModuleStatus = 'not_started' | 'in_progress' | 'completed'
+
+export type ActivityEvent =
+  | 'module_opened'
+  | 'pdf_downloaded'
+  | 'module_completed'
+  | 'module_started'
+  | 'user_login'
+  | 'teacher_assigned'
+  | 'teacher_unassigned'
+  | 'module_created'
+  | 'module_updated'
+  | 'pdf_uploaded'
+
+export type ActionResult<T = void> =
+  | { success: true; data: T }
+  | { success: false; error: string }
+
+export interface SessionUser {
+  id: string
+  email: string
+  fullName: string | null
+  role: UserRole
+  avatarUrl: string | null
+}

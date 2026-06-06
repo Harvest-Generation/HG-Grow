@@ -1,0 +1,55 @@
+'use client'
+
+import { useState, useTransition } from 'react'
+import { toast } from 'sonner'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { updateUserRole } from '@/lib/actions/auth.actions'
+import type { UserRole } from '@/lib/types/app.types'
+
+interface RoleSelectorProps {
+  userId: string
+  currentRole: UserRole
+}
+
+export function RoleSelector({ userId, currentRole }: RoleSelectorProps) {
+  const [isPending, startTransition] = useTransition()
+  const [optimisticRole, setOptimisticRole] = useState<UserRole>(currentRole)
+
+  function onRoleChange(value: any) {
+    if (!value) return;
+    const newRole = value as UserRole;
+    if (newRole === currentRole) return
+
+    setOptimisticRole(newRole)
+    startTransition(async () => {
+      const result = await updateUserRole({ userId, role: newRole })
+      if (!result.success) {
+        toast.error(result.error)
+        setOptimisticRole(currentRole) // Revert on failure
+        return
+      }
+      toast.success('Role updated successfully')
+    })
+  }
+
+  return (
+    <Select value={optimisticRole} onValueChange={onRoleChange} disabled={isPending}>
+      <SelectTrigger
+        className="w-24 h-7 px-2 text-xs font-serif bg-transparent border-slate-200/60 focus:ring-1 focus:ring-slate-900 outline-none rounded-none border hover:bg-slate-50"
+      >
+        <SelectValue placeholder="Select role" />
+      </SelectTrigger>
+      <SelectContent className="bg-white border-slate-200 text-slate-900 rounded-none shadow-sm font-serif text-sm">
+        <SelectItem value="learner" className="focus:bg-slate-50 focus:text-slate-900 rounded-none cursor-pointer">Learner</SelectItem>
+        <SelectItem value="teacher" className="focus:bg-slate-50 focus:text-slate-900 rounded-none cursor-pointer">Teacher</SelectItem>
+        <SelectItem value="admin" className="focus:bg-slate-50 focus:text-slate-900 rounded-none cursor-pointer">Admin</SelectItem>
+      </SelectContent>
+    </Select>
+  )
+}

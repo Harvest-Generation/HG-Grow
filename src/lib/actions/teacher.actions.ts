@@ -1,0 +1,149 @@
+'use server'
+
+import { createServerClient } from '@/lib/supabase/server'
+import { subDays, formatDistanceToNow } from 'date-fns'
+import type { ActionResult } from '@/lib/types/app.types'
+
+export interface TeacherLearner {
+  id: string
+  fullName: string | null
+  avatarUrl: string | null
+  currentModule: string | null
+  progress: number
+  status: 'active' | 'inactive'
+  lastActive: string | null
+}
+
+export interface TeacherDashboardData {
+  stats: {
+    assignedLearners: number
+    completedToday: number
+    inactiveLearners: number
+  }
+  learners: TeacherLearner[]
+  recentActivity: {
+    id: string
+    userName: string
+    action: string
+    time: string
+    color: string
+  }[]
+}
+
+export async function getTeacherDashboardData(): Promise<ActionResult<TeacherDashboardData>> {
+  try {
+    const supabase = await createServerClient()
+    const { data: { session } } = await supabase.auth.getSession()
+    if (!session) return { success: false, error: 'Unauthenticated' }
+
+    const teacherId = session.user.id
+    const sevenDaysAgo = subDays(new Date(), 7).toISOString()
+    const today = new Date()
+    today.setHours(0, 0, 0, 0)
+
+    // 1. Get assigned learners
+    const { data: assignments, error: assignmentsError } = await supabase
+      .from('teacher_assignments')
+      .select('learner_id, users!teacher_assignments_learner_id_fkey(id, full_name, avatar_url)')
+      .eq('teacher_id', teacherId)
+      .eq('is_active', true)
+
+    if (assignmentsError) throw assignmentsError
+
+    const learnerIds = assignments?.map(a => a.learner_id) || []
+    if (learnerIds.length === 0) {
+      return {
+        success: true,
+        data: {
+          stats: { assignedLearners: 0, completedToday: 0, inactiveLearners: 0 },
+          learners: [],
+          recentActivity: []
+        }
+      }
+    }
+
+    // 2. Get learner progress and activity
+    const { data: allProgress } = await supabase
+      .from('learner_progress')
+      .select('*, modules(title)')
+      .in('learner_id', learnerIds)
+
+    const { data: allActivity } = await supabase
+      .from('activity_logs')
+      .select('user_id, created_at, event, users(full_name)')
+      .in('user_id', learnerIds)
+      .order('created_at', { ascending: false })
+
+    // 3. Process learners
+    const mappedLearners: TeacherLearner[] = (assignments ?? []).map(a => {
+      const learner = a.users as any
+      const learnerProgress = allProgress?.filter(p => p.learner_id === learner.id) || []
+      const latestActivity = allActivity?.find(act => act.user_id === learner.id)
+      
+      const completedModules = learnerProgress.filter(p => p.status === 'completed').length
+      const currentModule = learnerProgress.find(p => p.status === 'in_progress')?.modules?.title || 'None'
+      const isInactive = latestActivity ? new Date(latestActivity.created_at) < new Date(sevenDaysAgo) : true
+
+      return {
+        id: learner.id,
+        fullName: learner.full_name,
+        avatarUrl: learner.avatar_url,
+        currentModule,
+        progress: Math.round((completedModules / 5) * 100), // Assuming 5 modules for now
+        status: isInactive ? 'inactive' : 'active',
+        lastActive: latestActivity?.created_at ?? null
+      }
+    })
+
+    // 4. Calculate stats
+    const completedTodayCount = allProgress?.filter(p => 
+      p.status === 'completed' && 
+      p.completed_at && 
+      new Date(p.completed_at).getTime() >= today.getTime()
+    ).length ?? 0
+
+    const inactiveCount = mappedLearners.filter(l => l.status === 'inactive').length
+
+    // 5. Recent Activity
+    const recentActivity = (allActivity?.slice(0, 5) ?? []).map(act => {
+      const userName = (act.users as any)?.full_name || 'Someone'
+      let action = 'active'
+      let color = 'bg-blue-500'
+
+      if (act.event === 'module_completed') {
+        action = 'completed a module'
+        color = 'bg-emerald-500'
+      } else if (act.event === 'module_started') {
+        action = 'started a module'
+        color = 'bg-indigo-500'
+      } else if (act.event === 'pdf_downloaded') {
+        action = 'downloaded notes'
+        color = 'bg-amber-500'
+      }
+
+      return {
+        id: Math.random().toString(),
+        userName,
+        action,
+        time: act.created_at,
+        color
+      }
+    })
+
+    return {
+      success: true,
+      data: {
+        stats: {
+          assignedLearners: learnerIds.length,
+          completedToday: completedTodayCount,
+          inactiveLearners: inactiveCount
+        },
+        learners: mappedLearners,
+        recentActivity
+      }
+    }
+  } catch (err) {
+    console.error('[getTeacherDashboardData]', err)
+    return { success: false, error: 'Failed to load teacher dashboard' }
+  }
+}

@@ -1,0 +1,33 @@
+import { redirect } from 'next/navigation'
+import { createServerClient as createClient } from '@/lib/supabase/server'
+import { AppLayout } from '@/components/layout/app-layout'
+
+export default async function TeacherLayout({
+  children,
+}: {
+  children: React.ReactNode
+}) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+
+  if (!user) {
+    redirect('/auth/login')
+  }
+
+  const { data: profile } = await supabase
+    .from('users')
+    .select('role, full_name, email')
+    .eq('id', user.id)
+    .single()
+
+  if (!profile || (profile.role !== 'teacher' && profile.role !== 'admin')) {
+    if (profile?.role === 'admin') redirect('/admin')
+    redirect('/learner')
+  }
+
+  return (
+    <AppLayout user={{ ...profile, role: profile.role as import('@/lib/types/app.types').UserRole, email: profile.email || user.email! }}>
+      {children}
+    </AppLayout>
+  )
+}

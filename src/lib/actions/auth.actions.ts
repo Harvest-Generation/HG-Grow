@@ -1,0 +1,241 @@
+'use server'
+
+import { createServerClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { revalidatePath } from 'next/cache'
+import { redirect } from 'next/navigation'
+import { logEvent } from './activity.actions'
+import { createUserSchema, updateUserRoleSchema } from '@/lib/schemas/user.schema'
+import { requestResetSchema, updatePasswordSchema } from '@/lib/schemas/auth.schemas'
+import type { ActionResult, SessionUser, UserRole } from '@/lib/types/app.types'
+import type { CreateUserInput, UpdateUserRoleInput } from '@/lib/schemas/user.schema'
+import type { RequestResetInput, UpdatePasswordInput } from '@/lib/schemas/auth.schemas'
+
+export async function getSessionUser(): Promise<ActionResult<SessionUser>> {
+  try {
+    const supabase = await createServerClient()
+    const { data: { user }, error: userError } = await supabase.auth.getUser()
+
+    if (userError || !user) {
+      return { success: false, error: 'Unauthenticated' }
+    }
+
+    const { data: userRow, error: rowError } = await supabase
+      .from('users')
+      .select('id, email, full_name, role, avatar_url')
+      .eq('id', user.id)
+      .single()
+
+    if (rowError || !userRow) {
+      return { success: false, error: 'User profile not found' }
+    }
+
+    return {
+      success: true,
+      data: {
+        id: userRow.id,
+        email: userRow.email,
+        fullName: userRow.full_name,
+        role: userRow.role as UserRole,
+        avatarUrl: userRow.avatar_url,
+      }
+    }
+  } catch (err) {
+    console.error('[getSessionUser]', err)
+    return { success: false, error: 'Operation failed. Please try again.' }
+  }
+}
+
+export async function signInWithPassword(email: string, password: string): Promise<ActionResult<{ role: string }>> {
+  try {
+    const supabase = await createServerClient()
+
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password })
+
+    if (error) {
+      return { success: false, error: 'Invalid email or password.' }
+    }
+
+    if (!data.user) {
+      return { success: false, error: 'Sign in failed. Please try again.' }
+    }
+
+    // Fetch role from users table
+    const { data: userRow } = await supabase
+      .from('users')
+      .select('role')
+      .eq('id', data.user.id)
+      .single()
+
+    const role = userRow?.role ?? 'learner'
+
+    revalidatePath('/', 'layout')
+    return { success: true, data: { role } }
+  } catch (err) {
+    console.error('[signInWithPassword]', err)
+    return { success: false, error: 'Operation failed. Please try again.' }
+  }
+}
+
+export async function signOut(): Promise<ActionResult<void>> {
+  try {
+    const supabase = await createServerClient()
+    await supabase.auth.signOut()
+    revalidatePath('/', 'layout')
+    return { success: true, data: undefined }
+  } catch (err) {
+    console.error('[signOut]', err)
+    return { success: false, error: 'Operation failed. Please try again.' }
+  }
+}
+
+export async function createUser(input: CreateUserInput): Promise<ActionResult<{ id: string }>> {
+  try {
+    // 1. Authenticate + authorize (admin only)
+    const supabase = await createServerClient()
+    const { data: { session } } = await supabase.auth.getSession()
+    if (!session) return { success: false, error: 'Unauthenticated' }
+
+    const { data: caller } = await supabase
+      .from('users')
+      .select('role')
+      .eq('id', session.user.id)
+      .single()
+
+    if (!caller || caller.role !== 'admin') {
+      return { success: false, error: 'Unauthorized' }
+    }
+
+    // 2. Validate input
+    const parsed = createUserSchema.safeParse(input)
+    if (!parsed.success) return { success: false, error: parsed.error.issues[0].message }
+
+    const { email, fullName, role, password } = parsed.data
+
+    // 3. Create auth user via service role (bypasses email confirmation)
+    const adminClient = createAdminClient()
+    const { data: authData, error: authError } = await adminClient.auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+      user_metadata: { full_name: fullName },
+    })
+
+    if (authError || !authData.user) {
+      console.error('[createUser] auth.admin.createUser failed:', authError)
+      // Surface duplicate email as a friendly message
+      if (authError?.message?.includes('already registered')) {
+        return { success: false, error: 'A user with this email already exists.' }
+      }
+      return { success: false, error: 'Failed to create user account. Please try again.' }
+    }
+
+    // 4. The handle_new_user trigger has inserted a public.users row.
+    //    Update it to set the correct role (trigger defaults to no role/learner).
+    const { error: updateError } = await supabase
+      .from('users')
+      .update({ role, full_name: fullName })
+      .eq('id', authData.user.id)
+
+    if (updateError) {
+      console.error('[createUser] Failed to set role:', updateError)
+      // Auth user was created — don't fail silently, but log it
+      // The admin can fix the role manually
+    }
+
+    // 5. If learner, create learner_profile row
+    if (role === 'learner') {
+      await supabase
+        .from('learner_profiles')
+        .insert({ user_id: authData.user.id, whatsapp_opt_in: false })
+    }
+
+    // 6. Log + revalidate
+    await logEvent(session.user.id, 'user_login', 'users', authData.user.id, {
+      action: 'admin_created',
+      created_role: role,
+    })
+    revalidatePath('/admin/users')
+
+    return { success: true, data: { id: authData.user.id } }
+  } catch (err) {
+    console.error('[createUser]', err)
+    return { success: false, error: 'Operation failed. Please try again.' }
+  }
+}
+
+export async function updateUserRole(input: UpdateUserRoleInput): Promise<ActionResult<void>> {
+  try {
+    const supabase = await createServerClient()
+    const { data: { session } } = await supabase.auth.getSession()
+    if (!session) return { success: false, error: 'Unauthenticated' }
+
+    const { data: caller } = await supabase
+      .from('users')
+      .select('role')
+      .eq('id', session.user.id)
+      .single()
+
+    if (!caller || caller.role !== 'admin') {
+      return { success: false, error: 'Unauthorized' }
+    }
+
+    const parsed = updateUserRoleSchema.safeParse(input)
+    if (!parsed.success) return { success: false, error: parsed.error.issues[0].message }
+
+    const { error } = await supabase
+      .from('users')
+      .update({ role: parsed.data.role })
+      .eq('id', parsed.data.userId)
+
+    if (error) throw error
+
+    revalidatePath('/admin/users')
+    return { success: true, data: undefined }
+  } catch (err) {
+    console.error('[updateUserRole]', err)
+    return { success: false, error: 'Operation failed. Please try again.' }
+  }
+}
+
+export async function requestPasswordReset(input: RequestResetInput): Promise<ActionResult<void>> {
+  try {
+    const parsed = requestResetSchema.safeParse(input)
+    if (!parsed.success) return { success: false, error: parsed.error.issues[0].message }
+
+    const supabase = await createServerClient()
+    const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
+      redirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/auth/reset-password?update=true`,
+    })
+
+    if (error) {
+      console.error('[requestPasswordReset]', error)
+      // Don't reveal whether email exists
+    }
+
+    return { success: true, data: undefined }
+  } catch (err) {
+    console.error('[requestPasswordReset]', err)
+    return { success: false, error: 'Operation failed. Please try again.' }
+  }
+}
+
+export async function updatePassword(input: UpdatePasswordInput): Promise<ActionResult<void>> {
+  try {
+    const parsed = updatePasswordSchema.safeParse(input)
+    if (!parsed.success) return { success: false, error: parsed.error.issues[0].message }
+
+    const supabase = await createServerClient()
+    const { error } = await supabase.auth.updateUser({ password: parsed.data.password })
+
+    if (error) {
+      console.error('[updatePassword]', error)
+      return { success: false, error: 'Failed to update password. Your session may have expired.' }
+    }
+
+    return { success: true, data: undefined }
+  } catch (err) {
+    console.error('[updatePassword]', err)
+    return { success: false, error: 'Operation failed. Please try again.' }
+  }
+}
