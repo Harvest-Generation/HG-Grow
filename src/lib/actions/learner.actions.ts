@@ -1,6 +1,7 @@
 'use server'
 
 import { createServerClient } from '@/lib/supabase/server'
+import { logEvent } from './activity.actions'
 import type { ActionResult } from '@/lib/types/app.types'
 
 export interface LearnerModule {
@@ -30,16 +31,15 @@ export interface LearnerDashboardData {
 export async function getLearnerDashboardData(): Promise<ActionResult<LearnerDashboardData>> {
   try {
     const supabase = await createServerClient()
-    const { data: { session } } = await supabase.auth.getSession()
-    if (!session) return { success: false, error: 'Unauthenticated' }
+    const { data: { user }, error: userError } = await supabase.auth.getUser()
+    if (userError || !user) return { success: false, error: 'Unauthenticated' }
 
-    const userId = session.user.id
+    const userId = user.id
 
     // 1. Get published modules
-    // DEBUG: We fetch without join first to see if it's the join failing
     const { data: modules, error: modulesError } = await supabase
       .from('modules')
-      .select('*')
+      .select('*, module_versions(*)')
       .eq('is_published', true)
       .is('deleted_at', null)
       .order('module_order', { ascending: true })
@@ -47,18 +47,6 @@ export async function getLearnerDashboardData(): Promise<ActionResult<LearnerDas
     if (modulesError) {
       console.error('[getLearnerDashboardData] Modules query failed:', JSON.stringify(modulesError, null, 2))
       return { success: false, error: modulesError.message }
-    }
-
-    // Fetch versions separately if needed to isolate errors
-    const moduleIds = modules.map(m => m.id)
-    const { data: versions, error: versionsError } = await supabase
-      .from('module_versions')
-      .select('*')
-      .in('module_id', moduleIds)
-      .eq('is_current', true)
-
-    if (versionsError) {
-      console.error('[getLearnerDashboardData] Versions query failed:', JSON.stringify(versionsError, null, 2))
     }
 
     // 2. Get learner progress
@@ -75,7 +63,7 @@ export async function getLearnerDashboardData(): Promise<ActionResult<LearnerDas
     // 3. Get assigned teacher
     const { data: assignment, error: assignmentError } = await supabase
       .from('teacher_assignments')
-      .select('teacher:users!teacher_id(full_name, avatar_url)')
+      .select('teacher:users!teacher_assignments_teacher_id_fkey(full_name, avatar_url)')
       .eq('learner_id', userId)
       .eq('is_active', true)
       .maybeSingle()
@@ -91,11 +79,10 @@ export async function getLearnerDashboardData(): Promise<ActionResult<LearnerDas
 
     // 4. Map data
     const progressMap = new Map(progress?.map(p => [p.module_id, p]))
-    const versionsMap = new Map(versions?.map(v => [v.module_id, v]))
     
     const mappedModules: LearnerModule[] = (modules || []).map(m => {
       const p = progressMap.get(m.id)
-      const currentVersion = versionsMap.get(m.id)
+      const currentVersion = (m.module_versions as any[])?.find(v => v.is_current)
       
       return {
         id: m.id,
@@ -127,6 +114,6 @@ export async function getLearnerDashboardData(): Promise<ActionResult<LearnerDas
     }
   } catch (err) {
     console.error('[getLearnerDashboardData] Generic error:', err)
-    return { success: false, error: 'Internal server error' }
+    return { success: false, error: 'Internal system error' }
   }
 }

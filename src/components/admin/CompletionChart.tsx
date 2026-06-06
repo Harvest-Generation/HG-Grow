@@ -21,36 +21,37 @@ interface CompletionChartProps {
 
 export function CompletionChart({ data }: CompletionChartProps) {
   return (
-    <div className="w-full aspect-[4/3] md:aspect-[16/9] lg:aspect-[2/1] min-h-[300px] mt-4">
+    <div className="w-full aspect-[4/3] md:aspect-[16/9] lg:aspect-[2.5/1] min-h-[300px]">
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+        <BarChart data={data} margin={{ top: 0, right: 0, left: -20, bottom: 0 }}>
+          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f8fafc" />
           <XAxis 
             dataKey="title" 
             axisLine={false} 
             tickLine={false} 
-            tick={{ fill: '#94a3b8', fontSize: 10 }}
+            tick={{ fill: '#94a3b8', fontSize: 10, fontFamily: 'serif', italic: true }}
             interval={0}
           />
           <YAxis 
             axisLine={false} 
             tickLine={false} 
-            tick={{ fill: '#94a3b8', fontSize: 10 }}
+            tick={{ fill: '#94a3b8', fontSize: 10, fontFamily: 'serif' }}
             domain={[0, 100]}
           />
           <Tooltip 
             cursor={{ fill: '#f8fafc' }}
             contentStyle={{ 
               borderRadius: '0px', 
-              border: '1px solid #e2e8f0',
-              boxShadow: 'none',
+              border: '1px solid #f1f5f9',
+              boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.02)',
               fontSize: '12px',
-              fontFamily: 'serif'
+              fontFamily: 'serif',
+              fontStyle: 'italic'
             }}
           />
-          <Bar dataKey="completionRate" radius={[0, 0, 0, 0]}>
+          <Bar dataKey="completionRate" barSize={24}>
             {data.map((_, index) => (
-              <Cell key={`cell-${index}`} fill="#0f172a" />
+              <Cell key={`cell-${index}`} fill="#475569" fillOpacity={0.1} stroke="#475569" strokeWidth={0.5} className="hover:fill-opacity-100 transition-all duration-500 cursor-crosshair" />
             ))}
           </Bar>
         </BarChart>

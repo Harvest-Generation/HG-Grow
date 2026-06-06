@@ -33,10 +33,10 @@ export interface TeacherDashboardData {
 export async function getTeacherDashboardData(): Promise<ActionResult<TeacherDashboardData>> {
   try {
     const supabase = await createServerClient()
-    const { data: { session } } = await supabase.auth.getSession()
-    if (!session) return { success: false, error: 'Unauthenticated' }
+    const { data: { user }, error: userError } = await supabase.auth.getUser()
+    if (userError || !user) return { success: false, error: 'Unauthenticated' }
 
-    const teacherId = session.user.id
+    const teacherId = user.id
     const sevenDaysAgo = subDays(new Date(), 7).toISOString()
     const today = new Date()
     today.setHours(0, 0, 0, 0)
@@ -108,17 +108,17 @@ export async function getTeacherDashboardData(): Promise<ActionResult<TeacherDas
     const recentActivity = (allActivity?.slice(0, 5) ?? []).map(act => {
       const userName = (act.users as any)?.full_name || 'Someone'
       let action = 'active'
-      let color = 'bg-blue-500'
+      let color = 'bg-slate-900'
 
       if (act.event === 'module_completed') {
-        action = 'completed a module'
-        color = 'bg-emerald-500'
+        action = 'mastered a curriculum area'
+        color = 'bg-emerald-400'
       } else if (act.event === 'module_started') {
-        action = 'started a module'
-        color = 'bg-indigo-500'
+        action = 'began a new study'
+        color = 'bg-primary'
       } else if (act.event === 'pdf_downloaded') {
-        action = 'downloaded notes'
-        color = 'bg-amber-500'
+        action = 'retrieved study material'
+        color = 'bg-slate-400'
       }
 
       return {
@@ -144,6 +144,6 @@ export async function getTeacherDashboardData(): Promise<ActionResult<TeacherDas
     }
   } catch (err) {
     console.error('[getTeacherDashboardData]', err)
-    return { success: false, error: 'Failed to load teacher dashboard' }
+    return { success: false, error: 'Internal system error' }
   }
 }

@@ -6,37 +6,44 @@ import { logEvent } from './activity.actions'
 import { z } from 'zod'
 import type { ActionResult } from '@/lib/types/app.types'
 
+/**
+ * Validation Schemas
+ */
 const moduleSchema = z.object({
   title: z.string().min(1, 'Title is required'),
   description: z.string().optional(),
-  category: z.string().optional(),
-  estimated_minutes: z.number().int().positive().optional(),
+  category: z.string().min(1, 'Category is required'),
+  estimated_minutes: z.coerce.number().int().positive().optional(),
 })
 
+/**
+ * Authorization Helpers
+ */
 async function requireAdmin() {
   const supabase = await createServerClient()
-  const { data: { session } } = await supabase.auth.getSession()
-  if (!session) return { error: 'Unauthenticated' }
+  const { data: { user }, error: userError } = await supabase.auth.getUser()
+  if (userError || !user) return { error: 'Unauthenticated' }
 
-  // Use the is_admin() function to avoid recursive policy issues
+  // RPC-based check to prevent RLS recursion
   const { data: isAdmin } = await supabase.rpc('is_admin')
   
   if (!isAdmin) {
-    // Fallback check if RPC isn't available or fails
-    const { data: caller } = await supabase
+    // Fallback: direct check (safe if recursion is handled in DB)
+    const { data: profile } = await supabase
       .from('users')
       .select('role')
-      .eq('id', session.user.id)
+      .eq('id', user.id)
       .single()
     
-    if (!caller || caller.role !== 'admin') {
-      return { error: 'Unauthorized' }
-    }
+    if (profile?.role !== 'admin') return { error: 'Unauthorized' }
   }
 
-  return { supabase, userId: session.user.id }
+  return { supabase, userId: user.id }
 }
 
+/**
+ * Module Management
+ */
 export async function getModules() {
   const supabase = await createServerClient()
   const { data } = await supabase
@@ -49,11 +56,11 @@ export async function getModules() {
 }
 
 export async function createModule(input: z.infer<typeof moduleSchema>): Promise<ActionResult<{ id: string }>> {
-  const { error: authError, supabase, userId } = await requireAdmin()
-  if (authError || !supabase || !userId) return { success: false, error: authError ?? 'Unauthorized' }
+  const auth = await requireAdmin()
+  if (auth.error) return { success: false, error: auth.error }
+  const { supabase, userId } = auth
 
   try {
-    // 1. Get current max order
     const { data: maxOrderData } = await supabase
       .from('modules')
       .select('module_order')
@@ -62,13 +69,12 @@ export async function createModule(input: z.infer<typeof moduleSchema>): Promise
     
     const nextOrder = (maxOrderData?.[0]?.module_order || 0) + 1
 
-    // 2. Insert module
     const { data, error } = await supabase
       .from('modules')
       .insert({
         ...input,
         module_order: nextOrder,
-        is_published: false // Default to draft
+        is_published: false
       })
       .select()
       .single()
@@ -79,15 +85,16 @@ export async function createModule(input: z.infer<typeof moduleSchema>): Promise
     revalidatePath('/admin/modules')
     
     return { success: true, data: { id: data.id } }
-  } catch (err) {
+  } catch (err: any) {
     console.error('[createModule]', err)
-    return { success: false, error: 'Failed to create module' }
+    return { success: false, error: 'Database transaction failed' }
   }
 }
 
 export async function deleteModule(id: string): Promise<ActionResult<void>> {
-  const { error: authError, supabase, userId } = await requireAdmin()
-  if (authError || !supabase || !userId) return { success: false, error: authError ?? 'Unauthorized' }
+  const auth = await requireAdmin()
+  if (auth.error) return { success: false, error: auth.error }
+  const { supabase, userId } = auth
 
   try {
     const { error } = await supabase
@@ -102,19 +109,47 @@ export async function deleteModule(id: string): Promise<ActionResult<void>> {
     return { success: true, data: undefined }
   } catch (err) {
     console.error('[deleteModule]', err)
-    return { success: false, error: 'Failed to delete module' }
+    return { success: false, error: 'Failed to archive module' }
   }
 }
 
+export async function reorderModules(moduleIds: string[]): Promise<ActionResult<void>> {
+  const auth = await requireAdmin()
+  if (auth.error) return { success: false, error: auth.error }
+  const { supabase, userId } = auth
+
+  try {
+    for (let i = 0; i < moduleIds.length; i++) {
+      await supabase
+        .from('modules')
+        .update({ module_order: i + 1 })
+        .eq('id', moduleIds[i])
+    }
+
+    await logEvent(userId, 'module_updated', 'modules', null, { action: 'reordered' })
+    revalidatePath('/admin/modules')
+    return { success: true, data: undefined }
+  } catch (err) {
+    console.error('[reorderModules]', err)
+    return { success: false, error: 'Sequence synchronization failed' }
+  }
+}
+
+/**
+ * Manuscript (PDF) Management
+ */
 export async function getPresignedUploadUrl(
   moduleId: string, 
   version: number, 
   fileName: string
 ): Promise<ActionResult<{ signedUrl: string; path: string }>> {
-  const { error: authError, supabase } = await requireAdmin()
-  if (authError || !supabase) return { success: false, error: authError ?? 'Unauthorized' }
+  const auth = await requireAdmin()
+  if (auth.error) return { success: false, error: auth.error }
+  const { supabase } = auth
 
-  const path = `modules/${moduleId}/${version}/${fileName}`
+  const timestamp = Date.now()
+  const sanitizedFileName = fileName.replace(/[^a-zA-Z0-9.-]/g, '_')
+  const path = `modules/${moduleId}/${version}/${timestamp}-${sanitizedFileName}`
   
   const { data, error } = await supabase.storage
     .from('study-notes')
@@ -122,16 +157,10 @@ export async function getPresignedUploadUrl(
 
   if (error) {
     console.error('[getPresignedUploadUrl]', error)
-    return { success: false, error: 'Failed to generate upload URL' }
+    return { success: false, error: 'Storage link generation failed' }
   }
 
-  return { 
-    success: true, 
-    data: { 
-      signedUrl: data.signedUrl, 
-      path: path 
-    } 
-  }
+  return { success: true, data: { signedUrl: data.signedUrl, path } }
 }
 
 export async function createModuleVersion(
@@ -140,17 +169,18 @@ export async function createModuleVersion(
   version: number,
   fileName: string
 ): Promise<ActionResult<void>> {
-  const { error: authError, supabase, userId } = await requireAdmin()
-  if (authError || !supabase || !userId) return { success: false, error: authError ?? 'Unauthorized' }
+  const auth = await requireAdmin()
+  if (auth.error) return { success: false, error: auth.error }
+  const { supabase, userId } = auth
 
   try {
-    // 1. Mark current versions as not current
+    // 1. Roll over existing versions
     await supabase
       .from('module_versions')
       .update({ is_current: false })
       .eq('module_id', moduleId)
 
-    // 2. Insert new version
+    // 2. Synchronize new version
     const { error } = await supabase
       .from('module_versions')
       .insert({
@@ -163,38 +193,58 @@ export async function createModuleVersion(
 
     if (error) throw error
 
-    // 3. Update module to published if it wasn't
+    // 3. Auto-publish module on successful manuscript attachment
     await supabase.from('modules').update({ is_published: true }).eq('id', moduleId)
 
     await logEvent(userId, 'pdf_uploaded', 'modules', moduleId, { version, path: storagePath })
+    
+    // 4. Batch revalidation
     revalidatePath('/admin/modules')
     revalidatePath(`/admin/modules/${moduleId}`)
+    revalidatePath('/learner/modules')
+    revalidatePath('/learner')
+    
     return { success: true, data: undefined }
-  } catch (err) {
+  } catch (err: any) {
     console.error('[createModuleVersion]', err)
-    return { success: false, error: 'Failed to save module version' }
+    return { success: false, error: err.message || 'Manuscript synchronization failed' }
   }
 }
 
-export async function reorderModules(moduleIds: string[]): Promise<ActionResult<void>> {
-  const { error: authError, supabase, userId } = await requireAdmin()
-  if (authError || !supabase || !userId) return { success: false, error: authError ?? 'Unauthorized' }
+/**
+ * Category Management
+ */
+export async function getCategories() {
+  const supabase = await createServerClient()
+  const { data, error } = await supabase
+    .from('categories')
+    .select('*')
+    .order('name', { ascending: true })
+  
+  if (error) {
+    console.error('[getCategories]', error)
+    return []
+  }
+  return data
+}
+
+export async function createCategory(name: string): Promise<ActionResult<{ id: string }>> {
+  const auth = await requireAdmin()
+  if (auth.error) return { success: false, error: auth.error }
+  const { supabase } = auth
 
   try {
-    for (let i = 0; i < moduleIds.length; i++) {
-      const { error } = await supabase
-        .from('modules')
-        .update({ module_order: i + 1 })
-        .eq('id', moduleIds[i])
-      
-      if (error) throw error
-    }
+    const { data, error } = await supabase
+      .from('categories')
+      .insert({ name })
+      .select()
+      .single()
 
-    await logEvent(userId, 'module_updated', 'modules', null, { action: 'reordered' })
+    if (error) throw error
     revalidatePath('/admin/modules')
-    return { success: true, data: undefined }
-  } catch (err) {
-    console.error('[reorderModules]', err)
-    return { success: false, error: 'Failed to reorder modules' }
+    return { success: true, data: { id: data.id } }
+  } catch (err: any) {
+    console.error('[createCategory]', err)
+    return { success: false, error: 'Category creation failed' }
   }
 }

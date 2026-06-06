@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useTransition } from 'react'
+import React, { useTransition, useMemo } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { toast } from 'sonner'
@@ -12,7 +12,10 @@ import {
   Settings, 
   LogOut,
   Menu,
-  Bell
+  Bell,
+  Sparkles,
+  ChevronRight,
+  User
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -34,22 +37,22 @@ interface AppLayoutProps {
   }
 }
 
-const navItems = {
+const NAV_ITEMS = {
   admin: [
-    { name: 'Dashboard', href: '/admin', icon: LayoutDashboard },
-    { name: 'Modules', href: '/admin/modules', icon: BookOpen },
-    { name: 'Users', href: '/admin/users', icon: Users },
-    { name: 'Analytics', href: '/admin/analytics', icon: LayoutDashboard },
-    { name: 'WhatsApp', href: '/admin/whatsapp', icon: Bell },
+    { name: 'Summary', href: '/admin', icon: LayoutDashboard },
+    { name: 'Curriculum', href: '/admin/modules', icon: BookOpen },
+    { name: 'Members', href: '/admin/users', icon: Users },
+    { name: 'Analytics', href: '/admin/analytics', icon: Sparkles },
+    { name: 'Updates', href: '/admin/whatsapp', icon: Bell },
   ],
   teacher: [
-    { name: 'Dashboard', href: '/teacher', icon: LayoutDashboard },
-    { name: 'My Learners', href: '/teacher/learners', icon: Users },
+    { name: 'Summary', href: '/teacher', icon: LayoutDashboard },
+    { name: 'Assigned', href: '/teacher/learners', icon: Users },
   ],
   learner: [
-    { name: 'Dashboard', href: '/learner', icon: LayoutDashboard },
-    { name: 'My Study', href: '/learner/modules', icon: BookOpen },
-    { name: 'Progress', href: '/learner/progress', icon: LayoutDashboard },
+    { name: 'Today', href: '/learner', icon: LayoutDashboard },
+    { name: 'Modules', href: '/learner/modules', icon: BookOpen },
+    { name: 'Progress', href: '/learner/progress', icon: Sparkles },
   ],
 }
 
@@ -57,7 +60,8 @@ export function AppLayout({ children, user }: AppLayoutProps) {
   const pathname = usePathname()
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
-  const items = navItems[user.role] || []
+  
+  const items = useMemo(() => NAV_ITEMS[user.role] || [], [user.role])
 
   function handleSignOut() {
     startTransition(async () => {
@@ -70,103 +74,111 @@ export function AppLayout({ children, user }: AppLayoutProps) {
     })
   }
 
-  const SidebarContent = () => (
-    <div className="flex flex-col h-full bg-slate-50/50 border-r border-slate-200/60 relative z-20">
-      <div className="p-6 pb-4">
-        <h1 className="text-xl font-serif font-semibold tracking-tight text-slate-900">
-          Bible Study
-        </h1>
-        <p className="text-[10px] text-slate-500 font-medium uppercase tracking-widest mt-1">
-          {user.role} Portal
-        </p>
+  const SidebarContent = React.memo(() => (
+    <div className="flex flex-col h-full bg-white border-r border-slate-100/80 relative z-20">
+      <div className="px-10 py-12">
+        <Link href={`/${user.role}`} className="flex flex-col gap-1 group transition-opacity hover:opacity-80">
+          <h1 className="text-2xl font-serif italic tracking-tighter text-primary leading-none">
+            Shepherd
+          </h1>
+          <p className="text-[9px] text-muted-foreground font-medium uppercase tracking-[0.3em]">
+            Harvest Generation
+          </p>
+        </Link>
       </div>
       
-      <ScrollArea className="flex-1 px-4">
-        <nav className="space-y-2" aria-label="Sidebar Navigation">
+      <ScrollArea className="flex-1 px-6">
+        <nav className="space-y-1" aria-label="Sidebar Navigation">
           {items.map((item) => {
-            const isActive = pathname === item.href
+            const isActive = pathname === item.href || (item.href !== `/${user.role}` && pathname.startsWith(item.href))
             return (
               <Link
                 key={item.name}
                 href={item.href}
+                prefetch={true}
                 className={cn(
-                  "flex items-center gap-3 px-6 py-2 text-sm font-medium transition-all duration-200 outline-none",
+                  "flex items-center justify-between px-4 py-3 text-[13px] transition-all duration-200 group",
                   isActive 
-                    ? "text-slate-900 bg-slate-100/50 border-r-2 border-slate-900" 
-                    : "text-slate-500 hover:text-slate-900"
+                    ? "text-primary font-medium bg-secondary shadow-minimal" 
+                    : "text-muted-foreground hover:text-primary hover:bg-slate-50"
                 )}
                 aria-current={isActive ? 'page' : undefined}
               >
-                <item.icon className={cn("w-4 h-4", isActive ? "text-slate-900" : "text-slate-400")} strokeWidth={1.5} aria-hidden="true" />
-                {item.name}
+                <div className="flex items-center gap-3">
+                  <item.icon className={cn("w-4 h-4 transition-colors", isActive ? "text-primary" : "text-muted-foreground group-hover:text-primary")} strokeWidth={isActive ? 1.5 : 1.25} aria-hidden="true" />
+                  <span className="tracking-tight">{item.name}</span>
+                </div>
+                {isActive && <div className="w-1 h-1 rounded-full bg-primary animate-in zoom-in duration-300" />}
               </Link>
             )
           })}
         </nav>
       </ScrollArea>
 
-      <div className="p-6 mt-auto border-t border-slate-200/60">
-        <div className="flex items-center gap-3 mb-4">
-          <div className="w-8 h-8 rounded-full bg-slate-200/50 flex items-center justify-center text-slate-700 text-xs font-serif border border-slate-300/50">
+      <div className="p-8 mt-auto border-t border-slate-50 space-y-6">
+        <div className="flex items-center gap-3 px-2 group">
+          <div className="w-8 h-8 rounded-none bg-slate-50 flex items-center justify-center text-primary text-[10px] font-medium border border-slate-100 transition-colors group-hover:border-primary/20">
             {user.full_name?.[0] || user.email[0].toUpperCase()}
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium text-slate-900 truncate">{user.full_name || 'User'}</p>
-            <p className="text-xs text-slate-500 truncate">{user.email}</p>
+            <p className="text-xs font-medium text-primary truncate tracking-tight">{user.full_name || 'System User'}</p>
+            <p className="text-[9px] text-muted-foreground uppercase tracking-widest font-medium truncate">{user.role}</p>
           </div>
         </div>
-        <Button 
-          variant="ghost" 
+        <button 
           onClick={handleSignOut}
           disabled={isPending}
-          className="w-full justify-start text-slate-500 hover:text-slate-900 hover:bg-slate-100/50 h-8 px-2 rounded-sm text-sm"
+          className="w-full text-left px-2 text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground hover:text-red-500 transition-all flex items-center gap-2 disabled:opacity-50"
         >
-          <LogOut className="w-3.5 h-3.5 mr-2" strokeWidth={1.5} aria-hidden="true" />
-          {isPending ? 'Signing out...' : 'Sign Out'}
-        </Button>
+          <LogOut className="w-3.5 h-3.5" strokeWidth={1.5} />
+          {isPending ? 'Exit...' : 'Logout'}
+        </button>
       </div>
     </div>
-  )
+  ))
 
   return (
-    <div className="flex min-h-screen bg-white text-slate-900 selection:bg-slate-200 font-sans">
+    <div className="flex min-h-screen bg-background text-foreground font-sans selection:bg-primary/5">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:block w-64 fixed inset-y-0 z-20 h-screen overflow-y-auto">
+      <aside className="hidden lg:block w-72 fixed inset-y-0 z-20 h-screen">
         <SidebarContent />
       </aside>
 
       {/* Main Content */}
       <main className={cn(
-        "flex-1 relative z-10 min-h-screen flex flex-col",
-        "lg:pl-64"
+        "flex-1 relative z-10 min-h-screen flex flex-col transition-all duration-300",
+        "lg:pl-72"
       )}>
-        <header className="lg:hidden flex items-center justify-between h-14 px-4 border-b border-slate-200/60 sticky top-0 bg-white/90 backdrop-blur-sm z-30">
-          <h1 className="text-base font-serif font-medium text-slate-900">Bible Study</h1>
+        {/* Mobile Header */}
+        <header className="lg:hidden flex items-center justify-between h-16 px-6 border-b border-slate-100 sticky top-0 bg-white/95 backdrop-blur-md z-30">
+          <h1 className="text-xl font-serif italic tracking-tighter">Shepherd</h1>
           <Sheet>
             <SheetTrigger
               render={
-                <Button variant="ghost" size="icon" className="text-slate-500 hover:text-slate-900" aria-label="Open menu">
+                <Button variant="ghost" size="icon" className="text-primary border-none shadow-none" aria-label="Open menu">
                   <Menu className="w-6 h-6" />
                 </Button>
               }
             />
-            <SheetContent side="left" className="p-0 w-64 bg-slate-50 border-r border-slate-200/60">
+            <SheetContent side="left" className="p-0 w-72 bg-white border-r border-slate-100">
               <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
               <SidebarContent />
             </SheetContent>
           </Sheet>
         </header>
 
-        {/* Desktop Top Header */}
-        <header className="hidden lg:flex items-center justify-end h-16 px-8 sticky top-0 z-10 bg-white/80 backdrop-blur-sm border-b border-slate-200/60">
-          <div className="flex items-center gap-4">
-            <Button variant="ghost" size="icon" className="text-slate-400 hover:text-slate-900 rounded-full" aria-label="Notifications">
-              <Bell className="w-4 h-4" strokeWidth={1.5} />
+        {/* Minimalist Header */}
+        <header className="hidden lg:flex items-center justify-end h-16 px-12 sticky top-0 z-10 bg-background/50 backdrop-blur-sm border-b border-slate-50/50">
+          <div className="flex items-center gap-8">
+            <div className="h-4 w-px bg-slate-100" />
+            <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-primary transition-colors" aria-label="Notifications">
+              <Bell className="w-4 h-4" strokeWidth={1.25} />
             </Button>
           </div>
         </header>
 
-        <div className="p-4 md:p-10 max-w-5xl mx-auto w-full flex-1 animate-in fade-in duration-500">
+        {/* Page Container with Entrance Animation */}
+        <div key={pathname} className="p-8 md:p-16 lg:p-24 max-w-5xl mx-auto w-full flex-1 animate-in fade-in slide-in-from-bottom-2 duration-700 ease-out fill-mode-forwards">
           {children}
         </div>
       </main>

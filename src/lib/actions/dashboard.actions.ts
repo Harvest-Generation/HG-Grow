@@ -46,6 +46,9 @@ export interface DashboardStats {
 export async function getDashboardStats(): Promise<ActionResult<DashboardStats>> {
   try {
     const supabase = await createServerClient()
+    const { data: { user }, error: userError } = await supabase.auth.getUser()
+    if (userError || !user) return { success: false, error: 'Unauthenticated' }
+
     const sevenDaysAgo = subDays(new Date(), 7).toISOString()
 
     // 1. Total learners
@@ -76,7 +79,7 @@ export async function getDashboardStats(): Promise<ActionResult<DashboardStats>>
 
     const overallCompletionRate = total > 0 ? Math.round(((learnersWithCompletion ?? 0) / total) * 100) : 0
 
-    // 4. Module Analytics (for chart)
+    // 4. Module Analytics
     const { data: modules } = await supabase
       .from('modules')
       .select('id, title')
@@ -146,7 +149,7 @@ export async function getDashboardStats(): Promise<ActionResult<DashboardStats>>
         const avgProgress = Math.round((completed / (assignedIds.length * 5)) * 100) // Assuming 5 modules
 
         teacherSummaries.push({
-          teacherName: t.full_name || 'Unknown',
+          teacherName: t.full_name || 'Anonymous',
           learnerCount: assignedIds.length,
           avgProgress
         })
@@ -183,6 +186,6 @@ export async function getDashboardStats(): Promise<ActionResult<DashboardStats>>
     }
   } catch (err) {
     console.error('[getDashboardStats]', err)
-    return { success: false, error: 'Failed to load dashboard data.' }
+    return { success: false, error: 'Dashboard unreachable' }
   }
 }

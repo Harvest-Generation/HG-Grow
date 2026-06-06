@@ -11,7 +11,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
-import { Upload, FileText, Loader2, X } from 'lucide-react'
+import { Upload, FileText, Loader2, X, Check } from 'lucide-react'
+import { cn } from '@/lib/utils'
 
 interface UploadPdfDialogProps {
   moduleId: string
@@ -29,17 +30,14 @@ export function UploadPdfDialog({ moduleId, moduleTitle, currentVersion, open, o
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (!file) return
-
     if (file.type !== 'application/pdf') {
       toast.error('Only PDF files are allowed.')
       return
     }
-
-    if (file.size > 10 * 1024 * 1024) { // 10MB limit
-      toast.error('File size must be less than 10MB.')
+    if (file.size > 20 * 1024 * 1024) {
+      toast.error('File size must be less than 20MB.')
       return
     }
-
     setSelectedFile(file)
   }
 
@@ -49,35 +47,28 @@ export function UploadPdfDialog({ moduleId, moduleTitle, currentVersion, open, o
     startTransition(async () => {
       const newVersion = currentVersion + 1
 
-      // 1. Get signed URL
       const urlResult = await getPresignedUploadUrl(moduleId, newVersion, selectedFile.name)
       if (!urlResult.success) {
-        toast.error(urlResult.error || 'Failed to get upload URL')
+        toast.error(urlResult.error || 'Failed to prepare upload')
         return
       }
 
-      // 2. Upload to Supabase Storage
       try {
         const uploadRes = await fetch(urlResult.data.signedUrl, {
           method: 'PUT',
           body: selectedFile,
-          headers: {
-            'Content-Type': 'application/pdf',
-          },
+          headers: { 'Content-Type': 'application/pdf' },
         })
 
-        if (!uploadRes.ok) {
-          throw new Error('Upload failed')
-        }
+        if (!uploadRes.ok) throw new Error('Upload failed')
 
-        // 3. Save new version to database
         const dbResult = await createModuleVersion(moduleId, urlResult.data.path, newVersion, selectedFile.name)
         if (!dbResult.success) {
-          toast.error(dbResult.error || 'Failed to save module version')
+          toast.error(dbResult.error || 'Failed to link PDF')
           return
         }
 
-        toast.success(`PDF uploaded as version ${newVersion}`)
+        toast.success(`Success: Version ${newVersion} synchronized`)
         setSelectedFile(null)
         onOpenChange(false)
       } catch (err) {
@@ -89,84 +80,77 @@ export function UploadPdfDialog({ moduleId, moduleTitle, currentVersion, open, o
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md bg-white border border-slate-200/60 rounded-none shadow-sm p-0">
-        <div className="p-6">
-          <DialogHeader className="mb-6 border-b border-slate-100 pb-4">
-            <DialogTitle className="text-lg font-serif font-medium text-slate-900">Upload PDF Notes</DialogTitle>
-            <DialogDescription className="text-slate-500 text-xs">
-              Uploading a new PDF will bump the version from v{currentVersion} to v{currentVersion + 1}.
+      <DialogContent className="sm:max-w-md bg-white border border-slate-100 rounded-none shadow-premium p-0 overflow-hidden font-sans">
+        <div className="bg-slate-50/50 p-8 border-b border-slate-100">
+          <DialogHeader>
+            <DialogTitle className="text-2xl font-serif tracking-tight text-primary leading-none">Manuscript Update</DialogTitle>
+            <DialogDescription className="text-muted-foreground text-xs uppercase tracking-[0.2em] font-bold mt-3 leading-none">
+              v{currentVersion} <span className="mx-2 opacity-20">→</span> v{currentVersion + 1}
             </DialogDescription>
           </DialogHeader>
+        </div>
 
-          <div className="space-y-4">
-            <p className="text-sm font-medium text-slate-900">{moduleTitle}</p>
-
-            {!selectedFile ? (
-              <div 
-                className="border-2 border-dashed border-slate-200 p-8 flex flex-col items-center justify-center text-center cursor-pointer hover:bg-slate-50 transition-colors"
-                onClick={() => fileInputRef.current?.click()}
-              >
-                <div className="w-10 h-10 bg-slate-100 flex items-center justify-center rounded-full mb-3">
-                  <Upload className="w-5 h-5 text-slate-400" />
-                </div>
-                <p className="text-sm font-medium text-slate-700">Click to select PDF</p>
-                <p className="text-xs text-slate-400 mt-1">Maximum file size: 10MB</p>
-                <input 
-                  type="file" 
-                  accept="application/pdf" 
-                  className="hidden" 
-                  ref={fileInputRef}
-                  onChange={handleFileChange}
-                />
-              </div>
-            ) : (
-              <div className="border border-slate-200 p-4 flex items-center justify-between bg-slate-50">
-                <div className="flex items-center gap-3 overflow-hidden">
-                  <FileText className="w-5 h-5 text-indigo-600 flex-shrink-0" />
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-slate-900 truncate">{selectedFile.name}</p>
-                    <p className="text-xs text-slate-500">{(selectedFile.size / 1024 / 1024).toFixed(2)} MB</p>
-                  </div>
-                </div>
-                <Button 
-                  variant="ghost" 
-                  size="icon" 
-                  className="text-slate-400 hover:text-red-500 h-8 w-8 rounded-none flex-shrink-0"
-                  onClick={() => setSelectedFile(null)}
-                  disabled={isPending}
-                >
-                  <X className="w-4 h-4" />
-                </Button>
-              </div>
-            )}
+        <div className="p-10 space-y-8">
+          <div className="space-y-1">
+            <p className="text-[9px] font-bold text-slate-300 uppercase tracking-[0.3em]">Active Study</p>
+            <p className="text-lg font-serif italic text-primary leading-none">{moduleTitle}</p>
           </div>
 
-          <div className="flex gap-3 mt-8 pt-4 border-t border-slate-100">
-            <Button
-              variant="ghost"
-              onClick={() => {
-                setSelectedFile(null)
-                onOpenChange(false)
-              }}
-              disabled={isPending}
-              className="flex-1 h-9 rounded-none border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 font-medium text-sm"
-            >
-              Cancel
-            </Button>
+          <div 
+            className={cn(
+              "aspect-[4/3] border border-slate-100 transition-all duration-700 flex flex-col items-center justify-center text-center p-8 cursor-pointer group relative overflow-hidden bg-slate-50/30",
+              selectedFile ? "border-primary bg-white shadow-premium" : "hover:border-primary/50"
+            )}
+            onClick={() => fileInputRef.current?.click()}
+          >
+            <input type="file" accept="application/pdf" className="hidden" ref={fileInputRef} onChange={handleFileChange} />
+            
+            {selectedFile ? (
+              <div className="space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-700 relative z-10">
+                <div className="w-12 h-12 bg-primary text-primary-foreground flex items-center justify-center rounded-none mx-auto shadow-premium">
+                  <Check className="w-6 h-6" strokeWidth={2} />
+                </div>
+                <div className="space-y-1 px-4">
+                  <p className="text-[11px] font-serif font-medium text-primary truncate max-w-[180px] mx-auto uppercase tracking-widest">{selectedFile.name}</p>
+                  <p className="text-[9px] text-muted-foreground font-bold uppercase tracking-[0.2em] mt-2">Verified manuscript</p>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-6 relative z-10">
+                <div className="w-12 h-12 bg-white border border-slate-100 text-slate-300 flex items-center justify-center rounded-none mx-auto transition-all duration-500 group-hover:bg-primary group-hover:text-white group-hover:shadow-premium">
+                  <Upload className="w-5 h-5" strokeWidth={1.5} />
+                </div>
+                <div className="space-y-2">
+                  <p className="text-[10px] font-bold text-primary uppercase tracking-[0.3em]">Select PDF</p>
+                  <p className="text-[9px] text-slate-300 font-bold uppercase tracking-[0.15em]">Maximum size 20MB</p>
+                </div>
+              </div>
+            )}
+            <div className="absolute inset-0 opacity-[0.02] pointer-events-none bg-dot-pattern" />
+          </div>
+
+          <div className="flex flex-col gap-4 pt-4">
             <Button
               onClick={handleUpload}
               disabled={!selectedFile || isPending}
-              className="flex-1 h-9 rounded-none bg-slate-900 hover:bg-slate-800 text-white font-medium text-sm transition-all shadow-none"
+              className="w-full rounded-none h-14 bg-primary hover:opacity-90 text-primary-foreground text-[10px] font-bold uppercase tracking-[0.4em] transition-all shadow-premium disabled:opacity-30 disabled:translate-y-0 hover:-translate-y-1"
             >
               {isPending ? (
                 <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin mr-2" />
-                  Uploading…
+                  <Loader2 className="w-4 h-4 animate-spin mr-4" />
+                  Synchronizing
                 </>
               ) : (
-                'Upload PDF'
+                'Publish Update'
               )}
             </Button>
+            <button
+              onClick={() => { setSelectedFile(null); onOpenChange(false); }}
+              disabled={isPending}
+              className="text-[9px] font-bold text-slate-300 hover:text-primary uppercase tracking-[0.4em] transition-colors py-2"
+            >
+              Cancel Transaction
+            </button>
           </div>
         </div>
       </DialogContent>
