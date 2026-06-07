@@ -39,7 +39,7 @@ const moduleSchema = z.object({
   title: z.string().min(1, 'Title is required'),
   description: z.string().optional(),
   category: z.string().min(1, 'Category is required'),
-  estimated_minutes: z.coerce.number().int().positive().optional(),
+  estimated_minutes: z.preprocess((val) => (val === '' ? undefined : Number(val)), z.number().int().positive().optional()),
 })
 
 export function CreateModuleDialog() {
@@ -51,7 +51,7 @@ export function CreateModuleDialog() {
   const [isAddingCategory, setIsAddingCategory] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  const form = useForm<z.infer<typeof moduleSchema>>({
+  const form = useForm<any>({
     resolver: zodResolver(moduleSchema),
     defaultValues: {
       title: '',
@@ -98,7 +98,7 @@ export function CreateModuleDialog() {
     setSelectedFile(file)
   }
 
-  async function onSubmit(values: z.infer<typeof moduleSchema>) {
+  async function onSubmit(values: any) {
     if (!selectedFile) {
       toast.error('Please upload a PDF for this module.')
       return
@@ -237,7 +237,7 @@ export function CreateModuleDialog() {
                         <FormLabel className="text-[10px] font-bold text-muted-foreground/60 uppercase tracking-[0.3em] mb-4 block">Study Span</FormLabel>
                         <FormControl>
                           <div className="relative">
-                            <Input type="number" className="rounded-none border-slate-100 focus:ring-0 border-x-0 border-t-0 px-0 shadow-none focus-visible:ring-0 focus-visible:border-primary h-10 text-sm font-serif pr-12" {...field} />
+                            <Input type="number" className="rounded-none border-slate-100 focus:ring-0 border-x-0 border-t-0 px-0 shadow-none focus-visible:ring-0 focus-visible:border-primary h-10 text-sm font-serif pr-12" {...field} value={field.value ?? ''} />
                             <span className="absolute right-0 bottom-2.5 text-[9px] font-bold text-slate-200 uppercase tracking-widest pointer-events-none">Minutes</span>
                           </div>
                         </FormControl>
@@ -290,7 +290,7 @@ export function CreateModuleDialog() {
                       <div className="w-12 h-12 bg-primary text-primary-foreground flex items-center justify-center rounded-none mx-auto shadow-premium">
                         <Check className="w-6 h-6" strokeWidth={2} />
                       </div>
-                      <div className="space-y-2">
+                      <div className="space-y-1">
                         <p className="text-[11px] font-serif font-medium text-primary truncate max-w-[150px] mx-auto uppercase tracking-widest">{selectedFile.name}</p>
                         <p className="text-[9px] text-muted-foreground font-bold uppercase tracking-[0.2em]">Verified</p>
                       </div>
@@ -305,7 +305,7 @@ export function CreateModuleDialog() {
                   ) : (
                     <div className="space-y-8 relative z-10">
                       <div className="w-12 h-12 bg-slate-50 border border-slate-100 text-slate-300 flex items-center justify-center rounded-none mx-auto transition-all duration-500 group-hover:bg-primary group-hover:text-white group-hover:shadow-premium">
-                        <Upload className="w-5 h-5" />
+                        <Upload className="w-5 h-5" strokeWidth={1.5} />
                       </div>
                       <div className="space-y-3">
                         <p className="text-[10px] font-bold text-primary uppercase tracking-[0.3em]">Attach PDF</p>

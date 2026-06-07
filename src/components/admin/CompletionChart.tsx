@@ -44,13 +44,13 @@ export function CompletionChart({ data }: CompletionChartProps) {
             dataKey="title" 
             axisLine={false} 
             tickLine={false} 
-            tick={{ fill: '#94a3b8', fontSize: 10, fontFamily: 'serif', italic: true }}
+            tick={{ fill: '#94a3b8', fontSize: 10, fontFamily: 'serif', fontStyle: 'italic' }}
             interval={0}
           />
           <YAxis 
             axisLine={false} 
             tickLine={false} 
-            tick={{ fill: '#94a3b8', fontSize: 10, fontFamily: 'serif' }}
+            tick={{ fill: '#94a3b8', fontSize: 10, fontFamily: 'serif', fontStyle: 'italic' }}
             domain={[0, 100]}
           />
           <Tooltip 

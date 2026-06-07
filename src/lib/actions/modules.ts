@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { logEvent } from './activity.actions'
 import { z } from 'zod'
 import type { ActionResult } from '@/lib/types/app.types'
+import { SupabaseClient } from '@supabase/supabase-js'
 
 /**
  * Validation Schemas
@@ -19,23 +20,27 @@ const moduleSchema = z.object({
 /**
  * Authorization Helpers
  */
-async function requireAdmin() {
+async function requireAdmin(): Promise<{ error?: string; supabase: SupabaseClient; userId: string }> {
   const supabase = await createServerClient()
   const { data: { user }, error: userError } = await supabase.auth.getUser()
-  if (userError || !user) return { error: 'Unauthenticated' }
+  
+  if (userError || !user) {
+    return { error: 'Unauthenticated', supabase, userId: '' }
+  }
 
   // RPC-based check to prevent RLS recursion
-  const { data: isAdmin } = await supabase.rpc('is_admin')
+  const { data: isAdmin } = await (supabase.rpc as any)('is_admin')
   
   if (!isAdmin) {
-    // Fallback: direct check (safe if recursion is handled in DB)
     const { data: profile } = await supabase
       .from('users')
       .select('role')
       .eq('id', user.id)
       .single()
     
-    if (profile?.role !== 'admin') return { error: 'Unauthorized' }
+    if (profile?.role !== 'admin') {
+      return { error: 'Unauthorized', supabase, userId: user.id }
+    }
   }
 
   return { supabase, userId: user.id }
@@ -126,7 +131,7 @@ export async function reorderModules(moduleIds: string[]): Promise<ActionResult<
         .eq('id', moduleIds[i])
     }
 
-    await logEvent(userId, 'module_updated', 'modules', null, { action: 'reordered' })
+    await logEvent(userId, 'module_updated', 'modules', undefined, { action: 'reordered' })
     revalidatePath('/admin/modules')
     return { success: true, data: undefined }
   } catch (err) {
@@ -216,8 +221,8 @@ export async function createModuleVersion(
  */
 export async function getCategories() {
   const supabase = await createServerClient()
-  const { data, error } = await supabase
-    .from('categories')
+  // Bypass type generation check for the new categories table
+  const { data, error } = await (supabase as any).from('categories')
     .select('*')
     .order('name', { ascending: true })
   
@@ -234,8 +239,7 @@ export async function createCategory(name: string): Promise<ActionResult<{ id: s
   const { supabase } = auth
 
   try {
-    const { data, error } = await supabase
-      .from('categories')
+    const { data, error } = await (supabase as any).from('categories')
       .insert({ name })
       .select()
       .single()
