@@ -15,6 +15,7 @@ const moduleSchema = z.object({
   description: z.string().optional(),
   category: z.string().min(1, 'Category is required'),
   estimated_minutes: z.coerce.number().int().positive().optional(),
+  reminder_days: z.coerce.number().int().positive().optional(),
 })
 
 /**

@@ -74,7 +74,7 @@ export function CreateUserDialog() {
         render={
           <Button
             id="create-user-btn"
-            className="flex items-center gap-3 bg-primary hover:opacity-90 text-primary-foreground font-medium h-11 px-8 rounded-none transition-all text-xs font-bold uppercase tracking-[0.2em] shadow-premium hover:-translate-y-1"
+            className="flex items-center gap-3 bg-primary hover:opacity-90 text-primary-foreground font-medium h-11 px-8 rounded-none transition-all text-xs font-bold uppercase tracking-[0.2em] shadow-premium "
           >
             <UserPlus className="w-3.5 h-3.5" strokeWidth={2} />
             Register Member
@@ -88,7 +88,7 @@ export function CreateUserDialog() {
               <DialogHeader className="mb-12">
                 <DialogTitle className="text-4xl font-serif tracking-tighter leading-none italic opacity-80">Registration</DialogTitle>
                 <DialogDescription className="text-muted-foreground text-sm mt-4 font-serif italic max-w-xs leading-relaxed">
-                  Onboard a new member into the Harvest Generation shepherd community.
+                  Onboard a new member into the Harvest Generation community.
                 </DialogDescription>
               </DialogHeader>
 
@@ -199,7 +199,7 @@ export function CreateUserDialog() {
                     <Button
                       type="submit"
                       disabled={isPending}
-                      className="rounded-none h-14 px-10 bg-primary hover:opacity-90 text-primary-foreground text-[10px] font-bold uppercase tracking-[0.4em] transition-all shadow-premium hover:-translate-y-1 grow sm:grow-0"
+                      className="rounded-none h-14 px-10 bg-primary hover:opacity-90 text-primary-foreground text-[10px] font-bold uppercase tracking-[0.4em] transition-all shadow-premium  grow sm:grow-0"
                     >
                       {isPending ? (
                         <>

@@ -2,10 +2,14 @@
 
 import React, { useState } from 'react'
 import { toast } from 'sonner'
-import { BookOpen, Loader2, LogIn, Eye, EyeOff } from 'lucide-react'
-import { signInWithPassword } from '@/lib/actions/auth.actions'
+import { useSearchParams } from 'next/navigation'
+import { BookOpen, Loader2, LogIn, Eye, EyeOff, UserPlus } from 'lucide-react'
+import { signInWithPassword, signUpWithPassword } from '@/lib/actions/auth.actions'
 
-export default function LoginPage() {
+function LoginForm() {
+  const searchParams = useSearchParams()
+  const [isSignUp, setIsSignUp] = useState(searchParams.get('view') === 'signUp')
+  const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -16,22 +20,34 @@ export default function LoginPage() {
     e.preventDefault()
     setError('')
 
-    if (!email || !password) {
-      setError('Please enter your email and password.')
+    if (!email || !password || (isSignUp && !fullName)) {
+      setError('Please fill in all fields.')
       return
     }
 
     setIsLoading(true)
     try {
-      const result = await signInWithPassword(email, password)
-      if (!result.success) {
-        setError(result.error)
-        toast.error(result.error)
+      if (isSignUp) {
+        const result = await signUpWithPassword({ email, password, fullName })
+        if (!result.success) {
+          setError(result.error)
+          toast.error(result.error)
+        } else {
+          toast.success('Account created! Please check your email to verify your account or sign in if no verification is required.')
+          setIsSignUp(false) // Switch back to login after signup
+          setPassword('')
+        }
       } else {
-        toast.success('Signed in!')
-        const role = result.data.role
-        // Hard navigate to flush auth state
-        window.location.href = `/${role}`
+        const result = await signInWithPassword(email, password)
+        if (!result.success) {
+          setError(result.error)
+          toast.error(result.error)
+        } else {
+          toast.success('Signed in!')
+          const role = result.data.role
+          // Hard navigate to flush auth state
+          window.location.href = `/${role}`
+        }
       }
     } catch {
       setError('An unexpected error occurred.')
@@ -41,41 +57,62 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="w-full max-w-md relative z-10">
-      <div className="bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden">
-        <div className="h-1 bg-indigo-600 w-full" />
+    <div className="w-full max-w-md relative z-10 mx-auto mt-20 md:mt-32">
+      <div className="absolute inset-0 bg-gradient-to-tr from-blue-500/20 to-cyan-500/20 blur-3xl -z-10 rounded-full" />
+      <div className="glass-panel rounded-[2.5rem] overflow-hidden transition-all duration-500 hover:shadow-2xl hover:border-white/60">
+        <div className="h-1 bg-gradient-to-r from-blue-500 via-cyan-500 to-emerald-500 w-full" />
 
         <div className="p-8 pt-10">
           {/* Header */}
           <div className="text-center mb-8">
             <div className="flex justify-center mb-5">
-              <div className="p-3 bg-indigo-50 border border-indigo-100 rounded-xl">
-                <BookOpen className="w-7 h-7 text-indigo-600" />
+              <div className="p-4 bg-white/80 backdrop-blur-sm border border-blue-100/50 rounded-full shadow-sm">
+                <BookOpen className="w-8 h-8 text-blue-600" />
               </div>
             </div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">Welcome back</h1>
-            <p className="text-slate-500 text-sm mt-2">Sign in to access the portal.</p>
+            <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 bg-clip-text text-transparent bg-gradient-to-br from-slate-900 to-slate-600">
+              {isSignUp ? 'Join Harvest Generation' : 'Welcome back'}
+            </h1>
+            <p className="text-slate-500 font-medium text-sm mt-2">
+              {isSignUp ? 'Sign up to access the portal.' : 'Sign in to access the portal.'}
+            </p>
           </div>
 
           {/* Form */}
-          <form onSubmit={handleSubmit} noValidate className="space-y-4">
-            <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+          <form onSubmit={handleSubmit} noValidate className="space-y-5">
+            {isSignUp && (
+              <div className="space-y-1.5">
+                <label className="block text-sm font-semibold text-slate-700">
+                  Full Name
+                </label>
+                <input
+                  type="text"
+                  value={fullName}
+                  onChange={e => setFullName(e.target.value)}
+                  placeholder="John Doe"
+                  disabled={isLoading}
+                  autoComplete="name"
+                  className="w-full h-12 px-5 rounded-full border border-slate-200/60 bg-white/50 text-slate-900 placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 focus:bg-white transition-all disabled:opacity-50 shadow-sm"
+                />
+              </div>
+            )}
+            <div className="space-y-1.5">
+              <label className="block text-sm font-semibold text-slate-700 ml-1">
                 Email Address
               </label>
               <input
                 type="email"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
-                placeholder="admin@example.com"
+                placeholder="you@example.com"
                 disabled={isLoading}
                 autoComplete="email"
-                className="w-full h-12 px-4 rounded-lg border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent transition disabled:opacity-50"
+                className="w-full h-12 px-5 rounded-full border border-slate-200/60 bg-white/50 text-slate-900 placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 focus:bg-white transition-all disabled:opacity-50 shadow-sm"
               />
             </div>
 
-            <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+            <div className="space-y-1.5">
+              <label className="block text-sm font-semibold text-slate-700 ml-1">
                 Password
               </label>
               <div className="relative">
@@ -86,13 +123,13 @@ export default function LoginPage() {
                   placeholder="••••••••"
                   disabled={isLoading}
                   autoComplete="current-password"
-                  className="w-full h-12 px-4 pr-11 rounded-lg border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent transition disabled:opacity-50"
+                  className="w-full h-12 px-5 pr-11 rounded-full border border-slate-200/60 bg-white/50 text-slate-900 placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 focus:bg-white transition-all disabled:opacity-50 shadow-sm"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(v => !v)}
                   tabIndex={-1}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition"
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -105,29 +142,46 @@ export default function LoginPage() {
               </p>
             )}
 
-            <div className="pt-2">
+            <div className="pt-4">
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full h-12 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm flex items-center justify-center gap-2 transition disabled:opacity-60 disabled:cursor-not-allowed"
+                className="w-full h-12 rounded-full bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 text-white font-bold tracking-wide text-sm flex items-center justify-center gap-2 transition-all shadow-md shadow-blue-500/20 disabled:opacity-60 disabled:cursor-not-allowed transform active:scale-[0.98]"
               >
                 {isLoading ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (
-                  <LogIn className="w-4 h-4" />
+                  isSignUp ? <UserPlus className="w-4 h-4" /> : <LogIn className="w-4 h-4" />
                 )}
-                {isLoading ? 'Signing in...' : 'Sign In'}
+                {isLoading ? (isSignUp ? 'Creating account...' : 'Signing in...') : (isSignUp ? 'Sign Up' : 'Sign In')}
               </button>
             </div>
           </form>
         </div>
 
-        <div className="bg-slate-50 border-t border-slate-100 px-8 py-4 text-center">
-          <p className="text-xs text-slate-400">
-            Admin access only. Contact your administrator if you need help.
+        <div className="bg-slate-50/50 backdrop-blur-md border-t border-slate-200/50 px-8 py-5 text-center">
+          <p className="text-sm font-medium text-slate-600">
+            {isSignUp ? 'Already have an account?' : 'Don\'t have an account?'}
+            <button
+              onClick={() => {
+                setIsSignUp(!isSignUp)
+                setError('')
+              }}
+              className="ml-2 font-bold text-blue-600 hover:text-blue-500 transition-colors"
+            >
+              {isSignUp ? 'Sign In' : 'Sign Up'}
+            </button>
           </p>
         </div>
       </div>
     </div>
+  )
+}
+
+export default function LoginPage() {
+  return (
+    <React.Suspense fallback={<div className="flex justify-center p-8"><Loader2 className="animate-spin text-slate-400" /></div>}>
+      <LoginForm />
+    </React.Suspense>
   )
 }

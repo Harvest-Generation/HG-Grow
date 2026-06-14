@@ -1,7 +1,9 @@
 import { createServerClient as createClient } from '@/lib/supabase/server'
 import { notFound, redirect } from 'next/navigation'
-import { PdfViewer } from '@/components/modules/PdfViewer'
+import { PdfViewerWrapper } from '@/components/modules/PdfViewerWrapper'
 import { markModuleInProgress } from '@/lib/actions/progress.actions'
+import { RequestWhatsAppNotesButton } from '@/components/modules/RequestWhatsAppNotesButton'
+import { AiReflectionAssistant } from '@/components/modules/AiReflectionAssistant'
 
 export default async function LearnerModulePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -18,38 +20,64 @@ export default async function LearnerModulePage({ params }: { params: Promise<{ 
 
   if (!moduleData) notFound()
 
-  // Mark in progress when they view it
-  await markModuleInProgress(moduleData.id)
+  // Mark in progress when they view it (skip revalidate to prevent render crash)
+  await markModuleInProgress(moduleData.id, true)
+
+  // Check if they have requested notes for this module via WhatsApp
+  const { data: whatsappLogs } = await supabase
+    .from('whatsapp_logs')
+    .select('id')
+    .eq('recipient_id', user.id)
+    .eq('template_name', 'shepherd_study_note')
+    .contains('payload', { module_id: moduleData.id })
+    .limit(1)
+    
+  const hasRequestedNotes = whatsappLogs && whatsappLogs.length > 0
 
   const currentVersion = moduleData.module_versions?.find((v: any) => v.is_current)
 
   return (
-    <div className="max-w-4xl mx-auto py-8 px-4 sm:px-6">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-slate-900 mb-2">{moduleData.title}</h1>
-        <p className="text-slate-600">{moduleData.description}</p>
-        <div className="flex gap-2 mt-4">
-          <span className="inline-flex items-center rounded-md bg-indigo-50 px-2 py-1 text-xs font-medium text-indigo-700 ring-1 ring-inset ring-indigo-700/10">
-            {moduleData.category}
-          </span>
-          <span className="inline-flex items-center rounded-md bg-slate-50 px-2 py-1 text-xs font-medium text-slate-600 ring-1 ring-inset ring-slate-500/10">
-            {moduleData.estimated_minutes || 0} mins
-          </span>
+    <div className="max-w-4xl mx-auto py-12 px-6 sm:px-8">
+      <div className="mb-10 text-center flex flex-col items-center">
+        <h1 className="text-4xl font-extrabold text-slate-800 tracking-tight mb-4">{moduleData.title}</h1>
+        <p className="text-lg text-slate-500 max-w-xl">{moduleData.description}</p>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-center gap-4 mt-8 w-full">
+          <div className="flex gap-3">
+            <span className="inline-flex items-center rounded-full bg-indigo-50/80 px-4 py-1.5 text-xs font-bold text-indigo-700 border border-indigo-100 shadow-sm">
+              {moduleData.category}
+            </span>
+            <span className="inline-flex items-center rounded-full bg-slate-100 px-4 py-1.5 text-xs font-bold text-slate-600 border border-slate-200 shadow-sm">
+              {moduleData.estimated_minutes || 0} mins
+            </span>
+          </div>
+          
+          <RequestWhatsAppNotesButton 
+            moduleId={moduleData.id} 
+            moduleTitle={moduleData.title} 
+          />
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+      <div className="bg-white/70 backdrop-blur-xl rounded-[2.5rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-white/80 p-4 sm:p-8 overflow-hidden">
         {currentVersion ? (
-          <PdfViewer path={currentVersion.storage_path} />
+          <PdfViewerWrapper path={currentVersion.storage_path} allowDownload={!!hasRequestedNotes} />
         ) : (
-          <div className="text-center py-12">
-            <h3 className="text-lg font-medium text-slate-900">No content available</h3>
-            <p className="mt-2 text-sm text-slate-500">
-              The teacher hasn't uploaded a PDF for this module yet.
-            </p>
-          </div>
-        )}
-      </div>
+            <div className="text-center py-20 flex flex-col items-center">
+              <h3 className="text-xl font-bold text-slate-800">No content available</h3>
+              <p className="mt-3 text-slate-500 max-w-md">
+                The teacher hasn't uploaded a PDF for this module yet.
+              </p>
+            </div>
+          )}
+        </div>
+
+        {/* AI Reflection Assistant Section */}
+        <div className="mt-12">
+          <AiReflectionAssistant 
+            moduleTitle={moduleData.title} 
+            moduleCategory={moduleData.category || 'General'} 
+          />
+        </div>
     </div>
   )
 }

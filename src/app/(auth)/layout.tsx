@@ -4,8 +4,8 @@ export default function AuthLayout({
   children: React.ReactNode
 }) {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4 md:p-8 relative overflow-hidden font-sans text-slate-900 selection:bg-indigo-100">
-      <div className="absolute top-0 w-full h-1 bg-gradient-to-r from-indigo-500 via-sky-500 to-indigo-500" />
+    <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4 md:p-8 relative overflow-hidden font-sans text-slate-900 selection:bg-blue-100">
+      <div className="absolute top-0 w-full h-1 bg-gradient-to-r from-blue-500 via-cyan-500 to-emerald-500" />
       
       <div className="w-full max-w-md relative z-10">
         <div className="mb-8 text-center flex flex-col items-center">

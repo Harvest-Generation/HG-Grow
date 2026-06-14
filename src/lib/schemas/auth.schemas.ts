@@ -11,6 +11,13 @@ export const registerOtpSchema = z.object({
 })
 export type RegisterOtpInput = z.infer<typeof registerOtpSchema>
 
+export const signUpSchema = z.object({
+  fullName: z.string().min(2, 'Name must be at least 2 characters'),
+  email: z.string().email('Please enter a valid email address'),
+  password: z.string().min(8, 'Password must be at least 8 characters'),
+})
+export type SignUpInput = z.infer<typeof signUpSchema>
+
 export const verifyOtpSchema = z.object({
   email: z.string().email(),
   code: z.string().length(6, 'Verification code must be exactly 6 digits'),

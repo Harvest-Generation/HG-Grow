@@ -133,7 +133,7 @@ export function UploadPdfDialog({ moduleId, moduleTitle, currentVersion, open, o
             <Button
               onClick={handleUpload}
               disabled={!selectedFile || isPending}
-              className="w-full rounded-none h-14 bg-primary hover:opacity-90 text-primary-foreground text-[10px] font-bold uppercase tracking-[0.4em] transition-all shadow-premium disabled:opacity-30 disabled:translate-y-0 hover:-translate-y-1"
+              className="w-full rounded-none h-14 bg-primary hover:opacity-90 text-primary-foreground text-[10px] font-bold uppercase tracking-[0.4em] transition-all shadow-premium disabled:opacity-30 disabled:translate-y-0 "
             >
               {isPending ? (
                 <>

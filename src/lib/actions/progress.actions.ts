@@ -38,7 +38,7 @@ export async function markModuleComplete(learnerId: string, moduleId: string): P
   }
 }
 
-export async function markModuleInProgress(moduleId: string): Promise<ActionResult> {
+export async function markModuleInProgress(moduleId: string, skipRevalidate = false): Promise<ActionResult> {
   try {
     const supabase = await createServerClient()
     const { data: { user } } = await supabase.auth.getUser()
@@ -69,9 +69,11 @@ export async function markModuleInProgress(moduleId: string): Promise<ActionResu
 
     await logEvent(user.id, 'module_started', 'modules', moduleId)
 
-    revalidatePath('/learner')
-    revalidatePath('/learner/modules')
-    revalidatePath('/learner/progress')
+    if (!skipRevalidate) {
+      revalidatePath('/learner')
+      revalidatePath('/learner/modules')
+      revalidatePath('/learner/progress')
+    }
     
     return { success: true, data: undefined }
   } catch (err) {

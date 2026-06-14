@@ -40,6 +40,7 @@ const moduleSchema = z.object({
   description: z.string().optional(),
   category: z.string().min(1, 'Category is required'),
   estimated_minutes: z.preprocess((val) => (val === '' ? undefined : Number(val)), z.number().int().positive().optional()),
+  reminder_days: z.preprocess((val) => (val === '' ? undefined : Number(val)), z.number().int().positive().optional()),
 })
 
 export function CreateModuleDialog() {
@@ -58,6 +59,7 @@ export function CreateModuleDialog() {
       description: '',
       category: 'Foundations',
       estimated_minutes: 30,
+      reminder_days: 30,
     },
   })
 
@@ -181,7 +183,7 @@ export function CreateModuleDialog() {
                   )}
                 />
                 
-                <div className="grid grid-cols-2 gap-12">
+                <div className="grid grid-cols-3 gap-8">
                   <FormField
                     control={form.control}
                     name="category"
@@ -239,6 +241,22 @@ export function CreateModuleDialog() {
                           <div className="relative">
                             <Input type="number" className="rounded-none border-slate-100 focus:ring-0 border-x-0 border-t-0 px-0 shadow-none focus-visible:ring-0 focus-visible:border-primary h-10 text-sm font-serif pr-12" {...field} value={field.value ?? ''} />
                             <span className="absolute right-0 bottom-2.5 text-[9px] font-bold text-slate-200 uppercase tracking-widest pointer-events-none">Minutes</span>
+                          </div>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="reminder_days"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-[10px] font-bold text-muted-foreground/60 uppercase tracking-[0.3em] mb-4 block">Follow-up Reminder</FormLabel>
+                        <FormControl>
+                          <div className="relative">
+                            <Input type="number" className="rounded-none border-slate-100 focus:ring-0 border-x-0 border-t-0 px-0 shadow-none focus-visible:ring-0 focus-visible:border-primary h-10 text-sm font-serif pr-12" {...field} value={field.value ?? ''} />
+                            <span className="absolute right-0 bottom-2.5 text-[9px] font-bold text-slate-200 uppercase tracking-widest pointer-events-none">Days</span>
                           </div>
                         </FormControl>
                         <FormMessage />
@@ -322,7 +340,7 @@ export function CreateModuleDialog() {
                <Button 
                 onClick={form.handleSubmit(onSubmit)}
                 disabled={isPending || !selectedFile}
-                className="w-full rounded-none h-16 bg-primary hover:opacity-90 text-primary-foreground text-[10px] font-bold uppercase tracking-[0.4em] transition-all shadow-premium disabled:opacity-30 disabled:translate-y-0 hover:-translate-y-1"
+                className="w-full rounded-none h-16 bg-primary hover:opacity-90 text-primary-foreground text-[10px] font-bold uppercase tracking-[0.4em] transition-all shadow-premium disabled:opacity-30 disabled:translate-y-0 "
               >
                 {isPending ? (
                   <>

@@ -2,6 +2,7 @@
 
 import React, { useTransition, useMemo } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import { usePathname, useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { signOut } from '@/lib/actions/auth.actions'
@@ -42,6 +43,7 @@ const NAV_ITEMS = {
     { name: 'Summary', href: '/admin', icon: LayoutDashboard },
     { name: 'Curriculum', href: '/admin/modules', icon: BookOpen },
     { name: 'Members', href: '/admin/users', icon: Users },
+    { name: 'Tracking', href: '/admin/tracking', icon: Users },
     { name: 'Analytics', href: '/admin/analytics', icon: Sparkles },
     { name: 'Updates', href: '/admin/whatsapp', icon: Bell },
   ],
@@ -77,13 +79,18 @@ export function AppLayout({ children, user }: AppLayoutProps) {
   const SidebarContent = React.memo(() => (
     <div className="flex flex-col h-full bg-white border-r border-slate-100/80 relative z-20">
       <div className="px-10 py-12">
-        <Link href={`/${user.role}`} className="flex flex-col gap-1 group transition-opacity hover:opacity-80">
-          <h1 className="text-2xl font-serif italic tracking-tighter text-primary leading-none">
-            Shepherd
-          </h1>
-          <p className="text-[9px] text-muted-foreground font-medium uppercase tracking-[0.3em]">
-            Harvest Generation
-          </p>
+        <Link href={`/${user.role}`} className="flex items-center gap-3 group transition-all hover:opacity-90">
+          <div className="relative group-hover:scale-105 transition-transform duration-300">
+            <Image src="/hg-logo.png" alt="Harvest Generation" width={40} height={40} className="object-cover drop-shadow-md rounded-xl" />
+          </div>
+          <div className="flex flex-col gap-0.5">
+            <h1 className="text-xl font-extrabold tracking-tight text-slate-800 leading-none">
+              Harvest Generation
+            </h1>
+            <p className="text-[9px] text-muted-foreground font-medium uppercase tracking-[0.3em]">
+              Learning Platform
+            </p>
+          </div>
         </Link>
       </div>
       
@@ -117,7 +124,7 @@ export function AppLayout({ children, user }: AppLayoutProps) {
 
       <div className="p-8 mt-auto border-t border-slate-50 space-y-6">
         <div className="flex items-center gap-3 px-2 group">
-          <div className="w-8 h-8 rounded-none bg-slate-50 flex items-center justify-center text-primary text-[10px] font-medium border border-slate-100 transition-colors group-hover:border-primary/20">
+          <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 text-sm font-bold shadow-sm transition-colors group-hover:bg-blue-200">
             {user.full_name?.[0] || user.email[0].toUpperCase()}
           </div>
           <div className="flex-1 min-w-0">
@@ -151,7 +158,12 @@ export function AppLayout({ children, user }: AppLayoutProps) {
       )}>
         {/* Mobile Header */}
         <header className="lg:hidden flex items-center justify-between h-16 px-6 border-b border-slate-100 sticky top-0 bg-white/95 backdrop-blur-md z-30">
-          <h1 className="text-xl font-serif italic tracking-tighter">Shepherd</h1>
+          <div className="flex items-center gap-2 group">
+            <div className="relative group-hover:scale-105 transition-transform duration-300">
+              <Image src="/hg-logo.png" alt="Harvest Generation" width={28} height={28} className="object-cover drop-shadow-sm rounded-lg" />
+            </div>
+            <h1 className="text-lg font-extrabold tracking-tight group-hover:text-blue-600 transition-colors text-slate-800">Harvest Generation</h1>
+          </div>
           <Sheet>
             <SheetTrigger
               render={

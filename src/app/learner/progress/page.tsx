@@ -21,104 +21,97 @@ export default async function LearnerProgressPage() {
   const inProgressList = modules.filter(m => m.status === 'in_progress')
 
   return (
-    <div className="space-y-16 max-w-6xl mx-auto pb-20">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-8 border-b border-slate-100 pb-10">
-        <div className="space-y-1">
-          <h2 className="text-5xl font-serif font-medium tracking-tighter text-slate-900 leading-none">Spiritual Growth</h2>
-          <p className="text-slate-400 text-lg font-serif italic mt-3">A living chronicle of your journey and dedicated focus.</p>
-        </div>
-        <div className="hidden lg:flex items-center gap-4 text-slate-300">
-           <div className="h-px w-24 bg-slate-100" />
-           <span className="text-[10px] font-bold uppercase tracking-[0.3em]">Chronicle v1.0</span>
+    <div className="space-y-12 max-w-5xl mx-auto pb-20 animate-in fade-in duration-700">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b border-white/40 pb-10">
+        <div className="space-y-2">
+          <h2 className="text-4xl md:text-5xl font-extrabold tracking-tight text-slate-800">Your Study Wrapped</h2>
+          <p className="text-slate-500 text-lg max-w-lg">A visual celebration of your discipleship journey and spiritual growth this year.</p>
         </div>
       </div>
 
-      <div className="grid gap-6 grid-cols-2 lg:grid-cols-4">
-        <div className="bg-white border border-slate-100 p-8 shadow-bespoke relative group overflow-hidden">
-          <div className="absolute top-0 right-0 w-20 h-20 bg-slate-50 rounded-full -mr-10 -mt-10 group-hover:scale-110 transition-transform duration-700" />
+      <div className="grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-4">
+        <div className="bg-gradient-to-br from-blue-500 to-cyan-600 rounded-[2rem] p-8 shadow-xl shadow-blue-500/20 relative group overflow-hidden text-white transition-transform duration-300">
+          <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-2xl -mr-10 -mt-10 group-hover:scale-105 transition-transform duration-700" />
           <div className="relative z-10 space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] leading-none">Mastery</h3>
-              <Trophy className="w-4 h-4 text-amber-500" strokeWidth={1.5} />
+            <div className="flex items-center justify-between opacity-80">
+              <h3 className="text-xs font-bold uppercase tracking-widest leading-none">Mastery Score</h3>
+              <Trophy className="w-5 h-5 text-amber-300" strokeWidth={2} />
             </div>
-            <div className="text-5xl font-serif text-slate-900 tracking-tighter tabular-nums">{progress}%</div>
-            <p className="text-[10px] text-slate-400 font-medium italic">Journey Completion</p>
+            <div className="text-6xl font-extrabold tracking-tighter tabular-nums drop-shadow-sm">{progress}%</div>
+            <p className="text-xs font-medium opacity-90">Total Journey Completion</p>
           </div>
         </div>
         
-        <div className="bg-white border border-slate-100 p-8 shadow-bespoke relative group overflow-hidden">
-          <div className="absolute top-0 right-0 w-20 h-20 bg-emerald-50 rounded-full -mr-10 -mt-10 group-hover:scale-110 transition-transform duration-700 opacity-50" />
+        <div className="bg-white/70 backdrop-blur-xl border border-white/80 rounded-[2rem] p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] relative group overflow-hidden transition-transform duration-300">
+          <div className="absolute top-0 right-0 w-20 h-20 bg-emerald-100/50 rounded-full blur-xl -mr-5 -mt-5 group-hover:scale-105 transition-transform duration-700" />
           <div className="relative z-10 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] leading-none">Finished</h3>
-              <CheckCircle className="w-4 h-4 text-emerald-500" strokeWidth={1.5} />
+              <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest leading-none">Finished</h3>
+              <CheckCircle className="w-5 h-5 text-emerald-500" strokeWidth={2} />
             </div>
-            <div className="text-5xl font-serif text-slate-900 tracking-tighter tabular-nums">{completedModules}</div>
-            <p className="text-[10px] text-slate-400 font-medium italic">Modules Accomplished</p>
+            <div className="text-5xl font-extrabold text-slate-800 tracking-tighter tabular-nums">{completedModules}</div>
+            <p className="text-xs text-slate-500 font-medium">Modules Accomplished</p>
           </div>
         </div>
 
-        <div className="bg-white border border-slate-100 p-8 shadow-bespoke relative group overflow-hidden">
-          <div className="absolute top-0 right-0 w-20 h-20 bg-indigo-50 rounded-full -mr-10 -mt-10 group-hover:scale-110 transition-transform duration-700 opacity-50" />
+        <div className="bg-white/70 backdrop-blur-xl border border-white/80 rounded-[2rem] p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] relative group overflow-hidden transition-transform duration-300">
+          <div className="absolute top-0 right-0 w-20 h-20 bg-blue-100/50 rounded-full blur-xl -mr-5 -mt-5 group-hover:scale-105 transition-transform duration-700" />
           <div className="relative z-10 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] leading-none">Active</h3>
-              <Clock className="w-4 h-4 text-indigo-500" strokeWidth={1.5} />
+              <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest leading-none">Active Focus</h3>
+              <Clock className="w-5 h-5 text-blue-500" strokeWidth={2} />
             </div>
-            <div className="text-5xl font-serif text-slate-900 tracking-tighter tabular-nums">{inProgressList.length}</div>
-            <p className="text-[10px] text-slate-400 font-medium italic">Currently Pursuing</p>
+            <div className="text-5xl font-extrabold text-slate-800 tracking-tighter tabular-nums">{inProgressList.length}</div>
+            <p className="text-xs text-slate-500 font-medium">Currently Pursuing</p>
           </div>
         </div>
 
-        <div className="bg-slate-900 border border-slate-900 p-8 shadow-bespoke relative group overflow-hidden">
-          <div className="absolute top-0 right-0 w-20 h-20 bg-white/5 rounded-full -mr-10 -mt-10 group-hover:scale-110 transition-transform duration-700" />
+        <div className="bg-gradient-to-br from-slate-800 to-slate-900 rounded-[2rem] p-8 shadow-xl shadow-slate-900/20 relative group overflow-hidden text-white transition-transform duration-300">
+          <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/20 rounded-full blur-2xl -mr-10 -mt-10 group-hover:scale-105 transition-transform duration-700" />
           <div className="relative z-10 space-y-4">
-            <div className="flex items-center justify-between text-white/40">
-              <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] leading-none">Mentor</h3>
-              <Star className="w-4 h-4 fill-current" strokeWidth={1.5} />
+            <div className="flex items-center justify-between opacity-80">
+              <h3 className="text-xs font-bold uppercase tracking-widest leading-none">Your Mentor</h3>
+              <Star className="w-5 h-5 fill-current text-indigo-300" strokeWidth={2} />
             </div>
-            <div className="text-[16px] font-serif font-medium text-white truncate tracking-tight pt-2 leading-tight">
+            <div className="text-xl font-bold truncate tracking-tight pt-2 leading-tight">
                {teacher?.fullName || 'Awaiting Selection'}
             </div>
-            <p className="text-[10px] text-white/30 font-medium italic">Direct Guidance</p>
+            <p className="text-xs opacity-70 font-medium">Direct Guidance</p>
           </div>
         </div>
       </div>
 
-      <div className="grid gap-16 lg:grid-cols-2">
-        <div className="space-y-10">
-          <div className="flex items-center gap-6">
-             <h3 className="text-2xl font-serif font-medium text-slate-900 tracking-tight">Completed Works</h3>
-             <div className="h-px bg-slate-100 flex-1" />
+      <div className="grid gap-10 lg:grid-cols-2">
+        <div className="space-y-6">
+          <div className="flex items-center gap-4 bg-white/40 p-4 rounded-3xl border border-white/50">
+             <div className="p-3 bg-blue-100 text-blue-600 rounded-full"><Trophy className="w-6 h-6" /></div>
+             <h3 className="text-2xl font-bold text-slate-800 tracking-tight">Completed Trophies</h3>
           </div>
-          <div className="space-y-6">
+          <div className="space-y-4">
             {completedList.length === 0 ? (
-              <div className="p-16 text-center border border-dashed border-slate-100 bg-slate-50/10">
-                 <p className="text-slate-400 text-sm font-serif italic">Your completed study areas will be archived here for reference.</p>
+              <div className="p-12 text-center border border-white/50 bg-white/30 backdrop-blur-md rounded-3xl">
+                 <p className="text-slate-500 font-medium">Your completed study trophies will be showcased here.</p>
               </div>
             ) : (
               completedList.sort((a, b) => {
                 if (!a.completed_at || !b.completed_at) return 0
                 return new Date(b.completed_at).getTime() - new Date(a.completed_at).getTime()
               }).map(module => (
-                <div key={module.id} className="group flex items-center justify-between p-1 border-b border-slate-50 pb-8 last:border-0 hover:border-slate-200 transition-all">
-                  <div className="space-y-2 flex-1 pr-8">
-                    <div className="flex items-center gap-3">
-                       <span className="text-[9px] font-bold uppercase tracking-widest text-slate-300">v{module.version || 1}</span>
-                       <h4 className="font-serif font-medium text-slate-900 text-xl group-hover:text-indigo-600 transition-colors">{module.title}</h4>
-                    </div>
+                <div key={module.id} className="group flex items-center justify-between p-6 bg-white/70 backdrop-blur-md border border-white/80 rounded-[2rem] shadow-sm hover:shadow-md transition-all duration-300">
+                  <div className="space-y-1 flex-1 pr-4">
+                    <h4 className="font-bold text-slate-900 text-lg group-hover:text-blue-600 transition-colors">{module.title}</h4>
                     <div className="flex items-center gap-4">
-                       <p className="text-[10px] text-slate-400 flex items-center gap-1.5 font-bold uppercase tracking-widest">
-                         <Calendar className="w-3.5 h-3.5" /> 
+                       <p className="text-xs text-slate-500 flex items-center gap-1.5 font-semibold">
+                         <Calendar className="w-4 h-4" /> 
                          {module.completed_at ? format(new Date(module.completed_at), 'd MMM yyyy') : 'Recent'}
                        </p>
-                       <Link href={`/learner/modules/${module.id}`} className="text-[10px] font-bold text-indigo-400 uppercase tracking-widest hover:text-indigo-700 transition-colors">
-                          [ Re-examine Material ]
+                       <Link href={`/learner/modules/${module.id}`} className="text-xs font-bold text-blue-500 hover:text-blue-700 transition-colors">
+                          Review
                        </Link>
                     </div>
                   </div>
-                  <div className="w-12 h-12 bg-emerald-50 text-emerald-500 flex items-center justify-center rounded-full shadow-sm group-hover:scale-105 transition-transform">
-                    <CheckCircle className="w-5 h-5" strokeWidth={3} />
+                  <div className="w-14 h-14 bg-emerald-100 text-emerald-600 flex items-center justify-center rounded-full shadow-inner group-hover:scale-105 transition-transform">
+                    <CheckCircle className="w-7 h-7" strokeWidth={2.5} />
                   </div>
                 </div>
               ))
@@ -126,45 +119,42 @@ export default async function LearnerProgressPage() {
           </div>
         </div>
 
-        <div className="space-y-10">
-          <div className="flex items-center gap-6">
-             <h3 className="text-2xl font-serif font-medium text-slate-900 tracking-tight">Current Pursuits</h3>
-             <div className="h-px bg-slate-100 flex-1" />
+        <div className="space-y-6">
+          <div className="flex items-center gap-4 bg-white/40 p-4 rounded-3xl border border-white/50">
+             <div className="p-3 bg-blue-100 text-blue-600 rounded-full"><Clock className="w-6 h-6" /></div>
+             <h3 className="text-2xl font-bold text-slate-800 tracking-tight">Active Journeys</h3>
           </div>
-          <div className="space-y-8">
+          <div className="space-y-4">
             {inProgressList.length === 0 ? (
-              <div className="p-16 text-center border border-dashed border-slate-100 bg-slate-50/10 flex flex-col items-center gap-4">
-                 <p className="text-slate-400 text-sm font-serif italic">No study areas are currently being pursued.</p>
+              <div className="p-12 text-center border border-white/50 bg-white/30 backdrop-blur-md rounded-3xl flex flex-col items-center gap-4">
+                 <p className="text-slate-500 font-medium">You aren't currently studying any modules.</p>
                  <Link href="/learner/modules">
-                    <Button variant="ghost" className="h-10 px-6 rounded-none text-xs font-bold uppercase tracking-widest border border-slate-100 hover:bg-slate-900 hover:text-white">
+                    <Button className="rounded-full px-8 shadow-sm">
                        Browse Curriculum
                     </Button>
                  </Link>
               </div>
             ) : (
               inProgressList.map(module => (
-                <div key={module.id} className="bg-white border border-slate-100 p-10 shadow-bespoke relative group hover:border-slate-300 transition-all duration-500">
-                  <div className="flex justify-between items-start mb-8">
-                    <div className="space-y-2">
-                       <p className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] leading-none">In Pursuit</p>
-                       <h4 className="font-serif font-medium text-slate-900 text-2xl leading-none tracking-tight">{module.title}</h4>
-                    </div>
-                    <div className="w-10 h-10 bg-slate-900 text-white flex items-center justify-center rounded-sm animate-pulse">
-                       <Clock className="w-5 h-5" strokeWidth={2.5} />
+                <div key={module.id} className="bg-white/70 backdrop-blur-md border border-white/80 p-8 rounded-[2.5rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] relative group hover:shadow-lg transition-all duration-300">
+                  <div className="flex justify-between items-start mb-6">
+                    <div className="space-y-1">
+                       <h4 className="font-bold text-slate-900 text-2xl tracking-tight">{module.title}</h4>
+                       <p className="text-xs font-semibold text-blue-500 uppercase tracking-widest">In Progress</p>
                     </div>
                   </div>
                   
-                  <div className="h-0.5 bg-slate-50 w-full overflow-hidden mb-6">
-                    <div className="h-full bg-slate-900 w-1/2 animate-[progress_2s_ease-in-out_infinite]" />
+                  <div className="h-2 bg-slate-100 w-full overflow-hidden mb-8 rounded-full">
+                    <div className="h-full bg-blue-500 w-1/2 rounded-full animate-[progress_3s_ease-in-out_infinite]" />
                   </div>
                   
                   <div className="flex items-center justify-between">
-                    <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest italic">
-                      Engaged since {module.started_at ? format(new Date(module.started_at), 'MMM d') : 'Recent'}
+                    <p className="text-sm text-slate-500 font-medium">
+                      Started {module.started_at ? format(new Date(module.started_at), 'MMM d') : 'Recently'}
                     </p>
                     <Link href={`/learner/modules/${module.id}`}>
-                       <Button className="h-9 px-6 rounded-none bg-slate-900 hover:bg-slate-800 text-white text-[10px] font-bold uppercase tracking-widest shadow-bespoke">
-                          Resume Study <ArrowRight className="w-3.5 h-3.5 ml-2" />
+                       <Button className="h-10 px-6 rounded-full shadow-md shadow-blue-500/20 text-sm font-bold">
+                          Resume <ArrowRight className="w-4 h-4 ml-2" />
                        </Button>
                     </Link>
                   </div>

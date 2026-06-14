@@ -16,15 +16,16 @@ pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/b
 
 interface PdfViewerProps {
   path: string
+  allowDownload?: boolean
 }
 
-export function PdfViewer({ path }: PdfViewerProps) {
+export function PdfViewer({ path, allowDownload }: PdfViewerProps) {
   const [url, setUrl] = useState<string | null>(null)
   const [numPages, setNumPages] = useState<number | null>(null)
-  const [pageNumber, setPageNumber] = useState(1)
   const [error, setError] = useState<string | null>(null)
   const [loadingUrl, setLoadingUrl] = useState(true)
   const [containerWidth, setContainerWidth] = useState<number | null>(null)
+  const [isMobile, setIsMobile] = useState(false)
 
   // Fetch the signed URL from Supabase
   useEffect(() => {
@@ -47,37 +48,34 @@ export function PdfViewer({ path }: PdfViewerProps) {
     fetchUrl()
   }, [path])
 
-  // Handle container resizing to make PDF responsive
+  // Handle container resizing robustly with ResizeObserver to catch scrollbar layout shifts
   useEffect(() => {
-    const handleResize = () => {
-      const container = document.getElementById('pdf-container')
-      if (container) {
-        setContainerWidth(container.clientWidth - 48) // account for padding
-      }
-    }
+    const container = document.getElementById('pdf-container')
+    if (!container) return
 
-    handleResize()
-    window.addEventListener('resize', handleResize)
-    return () => window.removeEventListener('resize', handleResize)
-  }, [url])
+    const resizeObserver = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        const mobileCheck = window.innerWidth < 768
+        setIsMobile(mobileCheck)
+        // Use the exact width of the container minus padding to prevent scrollbar overflow issues
+        const width = Math.floor(entry.target.getBoundingClientRect().width)
+        setContainerWidth(width - (mobileCheck ? 32 : 64))
+      }
+    })
+
+    resizeObserver.observe(container)
+    return () => resizeObserver.disconnect()
+  }, [])
 
   function onDocumentLoadSuccess({ numPages }: { numPages: number }) {
     setNumPages(numPages)
-    setPageNumber(1)
-  }
-
-  function changePage(offset: number) {
-    setPageNumber(prevPageNumber => {
-      const newPage = prevPageNumber + offset
-      return Math.min(Math.max(1, newPage), numPages || 1)
-    })
   }
 
   if (loadingUrl) {
     return (
       <div className="p-20 text-center flex flex-col items-center justify-center space-y-4">
         <Loader2 className="w-8 h-8 text-slate-400 animate-spin" />
-        <p className="text-slate-400 font-serif italic text-sm">Preparing study notes...</p>
+        <p className="text-slate-400 italic text-sm">Preparing study notes...</p>
       </div>
     )
   }
@@ -87,8 +85,8 @@ export function PdfViewer({ path }: PdfViewerProps) {
       <div className="p-12 text-center border border-dashed border-red-100 bg-red-50/30 flex flex-col items-center gap-4">
         <FileWarning className="w-8 h-8 text-red-400" />
         <div className="space-y-1">
-          <h4 className="font-serif font-medium text-red-900">Study material unavailable</h4>
-          <p className="text-xs text-red-500/70 font-serif italic">{error}</p>
+          <h4 className="font-medium text-red-900">Study material unavailable</h4>
+          <p className="text-xs text-red-500/70 italic">{error}</p>
         </div>
       </div>
     )
@@ -97,7 +95,7 @@ export function PdfViewer({ path }: PdfViewerProps) {
   return (
     <div id="pdf-container" className="flex flex-col space-y-8 animate-in fade-in duration-700">
       {/* Header / Actions */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-6 border-b border-slate-50 pb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-50 pb-4 md:pb-6">
         <div className="flex items-center gap-2">
            <div className="bg-slate-900 text-white px-3 py-1 text-[10px] font-bold uppercase tracking-widest leading-none">
              Notes
@@ -110,7 +108,7 @@ export function PdfViewer({ path }: PdfViewerProps) {
         </div>
         
         <div className="flex items-center gap-4">
-          {url && (
+          {url && allowDownload && (
             <a 
               href={url} 
               download 
@@ -125,7 +123,7 @@ export function PdfViewer({ path }: PdfViewerProps) {
       </div>
 
       {/* PDF Viewport */}
-      <div className="relative flex flex-col items-center bg-slate-50/50 p-4 md:p-8 border border-slate-100 shadow-inner group min-h-[400px]">
+      <div className="relative flex flex-col items-center bg-slate-50/50 p-2 md:p-8 border border-slate-100 shadow-inner group min-h-[400px] overflow-y-auto max-h-[70vh] w-full">
         {url && (
           <Document
             file={url}
@@ -136,55 +134,33 @@ export function PdfViewer({ path }: PdfViewerProps) {
                 <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Rendering pages...</p>
               </div>
             }
-            className="shadow-2xl ring-1 ring-slate-900/5 transition-transform duration-500"
+            className="flex flex-col items-center gap-8 w-full max-w-full"
           >
-            <Page 
-              pageNumber={pageNumber} 
-              width={containerWidth || 300}
-              loading={<div className="h-[600px] bg-white animate-pulse" />}
-              className="react-pdf__Page"
-            />
+            {numPages ? (
+              Array.from(new Array(numPages), (el, index) => (
+                <div key={`page_${index + 1}`} className="shadow-2xl ring-1 ring-slate-900/5 bg-white relative max-w-full overflow-hidden flex justify-center">
+                  <div className="absolute top-2 left-2 z-10 bg-black/50 text-white text-[10px] px-2 py-1 rounded backdrop-blur-md">
+                    Page {index + 1}
+                  </div>
+                  <Page
+                    pageNumber={index + 1}
+                    width={containerWidth || 300}
+                    renderTextLayer={!isMobile}
+                    renderAnnotationLayer={!isMobile}
+                    loading={<div className="h-[600px] bg-white animate-pulse w-full max-w-full" />}
+                    className="react-pdf__Page max-w-full"
+                  />
+                </div>
+              ))
+            ) : null}
           </Document>
-        )}
-        
-        {/* Floating Controls */}
-        {numPages && numPages > 0 && (
-          <div className="sticky bottom-6 left-0 right-0 flex justify-center pt-8 z-10">
-            <div className="bg-slate-900/90 backdrop-blur-md text-white p-2 border border-white/10 shadow-2xl flex items-center gap-6 transition-opacity duration-300 group-hover:opacity-100">
-              <Button 
-                variant="ghost" 
-                size="icon" 
-                onClick={() => changePage(-1)}
-                disabled={pageNumber <= 1}
-                className="h-8 w-8 hover:bg-white/10 text-white rounded-none border-none shadow-none disabled:opacity-30"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </Button>
-              
-              <div className="flex items-center gap-2 px-1">
-                <span className="text-[11px] font-bold uppercase tracking-widest tabular-nums italic">Page {pageNumber}</span>
-                <span className="text-[10px] text-white/30 font-bold">/</span>
-                <span className="text-[11px] font-bold uppercase tracking-widest tabular-nums text-white/50">{numPages}</span>
-              </div>
-              
-              <Button 
-                variant="ghost" 
-                size="icon" 
-                onClick={() => changePage(1)}
-                disabled={pageNumber >= (numPages || 1)}
-                className="h-8 w-8 hover:bg-white/10 text-white rounded-none border-none shadow-none disabled:opacity-30"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </Button>
-            </div>
-          </div>
         )}
       </div>
 
       {/* Footer hint */}
       <div className="flex justify-center items-center gap-2 py-6 border-t border-slate-50">
          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500/50" />
-         <p className="text-[10px] font-bold text-slate-300 uppercase tracking-[0.2em] italic">Shepherd Integrated Document Viewer</p>
+         <p className="text-[10px] font-bold text-slate-300 uppercase tracking-[0.2em] italic">Harvest Generation Document Viewer</p>
       </div>
     </div>
   )

@@ -9,7 +9,8 @@ import { createUserSchema, updateUserRoleSchema } from '@/lib/schemas/user.schem
 import { requestResetSchema, updatePasswordSchema } from '@/lib/schemas/auth.schemas'
 import type { ActionResult, SessionUser, UserRole } from '@/lib/types/app.types'
 import type { CreateUserInput, UpdateUserRoleInput } from '@/lib/schemas/user.schema'
-import type { RequestResetInput, UpdatePasswordInput } from '@/lib/schemas/auth.schemas'
+import type { RequestResetInput, UpdatePasswordInput, SignUpInput } from '@/lib/schemas/auth.schemas'
+import { signUpSchema } from '@/lib/schemas/auth.schemas'
 
 export async function getSessionUser(): Promise<ActionResult<SessionUser>> {
   try {
@@ -76,6 +77,50 @@ export async function signInWithPassword(email: string, password: string): Promi
     return { success: false, error: 'Operation failed. Please try again.' }
   }
 }
+
+export async function signUpWithPassword(input: SignUpInput): Promise<ActionResult<{ role: string }>> {
+  try {
+    const parsed = signUpSchema.safeParse(input)
+    if (!parsed.success) return { success: false, error: parsed.error.issues[0].message }
+
+    const { email, password, fullName } = parsed.data
+    const supabase = await createServerClient()
+
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: {
+          full_name: fullName,
+        },
+      },
+    })
+
+    if (error) {
+      if (error.message.includes('already registered')) {
+        return { success: false, error: 'A user with this email already exists.' }
+      }
+      return { success: false, error: error.message || 'Sign up failed. Please try again.' }
+    }
+
+    if (!data.user) {
+      return { success: false, error: 'Sign up failed. Please try again.' }
+    }
+
+    // Insert learner profile for the new user
+    await supabase.from('learner_profiles').insert({
+      user_id: data.user.id,
+      whatsapp_opt_in: false
+    })
+
+    // Role will default to 'learner' as per DB trigger. Let's return 'learner'.
+    return { success: true, data: { role: 'learner' } }
+  } catch (err) {
+    console.error('[signUpWithPassword]', err)
+    return { success: false, error: 'Operation failed. Please try again.' }
+  }
+}
+
 
 export async function signOut(): Promise<ActionResult<void>> {
   try {

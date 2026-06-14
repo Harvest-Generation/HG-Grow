@@ -48,3 +48,13 @@ next-env.d.ts
 # Supabase
 supabase/.temp/
 supabase/.branches/
+
+# Playwright
+node_modules/
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/playwright/.auth/
+/tests/
+playwright.config.ts

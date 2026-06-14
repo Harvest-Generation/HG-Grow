@@ -1,20 +1,19 @@
 import type { Metadata } from "next";
-import { Inter, Instrument_Serif } from "next/font/google";
+import { Nunito, Quicksand } from "next/font/google";
 import "./globals.css";
 
-const inter = Inter({
+const nunito = Nunito({
   variable: "--font-sans",
   subsets: ["latin"],
 });
 
-const instrumentSerif = Instrument_Serif({
-  variable: "--font-serif",
-  weight: "400",
+const quicksand = Quicksand({
+  variable: "--font-heading",
   subsets: ["latin"],
 });
 
 export const metadata: Metadata = {
-  title: "Shepherd | Harvest Generation",
+  title: "Harvest Generation | Discipleship Platform",
   description: "Harvest Generation Church - Bible study progression and learner management.",
 };
 
@@ -26,10 +25,11 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${instrumentSerif.variable} h-full antialiased`}
+      className={`${nunito.variable} ${quicksand.variable} h-full antialiased`}
       suppressHydrationWarning
     >
-      <body className="min-h-full flex flex-col font-sans selection:bg-slate-900 selection:text-white" suppressHydrationWarning>
+      <body className="min-h-full flex flex-col font-sans selection:bg-blue-500/30 selection:text-blue-900 bg-slate-50" suppressHydrationWarning>
+        <div className="fixed inset-0 -z-10 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-blue-100/40 via-slate-50 to-white"></div>
         {children}
       </body>
     </html>

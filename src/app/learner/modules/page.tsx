@@ -10,8 +10,8 @@ export default async function LearnerModulesPage() {
   
   if (!result.success) {
     return (
-      <div className="p-12 text-center border border-dashed border-slate-200 bg-slate-50/20">
-        <p className="text-slate-400 font-serif italic text-sm">Failed to retrieve curriculum: {result.error}</p>
+      <div className="p-12 text-center border border-white/50 bg-white/30 backdrop-blur-md rounded-[2rem]">
+        <p className="text-slate-500 font-medium">Failed to retrieve curriculum: {result.error}</p>
       </div>
     )
   }
@@ -19,42 +19,46 @@ export default async function LearnerModulesPage() {
   const { modules } = result.data
 
   return (
-    <div className="space-y-12 max-w-5xl mx-auto">
-      <div className="border-b border-slate-100 pb-10">
-        <h2 className="text-4xl font-serif font-medium tracking-tight text-slate-900">Study Curriculum</h2>
-        <p className="text-slate-400 text-lg font-serif italic mt-2">Explore the foundations and depth of our shared faith.</p>
+    <div className="space-y-8 md:space-y-12 max-w-5xl mx-auto animate-in fade-in duration-700 pb-20">
+      <div className="border-b border-white/40 pb-10">
+        <h2 className="text-4xl md:text-5xl font-extrabold tracking-tight text-slate-800">Study Curriculum</h2>
+        <p className="text-slate-500 text-lg mt-2">Explore the foundations and depth of our shared faith.</p>
       </div>
 
-      <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-6 md:gap-8 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
         {modules.map((module, idx) => (
-          <div key={module.id} className="bg-white border border-slate-100 shadow-bespoke hover:border-slate-300 transition-all duration-500 flex flex-col h-full group">
+          <div key={module.id} className="bg-white/70 backdrop-blur-xl border border-white/80 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-lg rounded-[2.5rem] transition-all duration-300 flex flex-col h-full group overflow-hidden">
             <div className="p-8 flex-1 flex flex-col space-y-6">
               <div className="flex justify-between items-start">
-                <span className="text-[9px] font-bold uppercase tracking-[0.15em] text-slate-400 bg-slate-50 px-2.5 py-1 border border-slate-100">
+                <span className="text-[10px] font-bold uppercase tracking-[0.15em] text-blue-600 bg-blue-50 px-4 py-1.5 rounded-full border border-blue-100">
                   {module.category || 'Foundations'}
                 </span>
-                {module.status === 'completed' && (
-                  <div className="w-6 h-6 bg-emerald-50 flex items-center justify-center text-emerald-500 rounded-full">
-                     <CheckCircle className="w-3.5 h-3.5" strokeWidth={3} />
+                {module.status === 'completed' ? (
+                  <div className="w-8 h-8 bg-emerald-100 flex items-center justify-center text-emerald-600 rounded-full shadow-inner">
+                     <CheckCircle className="w-4 h-4" strokeWidth={3} />
                   </div>
-                )}
+                ) : module.status === 'in_progress' ? (
+                  <div className="w-8 h-8 bg-blue-100 flex items-center justify-center text-blue-600 rounded-full animate-pulse">
+                     <Clock className="w-4 h-4" strokeWidth={3} />
+                  </div>
+                ) : null}
               </div>
 
               <div className="space-y-2">
-                <div className="text-[10px] font-bold text-slate-300 uppercase tracking-widest leading-none">Module {idx + 1}</div>
-                <h4 className="text-xl font-serif font-medium text-slate-900 leading-snug group-hover:text-indigo-600 transition-colors">
+                <div className="text-xs font-bold text-slate-400 uppercase tracking-widest leading-none">Module {idx + 1}</div>
+                <h4 className="text-2xl font-bold text-slate-800 leading-snug group-hover:text-blue-600 transition-colors tracking-tight">
                   {module.title}
                 </h4>
               </div>
 
-              <p className="text-slate-500 text-sm font-serif italic line-clamp-3 leading-relaxed">
+              <p className="text-slate-500 text-sm font-medium line-clamp-3 leading-relaxed">
                 {module.description || 'No description provided for this study area.'}
               </p>
 
               {module.estimated_minutes && (
-                <div className="flex items-center gap-2 bg-slate-50 w-fit px-2.5 py-1 border border-slate-100">
-                  <Clock className="w-3.5 h-3.5 text-slate-400" strokeWidth={2} /> 
-                  <span className="text-[10px] font-bold text-slate-600 uppercase tracking-widest">{module.estimated_minutes} Minutes</span>
+                <div className="flex items-center gap-2 bg-white/50 w-fit px-3 py-1.5 rounded-full border border-white">
+                  <Clock className="w-4 h-4 text-slate-400" strokeWidth={2} /> 
+                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">{module.estimated_minutes} Minutes</span>
                 </div>
               )}
             </div>
@@ -62,12 +66,11 @@ export default async function LearnerModulesPage() {
             <div className="p-8 pt-0 mt-auto">
               <Link href={`/learner/modules/${module.id}`} className="block">
                 <Button 
-                  variant="ghost" 
                   className={cn(
-                    "w-full h-11 rounded-none text-xs font-bold uppercase tracking-[0.2em] transition-all",
+                    "w-full h-12 rounded-full text-sm font-bold transition-all shadow-md",
                     module.status === 'completed' 
-                      ? "text-slate-400 hover:text-slate-900 hover:bg-slate-50 border border-slate-100" 
-                      : "bg-slate-900 hover:bg-slate-800 text-white shadow-bespoke"
+                      ? "bg-slate-100 text-slate-500 hover:bg-slate-200 shadow-none" 
+                      : "bg-blue-600 hover:bg-blue-700 text-white shadow-blue-500/20"
                   )}
                 >
                   {module.status === 'completed' ? 'Re-examine' : 

@@ -10,14 +10,13 @@ export default async function ModulesPage() {
   const modules = await getModules()
 
   return (
-    <div className="space-y-24 max-w-6xl mx-auto pb-20">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-12 border-b border-slate-100 pb-12">
-        <div className="space-y-4 max-w-xl">
-          <h2 className="text-6xl font-serif leading-[0.9] tracking-tighter">
-            Curriculum <br />
-            <span className="italic opacity-60 pl-12">Design</span>
+    <div className="space-y-12 md:space-y-20 max-w-6xl mx-auto pb-20 animate-in fade-in duration-700">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b border-white/40 pb-10">
+        <div className="space-y-2 max-w-2xl">
+          <h2 className="text-4xl md:text-5xl font-extrabold tracking-tight text-slate-800">
+            Curriculum Design
           </h2>
-          <p className="text-muted-foreground text-sm font-serif italic pl-1">
+          <p className="text-slate-500 text-lg">
             Constructing the study pathway and architectural focus of our spiritual community.
           </p>
         </div>
@@ -26,58 +25,53 @@ export default async function ModulesPage() {
         </div>
       </div>
 
-      <div className="space-y-12">
-        <div className="flex flex-col md:flex-row items-center gap-6">
+      <div className="space-y-8">
+        <div className="flex flex-col md:flex-row items-center gap-4 bg-white/40 p-4 px-6 rounded-[2rem] border border-white/50">
           <div className="relative flex-1 group w-full">
-            <Search className="absolute left-0 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-300 group-focus-within:text-primary transition-colors" />
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 group-focus-within:text-blue-500 transition-colors" />
             <Input 
               placeholder="Search curriculum..." 
-              className="pl-8 bg-transparent border-none h-12 rounded-none text-lg font-serif focus-visible:ring-0 placeholder:text-slate-200 border-b border-slate-50 focus:border-primary transition-all shadow-none" 
+              className="pl-12 bg-white/50 border-none h-14 rounded-full text-base font-medium focus-visible:ring-0 placeholder:text-slate-400 shadow-inner" 
             />
           </div>
-          <Button variant="ghost" className="h-12 rounded-none px-6 text-[10px] font-bold uppercase tracking-widest text-slate-400 hover:text-primary hover:bg-slate-50 transition-all w-full md:w-auto border border-slate-50">
-            <Filter className="w-3 h-3 mr-3" strokeWidth={2.5} />
+          <Button className="h-14 rounded-full px-8 text-sm font-bold bg-white text-slate-600 hover:text-blue-600 hover:bg-slate-50 transition-all w-full md:w-auto border border-white shadow-sm">
+            <Filter className="w-4 h-4 mr-2" strokeWidth={2.5} />
             Refine View
           </Button>
         </div>
         
-        <div className="relative group">
-          <div className="absolute -left-12 top-0 bottom-0 w-px bg-slate-100 hidden xl:block" />
-          <div className="shadow-minimal border border-slate-100 bg-white">
-             <ModuleSortableList initialModules={modules as any[]} />
-          </div>
-          
-          {modules.length > 0 && (
-            <div className="mt-12 flex items-center justify-center gap-4 py-8 border-t border-slate-50">
-               <div className="h-px w-8 bg-slate-100" />
-               <span className="text-[9px] font-bold text-slate-300 uppercase tracking-[0.4em] leading-none italic">Curriculum Boundary</span>
-               <div className="h-px w-8 bg-slate-100" />
-            </div>
-          )}
+        <div className="bg-white/70 backdrop-blur-xl border border-white/80 rounded-[2.5rem] p-4 md:p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
+           <ModuleSortableList initialModules={modules as any[]} />
+           
+           {modules.length > 0 && (
+             <div className="mt-8 flex items-center justify-center gap-4 py-4 border-t border-slate-100">
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">End of Curriculum</span>
+             </div>
+           )}
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-16 border-t border-slate-100 pt-16">
-         <div className="space-y-4">
-            <div className="w-10 h-10 bg-slate-50 flex items-center justify-center border border-slate-100">
-               <span className="text-[10px] font-bold tabular-nums">01</span>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+         <div className="bg-white/50 backdrop-blur-md p-8 rounded-[2rem] border border-white/80 space-y-4 transition-transform">
+            <div className="w-12 h-12 bg-blue-100 flex items-center justify-center text-blue-600 rounded-full">
+               <span className="text-sm font-extrabold tabular-nums">1</span>
             </div>
-            <h4 className="font-serif text-xl tracking-tight">Logical Flow</h4>
-            <p className="text-xs text-muted-foreground font-serif italic leading-relaxed">Arrange modules to create a progressive narrative. Drag to redefine the sequence.</p>
+            <h4 className="font-bold text-slate-800 text-xl tracking-tight">Logical Flow</h4>
+            <p className="text-sm text-slate-500 font-medium leading-relaxed">Arrange modules to create a progressive narrative. Drag to redefine the sequence.</p>
          </div>
-         <div className="space-y-4">
-            <div className="w-10 h-10 bg-slate-50 flex items-center justify-center border border-slate-100">
-               <span className="text-[10px] font-bold tabular-nums">02</span>
+         <div className="bg-white/50 backdrop-blur-md p-8 rounded-[2rem] border border-white/80 space-y-4 transition-transform">
+            <div className="w-12 h-12 bg-emerald-100 flex items-center justify-center text-emerald-600 rounded-full">
+               <span className="text-sm font-extrabold tabular-nums">2</span>
             </div>
-            <h4 className="font-serif text-xl tracking-tight">Integrity</h4>
-            <p className="text-xs text-muted-foreground font-serif italic leading-relaxed">Ensure every study area has a high-fidelity PDF manuscript attached before publishing.</p>
+            <h4 className="font-bold text-slate-800 text-xl tracking-tight">Integrity</h4>
+            <p className="text-sm text-slate-500 font-medium leading-relaxed">Ensure every study area has a high-fidelity PDF manuscript attached before publishing.</p>
          </div>
-         <div className="space-y-4">
-            <div className="w-10 h-10 bg-slate-50 flex items-center justify-center border border-slate-100">
-               <span className="text-[10px] font-bold tabular-nums">03</span>
+         <div className="bg-white/50 backdrop-blur-md p-8 rounded-[2rem] border border-white/80 space-y-4 transition-transform">
+            <div className="w-12 h-12 bg-amber-100 flex items-center justify-center text-amber-600 rounded-full">
+               <span className="text-sm font-extrabold tabular-nums">3</span>
             </div>
-            <h4 className="font-serif text-xl tracking-tight">Outreach</h4>
-            <p className="text-xs text-muted-foreground font-serif italic leading-relaxed">Distribute updates via WhatsApp only once the material has been verified.</p>
+            <h4 className="font-bold text-slate-800 text-xl tracking-tight">Outreach</h4>
+            <p className="text-sm text-slate-500 font-medium leading-relaxed">Distribute updates via WhatsApp only once the material has been verified.</p>
          </div>
       </div>
     </div>

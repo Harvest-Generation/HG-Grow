@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import Image from 'next/image'
 import { ArrowRight, BookOpen, BarChart3, Users, FileText, CheckCircle2 } from 'lucide-react'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -10,10 +11,10 @@ export default function LandingPage() {
       {/* Navigation */}
       <header className="px-6 lg:px-12 h-20 flex items-center sticky top-0 bg-white/80 backdrop-blur-md z-50 border-b border-slate-200">
         <Link className="flex items-center gap-2 group" href="#">
-          <div className="h-8 w-8 rounded-lg bg-indigo-600 flex items-center justify-center">
-            <BookOpen className="h-4 w-4 text-white" />
+          <div className="relative group-hover:scale-105 transition-transform duration-300">
+            <Image src="/hg-logo.png" alt="Harvest Generation" width={32} height={32} className="object-contain drop-shadow-md" />
           </div>
-          <span className="font-bold text-xl tracking-tight text-slate-900">
+          <span className="font-bold text-xl tracking-tight text-slate-900 group-hover:text-indigo-600 transition-colors">
             Harvest Generation
           </span>
         </Link>
@@ -39,22 +40,17 @@ export default function LandingPage() {
         <section className="w-full pt-24 pb-20 md:pt-32 md:pb-32 bg-slate-50 relative overflow-hidden">
           <div className="container px-6 mx-auto relative z-10">
             <div className="max-w-4xl mx-auto text-center space-y-8">
-              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-indigo-50 border border-indigo-100 text-sm font-semibold text-indigo-700">
-                <span className="flex h-2 w-2 rounded-full bg-indigo-600"></span>
-                Now available in early access
-              </div>
-              
               <h1 className="text-5xl md:text-7xl font-extrabold tracking-tight leading-[1.1] text-slate-900">
-                Manage study progression with <span className="text-indigo-600">absolute clarity.</span>
+                Grow together in <span className="text-indigo-600">the Word.</span>
               </h1>
               
               <p className="max-w-2xl mx-auto text-lg md:text-xl text-slate-600 leading-relaxed">
-                The all-in-one platform for educators and study groups to distribute modules, track learner accountability, and oversee cohort progress in real time.
+                A structured discipleship platform for Harvest Generation Church to manage Bible study modules, track progress, and support learners.
               </p>
               
               <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-6">
-                <Link href="/register" className={cn(buttonVariants({ size: "lg" }), "h-14 px-8 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white shadow-md text-base font-semibold group")}>
-                  Start Managing for Free
+                <Link href="/login" className={cn(buttonVariants({ size: "lg" }), "h-14 px-8 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white shadow-md text-base font-semibold group")}>
+                  Sign In
                   <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
                 </Link>
               </div>
@@ -66,25 +62,25 @@ export default function LandingPage() {
         <section id="features" className="w-full py-24 bg-white border-y border-slate-200">
           <div className="container px-6 mx-auto">
             <div className="text-center mb-16">
-              <h2 className="text-3xl md:text-4xl font-bold tracking-tight text-slate-900 mb-4">Everything you need to run your cohorts</h2>
-              <p className="text-slate-600 max-w-2xl mx-auto text-lg">Built from the ground up to replace messy spreadsheets and endless email threads.</p>
+              <h2 className="text-3xl md:text-4xl font-bold tracking-tight text-slate-900 mb-4">Equipping the Church for Discipleship</h2>
+              <p className="text-slate-600 max-w-2xl mx-auto text-lg">A simple, focused environment for your spiritual growth and learning journey.</p>
             </div>
             
             <div className="grid gap-8 md:grid-cols-3 max-w-6xl mx-auto">
               <FeatureCard 
                 icon={<FileText className="h-6 w-6 text-indigo-600" />}
-                title="Seamless Note Distribution"
-                desc="Upload PDFs and instantly distribute secure, expiring links to specific cohorts or individual learners."
+                title="Study Notes"
+                desc="Access and download PDF study materials for your enrolled Bible study modules."
               />
               <FeatureCard 
                 icon={<BarChart3 className="h-6 w-6 text-indigo-600" />}
-                title="Progress Analytics"
-                desc="Get a bird's-eye view of who has completed their modules, who is falling behind, and who needs help."
+                title="Track Progress"
+                desc="Keep track of your completed modules and see your progression over time."
               />
               <FeatureCard 
                 icon={<Users className="h-6 w-6 text-indigo-600" />}
-                title="Teacher Assignments"
-                desc="Delegate oversight by assigning specific teachers to learner groups for personalized accountability."
+                title="Teacher Support"
+                desc="Connect with assigned teachers who help guide your learning and answer questions."
               />
             </div>
           </div>
@@ -95,7 +91,7 @@ export default function LandingPage() {
           <div className="container px-6 mx-auto max-w-5xl">
             <div className="flex flex-col md:flex-row gap-16 items-center">
               <div className="flex-1 space-y-8">
-                <h2 className="text-3xl md:text-4xl font-bold tracking-tight text-slate-900">A smarter workflow for structured learning</h2>
+                <h2 className="text-3xl md:text-4xl font-bold tracking-tight text-slate-900">A clear path for structured learning</h2>
                 <div className="space-y-6">
                   <div className="flex gap-4">
                     <div className="flex-shrink-0 mt-1">
@@ -120,8 +116,8 @@ export default function LandingPage() {
                       <div className="flex items-center justify-center h-8 w-8 rounded-full bg-indigo-100 text-indigo-700 font-bold text-sm">3</div>
                     </div>
                     <div>
-                      <h3 className="text-xl font-bold text-slate-900 mb-2">Request Notes & Track Progress</h3>
-                      <p className="text-slate-600">Receive your PDF study notes, complete your assignments, and track your spiritual growth.</p>
+                      <h3 className="text-xl font-bold text-slate-900 mb-2">Learn and Grow</h3>
+                      <p className="text-slate-600">Download study notes, complete your modules, and grow in your faith.</p>
                     </div>
                   </div>
                 </div>
@@ -160,7 +156,7 @@ export default function LandingPage() {
       <footer className="w-full py-10 border-t border-slate-200 bg-white">
         <div className="container px-6 mx-auto flex flex-col md:flex-row justify-between items-center gap-6">
           <div className="flex items-center gap-2">
-             <BookOpen className="h-5 w-5 text-indigo-600" />
+             <Image src="/hg-logo.png" alt="Harvest Generation" width={24} height={24} className="object-contain" />
              <span className="font-semibold text-slate-900">Harvest Generation</span>
           </div>
           <p className="text-sm text-slate-500">

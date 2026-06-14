@@ -1,43 +1,36 @@
-# Shepherd Release Notes — v1.0.0 "Neutral Gallery"
+# Harvest Generation Release Notes — v2.0.0 "Cyan Insight"
 
-This document outlines the verified working features and architectural standards implemented in the current build of the Shepherd platform.
-
----
-
-## 1. User Experience & Visual Identity
-- **Modern Gallery Aesthetic:** A high-end, neutral light-mode palette using sophisticated stone, paper-white, and charcoal tones.
-- **Premium Typography:** Integrated **Instrument Serif** for editorial-grade headings and **Inter** for crisp functional text.
-- **HCI Standard Layouts:** Optimized whitespace, progressive disclosure, and clear feedback loops across all dashboards.
-- **Mobile Responsive:** Fully fluid layouts for Admin, Teacher, and Learner views with prioritized mobile metadata visibility.
-
-## 2. Curriculum Management (Admin)
-- **Unified Drafting Console:** Create modules and attach PDF manuscripts in a single, high-fidelity transaction.
-- **Manuscript Versioning:** Automatic version tracking (v01, v02, etc.) for study materials with an archived history ledger.
-- **Drag-and-Drop Reordering:** Visual curriculum organization with real-time sequence synchronization to the database.
-- **Dynamic Categorization:** Admins can manage and create custom study labels (Categories) directly within the creation flow.
-- **Management Console:** Dedicated module detail view with Live Preview, metadata configuration, and version history.
-
-## 3. Teacher Oversight
-- **Cohort Dashboard:** Real-time visibility into assigned learners, their active study areas, and overall mastery.
-- **Journey Ledger:** A live activity feed tracking student progress, module starts, and material downloads.
-- **Management Portal:** Detailed student profile views with historical progress tracking and completion toggles.
-
-## 4. Learner Journey
-- **Integrated PDF Viewer:** High-performance, native manuscript rendering with floating pagination controls (Next/Previous).
-- **Mastery Visualization:** Visual progress tracking with percentage indicators and completion counts.
-- **Persistent Progress:** Automatic tracking of "In Progress" and "Completed" states as learners engage with material.
-- **Dynamic Routing:** Smart "Resume Study" logic that automatically directs learners to their next incomplete focus area.
-
-## 5. Security & Technical Architecture
-- **Secure Authentication:** Migrated to `supabase.auth.getUser()` for all server-side operations to ensure identity integrity.
-- **Recursive RLS Protection:** Implemented `public.is_admin()` helper functions to prevent infinite security loops.
-- **Storage Integrity:** Automated filename sanitization and unique timestamping to prevent storage conflicts.
-- **Atomic Server Actions:** Consolidated logic in `modules.ts`, `learner.actions.ts`, and `teacher.actions.ts` with consistent `ActionResult` patterns.
-
-## 6. Communication
-- **WhatsApp Integration Infrastructure:** Core logic for distributing study notes to opted-in learners via Meta Cloud API templates.
-- **Activity Logging:** Automated audit trail for all significant platform events (Module Creation, Publication, Completion).
+This document outlines the major updates, rebranded features, AI integrations, and architectural enhancements implemented in the latest release of the Harvest Generation discipleship platform.
 
 ---
-**Build Status:** Stable
+
+## 1. Rebranding & UI Overhaul
+- **New Identity:** Transitioned from "Shepherd" to **Harvest Generation**.
+- **Aesthetic Redesign:** Replaced the legacy purple/indigo scheme with a vibrant, modern **Blue/Cyan/Emerald** color palette.
+- **Premium Geometry:** Introduced `rounded-full` and `rounded-[2.5rem]` styling globally across cards, buttons, and inputs for a friendly, high-end "glassmorphic" feel.
+- **Unified Auth Portal:** Redesigned the login/signup experience to seamlessly toggle states without reloading, featuring the new dynamic gradients and Harvest Generation typography.
+- **Subtle Interactions:** Polished micro-animations and toned down overly aggressive hover transitions for a smoother user experience.
+
+## 2. Admin Oversight & Tracking Dashboard
+- **Teacher-Learner Tracking System:** Introduced a new centralized tracking database and dashboard (`/admin/tracking`) that monitors exactly who is teaching whom.
+- **Duration Metrics:** Automatically calculates and displays the active duration of the teacher-learner relationship (in days).
+- **Automated Reminder Thresholds:** Admins can define custom `reminder_days` (e.g., 30 days). If a lesson receives no updates past this threshold, the system flags the relationship, prompting admins to follow up with the assigned teacher.
+
+## 3. Universal AI Integrations
+- **Vercel AI SDK Infrastructure:** Integrated the universal Vercel AI SDK, allowing seamless drop-in compatibility for multiple models (Google Gemini, OpenAI, etc.) instead of relying on vendor-locked APIs.
+- **AI Reflection Assistant (Learners):** A conversational AI companion embedded within the Learner module view that helps users digest content, automatically summarizing their reflections and offering module outlines.
+- **Mentor Insights (Admins):** An AI-driven analysis tool accessible via the tracking dashboard. It processes the latest activity logs and progress metrics for a specific teacher-learner pair, generating strategic coaching advice and health summaries for admins.
+
+## 4. Learner Journey Refinements
+- **Conditional Resource Access:** PDF downloads are now intelligently restricted. Learners are only permitted to manually download the curriculum PDF *after* they have opted in to receive study materials via WhatsApp.
+- **Dashboard Cleanup:** Removed the "Assigning Mentor" placeholder on the learner welcome screen to ensure a cleaner, confusion-free dashboard experience.
+
+## 5. Security, Routing, & Architecture
+- **Proxy Route Guarding:** Migrated from legacy Next.js middleware to the modern `src/proxy.ts` convention, successfully protecting all role-specific routes (Admin/Teacher/Learner) and ensuring unauthenticated access safely redirects to `/login`.
+- **Registration Safeguards:** Patched the authentication flow to guarantee that `learner_profiles` are automatically generated upon frontend registration.
+- **Row Level Security (RLS):** Fully strictly defined RLS policies for `learner_profiles`, ensuring safe read, update, and insert privileges across Learner, Teacher, and Admin roles.
+- **Playwright Test Suite:** Implemented and integrated an automated Playwright testing framework to rigorously verify authentication bounds, unified registration form validations, and routing integrities across Chromium, WebKit, and Firefox. All Playwright testing data and configuration files are securely `.gitignored`.
+
+---
+**Build Status:** Stable (Playwright Tested)
 **Environment:** Production-Ready

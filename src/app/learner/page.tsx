@@ -4,8 +4,6 @@ import {
   CheckCircle, 
   Clock, 
   ArrowRight,
-  FileText,
-  Download,
   Star,
   Sparkles,
   ChevronRight
@@ -20,8 +18,8 @@ export default async function LearnerDashboard() {
   
   if (!result.success) {
     return (
-      <div className="p-20 text-center border border-slate-100 bg-slate-50/20">
-        <p className="text-slate-300 font-serif italic text-sm">Session interrupted: {result.error}</p>
+      <div className="p-20 text-center border border-white/50 bg-white/30 backdrop-blur-md rounded-[2rem]">
+        <p className="text-slate-500 font-medium">Session interrupted: {result.error}</p>
       </div>
     )
   }
@@ -31,62 +29,52 @@ export default async function LearnerDashboard() {
   const continueModule = modules.find(m => m.status === 'in_progress') || modules.find(m => m.status === 'not_started')
 
   return (
-    <div className="space-y-32 max-w-5xl mx-auto">
-      {/* Editorial Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-12 border-b border-slate-100 pb-12">
-        <div className="space-y-4 max-w-xl">
-          <h2 className="text-6xl font-serif leading-[0.9] tracking-tighter">
-            Your <br />
-            <span className="italic opacity-60 pl-12">Progression</span>
+    <div className="space-y-12 md:space-y-20 max-w-5xl mx-auto animate-in fade-in duration-700 pb-20">
+      {/* Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-8 border-b border-white/40 pb-10">
+        <div className="space-y-2 max-w-xl">
+          <h2 className="text-4xl md:text-5xl font-extrabold tracking-tight text-slate-800">
+            Welcome Back
           </h2>
-          <p className="text-muted-foreground text-sm font-serif italic pl-1">
-            Reflecting your dedicated journey through the Harvest Generation study curriculum.
+          <p className="text-slate-500 text-lg">
+            Your discipleship journey continues. Keep up the great momentum!
           </p>
         </div>
-        <div className="bg-white border border-slate-100 p-6 flex items-center gap-5 shadow-minimal">
-          <div className="w-12 h-12 bg-slate-900 flex items-center justify-center text-white">
-            <Star className="w-5 h-5 opacity-60" />
-          </div>
-          <div>
-            <p className="text-[9px] font-bold text-slate-300 uppercase tracking-[0.3em] leading-none mb-2">Mentor Assigned</p>
-            <p className="text-base font-serif font-medium text-primary leading-none italic">{teacher?.fullName ?? 'Directing Soon'}</p>
-          </div>
-        </div>
+
       </div>
 
-      <div className="grid gap-16 lg:grid-cols-12 items-start">
+      <div className="grid gap-8 lg:grid-cols-12 items-start">
         {/* Mastery Visualization */}
-        <div className="lg:col-span-8 space-y-12">
-           <div className="relative group">
-              <div className="absolute inset-0 bg-slate-50 translate-x-3 translate-y-3 -z-10 transition-transform duration-500 group-hover:translate-x-4 group-hover:translate-y-4" />
-              <div className="bg-white border border-slate-100 p-12 md:p-16 space-y-16">
+        <div className="lg:col-span-8">
+           <div className="bg-gradient-to-br from-blue-500 to-cyan-600 rounded-[2.5rem] p-8 md:p-12 shadow-xl shadow-blue-500/20 relative group overflow-hidden text-white transition-transform duration-300">
+              <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full blur-3xl -mr-20 -mt-20 group-hover:scale-110 transition-transform duration-700" />
+              <div className="relative z-10 space-y-8">
                  <div className="flex justify-between items-start">
-                    <div className="space-y-3">
-                       <h3 className="text-2xl font-serif tracking-tight flex items-center gap-3">
-                          Current Mastery
-                          <Sparkles className="w-4 h-4 text-primary opacity-20" />
+                    <div className="space-y-2">
+                       <h3 className="text-2xl font-bold flex items-center gap-3">
+                          Current Mastery <Sparkles className="w-5 h-5 text-blue-200" />
                        </h3>
-                       <p className="text-xs text-muted-foreground font-serif italic max-w-xs">An aggregate representation of your study completion.</p>
+                       <p className="text-blue-100/80 text-sm font-medium">An aggregate representation of your study completion.</p>
                     </div>
-                    <div className="text-[10px] font-bold text-slate-300 uppercase tracking-widest border border-slate-50 px-3 py-1.5 tabular-nums">
+                    <div className="text-xs font-bold text-blue-100 uppercase tracking-widest bg-white/10 px-4 py-2 rounded-full backdrop-blur-sm tabular-nums">
                        {completedModules} / {totalModules} Areas
                     </div>
                  </div>
 
-                 <div className="space-y-8">
-                    <div className="text-8xl font-serif tracking-tighter tabular-nums leading-none">
-                       {progress}<span className="text-4xl opacity-20 ml-1">%</span>
+                 <div className="space-y-6">
+                    <div className="text-7xl font-extrabold tracking-tighter tabular-nums drop-shadow-sm">
+                       {progress}<span className="text-4xl opacity-50 ml-2">%</span>
                     </div>
-                    <div className="h-0.5 bg-slate-50 w-full overflow-hidden">
-                       <div className="h-full bg-primary transition-all duration-1000 ease-out" style={{ width: `${progress}%` }} />
+                    <div className="h-3 bg-white/20 w-full overflow-hidden rounded-full">
+                       <div className="h-full bg-white transition-all duration-1000 ease-out rounded-full" style={{ width: `${progress}%` }} />
                     </div>
                  </div>
 
                  {continueModule && (
                    <div className="pt-4">
                       <Link href={`/learner/modules/${continueModule.id}`}>
-                         <Button className="rounded-none h-14 px-10 bg-primary hover:opacity-90 text-primary-foreground text-xs font-bold uppercase tracking-[0.2em] transition-all shadow-premium hover:-translate-y-1">
-                            {continueModule.status === 'in_progress' ? 'Resume Study' : 'Begin Next Module'} <ArrowRight className="w-4 h-4 ml-4" />
+                         <Button className="rounded-full h-12 px-8 bg-white text-blue-600 hover:bg-slate-50 text-sm font-bold shadow-lg shadow-black/10 transition-all">
+                            {continueModule.status === 'in_progress' ? 'Resume Study' : 'Begin Next Module'} <ArrowRight className="w-4 h-4 ml-2" />
                          </Button>
                       </Link>
                    </div>
@@ -96,33 +84,41 @@ export default async function LearnerDashboard() {
         </div>
 
         {/* Breakdown Sidebar */}
-        <div className="lg:col-span-4 space-y-12 lg:pt-8">
-           <div className="space-y-8 border-l border-slate-100 pl-10">
-              <div className="space-y-1">
-                 <h4 className="text-[10px] font-bold text-slate-300 uppercase tracking-[0.3em]">Snapshot</h4>
-                 <p className="text-xs text-muted-foreground font-serif italic">Your engagement metrics at a glance.</p>
+        <div className="lg:col-span-4 h-full">
+           <div className="bg-white/70 backdrop-blur-xl border border-white/80 rounded-[2.5rem] p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] h-full flex flex-col justify-center">
+              <div className="space-y-2 mb-8">
+                 <h4 className="text-xs font-bold text-slate-400 uppercase tracking-widest">Snapshot</h4>
+                 <p className="text-sm text-slate-500 font-medium">Your engagement metrics.</p>
               </div>
 
-              <div className="space-y-10">
-                 <div className="group">
-                    <p className="text-3xl font-serif tabular-nums tracking-tight">{completedModules}</p>
-                    <div className="flex items-center gap-2 mt-1">
-                       <div className="w-1 h-1 rounded-full bg-emerald-400" />
-                       <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Mastered</span>
+              <div className="space-y-8">
+                 <div className="group flex items-center gap-6">
+                    <div className="w-14 h-14 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-600">
+                       <CheckCircle className="w-6 h-6" />
+                    </div>
+                    <div>
+                       <p className="text-3xl font-extrabold tabular-nums tracking-tight text-slate-800">{completedModules}</p>
+                       <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">Mastered</span>
                     </div>
                  </div>
-                 <div className="group">
-                    <p className="text-3xl font-serif tabular-nums tracking-tight">{totalModules - completedModules}</p>
-                    <div className="flex items-center gap-2 mt-1">
-                       <div className="w-1 h-1 rounded-full bg-amber-400" />
-                       <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Pending focus</span>
+                 
+                 <div className="group flex items-center gap-6">
+                    <div className="w-14 h-14 rounded-full bg-amber-100 flex items-center justify-center text-amber-600">
+                       <Clock className="w-6 h-6" />
+                    </div>
+                    <div>
+                       <p className="text-3xl font-extrabold tabular-nums tracking-tight text-slate-800">{totalModules - completedModules}</p>
+                       <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">Pending</span>
                     </div>
                  </div>
-                 <div className="group">
-                    <p className="text-3xl font-serif tabular-nums tracking-tight">{totalModules}</p>
-                    <div className="flex items-center gap-2 mt-1">
-                       <div className="w-1 h-1 rounded-full bg-slate-200" />
-                       <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Curriculum Total</span>
+
+                 <div className="group flex items-center gap-6">
+                    <div className="w-14 h-14 rounded-full bg-blue-100 flex items-center justify-center text-blue-600">
+                       <BookOpen className="w-6 h-6" />
+                    </div>
+                    <div>
+                       <p className="text-3xl font-extrabold tabular-nums tracking-tight text-slate-800">{totalModules}</p>
+                       <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">Total Areas</span>
                     </div>
                  </div>
               </div>
@@ -131,53 +127,56 @@ export default async function LearnerDashboard() {
       </div>
 
       {/* Curriculum Grid */}
-      <div className="space-y-16">
-        <div className="border-b border-slate-100 pb-8 flex items-end justify-between">
-          <h3 className="text-4xl font-serif tracking-tight italic opacity-60">Learning Path</h3>
-          <Link href="/learner/modules" className="text-[10px] font-bold uppercase tracking-widest hover:underline flex items-center gap-2">
-             All Modules <ChevronRight className="w-3 h-3" />
-          </Link>
+      <div className="space-y-8">
+        <div className="flex items-center gap-4 bg-white/40 p-4 px-6 rounded-3xl border border-white/50 justify-between">
+           <div className="flex items-center gap-4">
+              <div className="p-3 bg-blue-100 text-blue-600 rounded-full"><BookOpen className="w-6 h-6" /></div>
+              <h3 className="text-2xl font-bold text-slate-800 tracking-tight">Learning Path</h3>
+           </div>
+           <Link href="/learner/modules" className="text-xs font-bold text-blue-500 hover:text-blue-700 uppercase tracking-widest flex items-center gap-2">
+              All Modules <ChevronRight className="w-4 h-4" />
+           </Link>
         </div>
 
-        <div className="grid gap-px bg-slate-100 border border-slate-100 shadow-minimal md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
           {modules.map((module, idx) => (
-            <div key={module.id} className="bg-white p-10 flex flex-col h-full group hover:bg-slate-50 transition-colors duration-500">
-               <div className="flex justify-between items-start mb-12">
-                  <span className="text-[9px] font-bold uppercase tracking-widest text-slate-300">
-                    M-{ (idx + 1).toString().padStart(2, '0') }
+            <div key={module.id} className="bg-white/70 backdrop-blur-xl border border-white/80 p-8 rounded-[2rem] shadow-sm hover:shadow-md transition-all duration-300 flex flex-col h-full group">
+               <div className="flex justify-between items-start mb-8">
+                  <span className="text-xs font-bold uppercase tracking-widest text-slate-400 bg-slate-100 px-3 py-1 rounded-full">
+                    Part { (idx + 1).toString().padStart(2, '0') }
                   </span>
                   {module.status === 'completed' ? (
-                    <div className="w-5 h-5 bg-slate-900 text-white flex items-center justify-center rounded-sm">
-                       <CheckCircle className="w-3 h-3" strokeWidth={3} />
+                    <div className="w-8 h-8 bg-emerald-100 text-emerald-600 flex items-center justify-center rounded-full">
+                       <CheckCircle className="w-4 h-4" strokeWidth={3} />
                     </div>
                   ) : module.status === 'in_progress' ? (
-                    <div className="w-5 h-5 bg-slate-100 text-primary flex items-center justify-center rounded-sm border border-slate-200">
-                       <Clock className="w-3 h-3" strokeWidth={3} />
+                    <div className="w-8 h-8 bg-blue-100 text-blue-600 flex items-center justify-center rounded-full animate-pulse">
+                       <Clock className="w-4 h-4" strokeWidth={3} />
                     </div>
                   ) : null}
                </div>
 
-               <div className="space-y-4 mb-12">
-                  <h4 className="text-xl font-serif font-medium leading-none group-hover:text-primary transition-colors tracking-tight italic">
+               <div className="space-y-3 mb-8">
+                  <h4 className="text-xl font-bold text-slate-800 group-hover:text-blue-600 transition-colors tracking-tight">
                     {module.title}
                   </h4>
                   <div className="flex items-center gap-3">
-                     <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">{module.category || 'Focus'}</span>
-                     <div className="w-1 h-1 rounded-full bg-slate-100" />
-                     <span className="text-[9px] font-bold text-slate-300 uppercase tracking-widest tabular-nums">{module.estimated_minutes}M</span>
+                     <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{module.category || 'Focus'}</span>
+                     <div className="w-1.5 h-1.5 rounded-full bg-slate-200" />
+                     <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest tabular-nums">{module.estimated_minutes} Min</span>
                   </div>
                </div>
 
                <div className="mt-auto">
                   <Link href={`/learner/modules/${module.id}`} className="block">
-                    <Button variant="ghost" className={cn(
-                       "w-full h-10 rounded-none text-[10px] font-bold uppercase tracking-[0.2em] transition-all border border-transparent",
+                    <Button className={cn(
+                       "w-full h-12 rounded-full text-sm font-bold transition-all",
                        module.status === 'completed' 
-                        ? "text-slate-300 hover:text-primary hover:border-slate-100" 
-                        : "bg-slate-50 text-primary hover:bg-slate-900 hover:text-white"
+                        ? "bg-slate-100 text-slate-500 hover:bg-slate-200 shadow-none" 
+                        : "bg-blue-600 text-white hover:bg-blue-700 shadow-md shadow-blue-500/20"
                     )}>
                       {module.status === 'completed' ? 'Re-examine' : 
-                       module.status === 'in_progress' ? 'Resume' : 'Begin'}
+                       module.status === 'in_progress' ? 'Resume Study' : 'Begin Module'}
                     </Button>
                   </Link>
                </div>

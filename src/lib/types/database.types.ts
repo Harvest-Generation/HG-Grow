@@ -74,6 +74,7 @@ export type Database = {
       }
       learner_profiles: {
         Row: {
+          assigned_teacher_name: string | null
           baptism_date: string | null
           cohort_label: string | null
           created_at: string
@@ -84,6 +85,7 @@ export type Database = {
           whatsapp_opt_in: boolean
         }
         Insert: {
+          assigned_teacher_name?: string | null
           baptism_date?: string | null
           cohort_label?: string | null
           created_at?: string
@@ -94,6 +96,7 @@ export type Database = {
           whatsapp_opt_in?: boolean
         }
         Update: {
+          assigned_teacher_name?: string | null
           baptism_date?: string | null
           cohort_label?: string | null
           created_at?: string
@@ -236,6 +239,7 @@ export type Database = {
           id: string
           is_published: boolean
           module_order: number
+          reminder_days: number | null
           tags: string[] | null
           title: string
           updated_at: string
@@ -250,6 +254,7 @@ export type Database = {
           id?: string
           is_published?: boolean
           module_order?: number
+          reminder_days?: number | null
           tags?: string[] | null
           title: string
           updated_at?: string
@@ -264,6 +269,7 @@ export type Database = {
           id?: string
           is_published?: boolean
           module_order?: number
+          reminder_days?: number | null
           tags?: string[] | null
           title?: string
           updated_at?: string

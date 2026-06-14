@@ -41,7 +41,7 @@ export async function sendStudyNoteEmail(
 ): Promise<void> {
   try {
     const payload: BrevoPayload = {
-      sender: { name: 'Shepherd Bible Study', email: 'notes@shepherd.church' },
+      sender: { name: 'Harvest Generation', email: 'notes@harvestgeneration.church' },
       to: [{ email: to, name: learnerName }],
       subject: `Your Study Notes: ${moduleTitle}`,
       htmlContent: `
@@ -50,7 +50,7 @@ export async function sendStudyNoteEmail(
           <p>Here are your study notes for <strong>${moduleTitle}</strong>.</p>
           <p>The PDF is attached directly to this email for your convenience.</p>
           <br/>
-          <p>Blessings,<br/>The Shepherd Team</p>
+          <p>Blessings,<br/>The Harvest Generation Team</p>
         </div>
       `,
       attachment: [
@@ -71,16 +71,16 @@ export async function sendStudyNoteEmail(
 export async function sendWelcomeEmail(to: string, learnerName: string): Promise<void> {
   try {
     const payload: BrevoPayload = {
-      sender: { name: 'Shepherd Bible Study', email: 'hello@shepherd.church' },
+      sender: { name: 'Harvest Generation', email: 'hello@harvestgeneration.church' },
       to: [{ email: to, name: learnerName }],
-      subject: 'Welcome to Shepherd',
+      subject: 'Welcome to Harvest Generation',
       htmlContent: `
         <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
           <h2>Welcome, ${learnerName}!</h2>
           <p>We are so excited to have you join us for this discipleship journey.</p>
           <p>Your teacher will be assigning you study modules soon.</p>
           <br/>
-          <p>Blessings,<br/>The Shepherd Team</p>
+          <p>Blessings,<br/>The Harvest Generation Team</p>
         </div>
       `,
     }
