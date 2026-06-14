@@ -110,7 +110,7 @@ export async function triggerNoteDistribution(moduleId: string, moduleTitle: str
   }
 }
 
-export async function requestWhatsAppStudyNote(moduleId: string, moduleTitle: string, providedPhone?: string, teacherName?: string): Promise<ActionResult> {
+export async function requestWhatsAppStudyNote(moduleId: string, moduleTitle: string, providedPhone?: string, teacherId?: string): Promise<ActionResult> {
   try {
     const supabase = await createServerClient()
     const { data: { session } } = await supabase.auth.getSession()
@@ -152,26 +152,22 @@ export async function requestWhatsAppStudyNote(moduleId: string, moduleTitle: st
       return { success: false, error: 'Please provide a valid phone number to receive notes via WhatsApp.' }
     }
 
-    // Save the teacher name if provided
-    if (teacherName) {
-      const { error: profileError } = await supabase
-        .from('learner_profiles')
-        .update({ assigned_teacher_name: teacherName })
-        .eq('user_id', session.user.id)
-      
-      if (profileError) console.error('[Update Teacher]', profileError)
+    // Auto-assign the teacher if provided
+    if (teacherId) {
+      const { autoAssignTeacher } = await import('./teacher.actions')
+      await autoAssignTeacher(teacherId)
     }
 
-    // 2. Enforce 5-Minute Rate Limit strictly on the PHONE NUMBER
+    // 2. Enforce 5-Minute Rate Limit strictly on the PHONE NUMBER AND USER ID
     const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString()
     const { data: recentLogs } = await supabase
       .from('whatsapp_logs')
       .select('id, created_at')
-      .eq('phone_number', userProfile.phone)
+      .or(`phone_number.eq.${userProfile.phone},recipient_id.eq.${session.user.id}`)
       .gte('created_at', fiveMinutesAgo)
       .limit(1)
 
-    // Rate limit hit if ANY message was sent to this phone in the last 5 minutes
+    // Rate limit hit if ANY message was sent to this phone OR by this user in the last 5 minutes
     if (recentLogs && recentLogs.length > 0) {
       return { success: false, error: 'Please wait 5 minutes between requests to prevent system spam.' }
     }
@@ -186,7 +182,7 @@ export async function requestWhatsAppStudyNote(moduleId: string, moduleTitle: st
         template_name: 'shepherd_study_note',
         phone_number: userProfile.phone,
         status: 'pending',
-        payload: { module_id: moduleId, module_title: moduleTitle, teacher_name: teacherName } as any,
+        payload: { module_id: moduleId, module_title: moduleTitle, teacher_id: teacherId } as any,
       })
       .select('id')
       .single()
@@ -222,7 +218,7 @@ export async function requestWhatsAppStudyNote(moduleId: string, moduleTitle: st
       delivery_method: 'whatsapp',
       module_id: moduleId,
       module_title: moduleTitle,
-      teacher_name: teacherName
+      teacher_id: teacherId
     })
 
     revalidatePath('/learner')

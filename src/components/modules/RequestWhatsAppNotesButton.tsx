@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { requestWhatsAppStudyNote } from '@/lib/actions/whatsapp'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { TeacherCombobox } from './TeacherCombobox'
 import { MessageCircle, Loader2, Send } from 'lucide-react'
 import {
   Dialog,
@@ -20,14 +21,15 @@ interface RequestWhatsAppNotesButtonProps {
   moduleId: string
   moduleTitle: string
   defaultPhone?: string
-  defaultTeacher?: string
+  teachers?: { id: string, full_name: string | null }[]
+  defaultTeacherId?: string
 }
 
-export function RequestWhatsAppNotesButton({ moduleId, moduleTitle, defaultPhone = '', defaultTeacher = '' }: RequestWhatsAppNotesButtonProps) {
+export function RequestWhatsAppNotesButton({ moduleId, moduleTitle, defaultPhone = '', teachers = [], defaultTeacherId = '' }: RequestWhatsAppNotesButtonProps) {
   const [isPending, startTransition] = useTransition()
   const [open, setOpen] = useState(false)
   const [phone, setPhone] = useState(defaultPhone)
-  const [teacher, setTeacher] = useState(defaultTeacher)
+  const [teacherId, setTeacherId] = useState(defaultTeacherId)
 
   function handleRequest() {
     if (!phone.trim()) {
@@ -36,7 +38,7 @@ export function RequestWhatsAppNotesButton({ moduleId, moduleTitle, defaultPhone
     }
     
     startTransition(async () => {
-      const result = await requestWhatsAppStudyNote(moduleId, moduleTitle, phone, teacher)
+      const result = await requestWhatsAppStudyNote(moduleId, moduleTitle, phone, teacherId)
       if (!result.success) {
         toast.error(result.error)
         return
@@ -85,12 +87,18 @@ export function RequestWhatsAppNotesButton({ moduleId, moduleTitle, defaultPhone
           </div>
           <div className="space-y-2">
             <label className="text-xs font-bold text-slate-500 uppercase tracking-widest font-sans">Who is your teacher? (Optional)</label>
-            <Input 
-              value={teacher}
-              onChange={(e) => setTeacher(e.target.value)}
-              placeholder="e.g. Pastor Jon" 
-              className="text-base py-5"
+            <TeacherCombobox 
+              teachers={teachers} 
+              value={teacherId} 
+              onChange={setTeacherId}
+              className="h-12"
+              disabled={!!defaultTeacherId}
             />
+            {!!defaultTeacherId && (
+              <p className="text-[10px] text-slate-500 mt-1 italic text-center">
+                Your teacher has already been assigned. Please contact an admin if you need to change this.
+              </p>
+            )}
           </div>
         </div>
         

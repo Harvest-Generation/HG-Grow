@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition, useRef } from 'react'
+import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { useForm } from 'react-hook-form'
@@ -18,7 +18,6 @@ interface ProfileSettingsFormProps {
 export function ProfileSettingsForm({ initialData }: ProfileSettingsFormProps) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
-  const fileInputRef = useRef<HTMLInputElement>(null)
   
   const form = useForm<ProfileInput>({
     resolver: zodResolver(profileSchema),
@@ -75,20 +74,16 @@ export function ProfileSettingsForm({ initialData }: ProfileSettingsFormProps) {
               <User className="w-10 h-10 text-slate-400" />
             )}
           </div>
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className="absolute bottom-0 right-0 w-8 h-8 bg-blue-600 text-white rounded-full flex items-center justify-center shadow-md hover:bg-blue-700 transition-colors group-hover:scale-110"
-          >
+          <label className="absolute bottom-0 right-0 w-8 h-8 bg-blue-600 text-white rounded-full flex items-center justify-center shadow-md hover:bg-blue-700 transition-colors group-hover:scale-110 cursor-pointer">
             <Camera className="w-4 h-4" />
-          </button>
-          <input 
-            type="file" 
-            ref={fileInputRef} 
-            onChange={handleImageUpload}
-            accept="image/*" 
-            className="hidden" 
-          />
+            <input 
+              type="file" 
+              onChange={handleImageUpload}
+              accept="image/*" 
+              className="hidden" 
+              placeholder="Upload Avatar"
+            />
+          </label>
         </div>
         <div>
           <h3 className="font-bold text-slate-800 text-lg">Profile Picture</h3>

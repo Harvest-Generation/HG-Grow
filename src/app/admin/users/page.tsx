@@ -8,7 +8,13 @@ export default async function UsersPage() {
   const supabase = await createServerClient()
   const { data: users } = await supabase
     .from('users')
-    .select('id, email, full_name, role, is_active, created_at')
+    .select(`
+      id, email, full_name, role, is_active, created_at,
+      teacher_assignments!teacher_assignments_learner_id_fkey(
+        is_active,
+        teacher:users!teacher_assignments_teacher_id_fkey(full_name)
+      )
+    `)
     .is('deleted_at', null)
     .order('created_at', { ascending: false })
 
@@ -45,31 +51,40 @@ export default async function UsersPage() {
                   <th className="px-8 py-5 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Name</th>
                   <th className="px-8 py-5 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Email</th>
                   <th className="px-8 py-5 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Role</th>
+                  <th className="px-8 py-5 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Teacher</th>
                   <th className="px-8 py-5 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Status</th>
                   <th className="px-8 py-5 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Joined</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/50">
-                {users.map((user) => (
-                  <tr key={user.id} className="hover:bg-white/50 transition-colors">
-                    <td className="px-8 py-5">
-                      <span className="font-bold text-slate-800">{user.full_name || '—'}</span>
-                    </td>
-                    <td className="px-8 py-5 text-slate-500 text-sm font-medium">{user.email}</td>
-                    <td className="px-8 py-5">
-                      <RoleSelector userId={user.id} currentRole={user.role as import('@/lib/types/app.types').UserRole} />
-                    </td>
-                    <td className="px-8 py-5">
-                      <div className="inline-flex items-center gap-2 bg-white/50 px-3 py-1 rounded-full border border-white/50">
-                        <span className={`w-2 h-2 rounded-full ${user.is_active ? 'bg-emerald-500' : 'bg-slate-300'}`} />
-                        <span className="text-xs font-bold text-slate-600">{user.is_active ? 'Active' : 'Inactive'}</span>
-                      </div>
-                    </td>
-                    <td className="px-8 py-5 text-slate-500 text-sm font-medium">
-                      {format(new Date(user.created_at), 'd MMM yyyy')}
-                    </td>
-                  </tr>
-                ))}
+                {users.map((user: any) => {
+                  const activeAssignment = user.teacher_assignments?.find((a: any) => a.is_active)
+                  const teacherName = activeAssignment?.teacher?.full_name
+
+                  return (
+                    <tr key={user.id} className="hover:bg-white/50 transition-colors">
+                      <td className="px-8 py-5">
+                        <span className="font-bold text-slate-800">{user.full_name || '—'}</span>
+                      </td>
+                      <td className="px-8 py-5 text-slate-500 text-sm font-medium">{user.email}</td>
+                      <td className="px-8 py-5">
+                        <RoleSelector userId={user.id} currentRole={user.role as import('@/lib/types/app.types').UserRole} />
+                      </td>
+                      <td className="px-8 py-5 text-slate-500 text-sm font-medium">
+                        {user.role === 'learner' ? (teacherName || 'None') : '—'}
+                      </td>
+                      <td className="px-8 py-5">
+                        <div className="inline-flex items-center gap-2 bg-white/50 px-3 py-1 rounded-full border border-white/50">
+                          <span className={`w-2 h-2 rounded-full ${user.is_active ? 'bg-emerald-500' : 'bg-slate-300'}`} />
+                          <span className="text-xs font-bold text-slate-600">{user.is_active ? 'Active' : 'Inactive'}</span>
+                        </div>
+                      </td>
+                      <td className="px-8 py-5 text-slate-500 text-sm font-medium">
+                        {format(new Date(user.created_at), 'd MMM yyyy')}
+                      </td>
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
           </div>

@@ -52,6 +52,10 @@ const NAV_ITEMS = {
   teacher: [
     { name: 'Summary', href: '/teacher', icon: LayoutDashboard },
     { name: 'Assigned', href: '/teacher/learners', icon: Users },
+    { name: 'My Learning', href: '/learner', icon: LayoutDashboard },
+    { name: 'My Modules', href: '/learner/modules', icon: BookOpen },
+    { name: 'My Progress', href: '/learner/progress', icon: Sparkles },
+    { name: 'Settings', href: '/learner/settings', icon: Settings },
   ],
   learner: [
     { name: 'Today', href: '/learner', icon: LayoutDashboard },
@@ -106,7 +110,8 @@ export function AppLayout({ children, user }: AppLayoutProps) {
       <ScrollArea className="flex-1 px-6">
         <nav className="space-y-1" aria-label="Sidebar Navigation">
           {items.map((item) => {
-            const isActive = pathname === item.href || (item.href !== `/${user.role}` && pathname.startsWith(item.href))
+            const isRootPath = ['/admin', '/teacher', '/learner'].includes(item.href)
+            const isActive = pathname === item.href || (!isRootPath && pathname.startsWith(item.href + '/'))
             return (
               <Link
                 key={item.name}

@@ -56,13 +56,17 @@ export default async function LearnerModulePage({ params }: { params: Promise<{ 
   // Get assigned teacher for default
   const { data: assignment } = await supabase
     .from('teacher_assignments')
-    .select('teacher:users!teacher_assignments_teacher_id_fkey(full_name)')
+    .select('teacher_id, teacher:users!teacher_assignments_teacher_id_fkey(full_name)')
     .eq('learner_id', user.id)
     .eq('is_active', true)
     .maybeSingle()
 
   const teacherData = assignment?.teacher as any
-  const assignedTeacherName = teacherData?.full_name || ''
+  const assignedTeacherId = assignment?.teacher_id || ''
+
+  const { getTeachersList } = await import('@/lib/actions/teacher.actions')
+  const result = await getTeachersList()
+  const teachers = result.success ? result.data : []
 
   return (
     <div className="max-w-4xl mx-auto py-12 px-6 sm:px-8">
@@ -76,8 +80,8 @@ export default async function LearnerModulePage({ params }: { params: Promise<{ 
           {moduleData.title}
         </h1>
         <p className="text-lg text-slate-500 max-w-xl">{moduleData.description}</p>
-        <div className="flex flex-col sm:flex-row sm:items-center justify-center gap-4 mt-8 w-full">
-          <div className="flex gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-center gap-4 mt-8 w-full max-w-xl">
+          <div className="flex gap-3 justify-center sm:justify-start">
             <span className="inline-flex items-center rounded-full bg-indigo-50/80 px-4 py-1.5 text-xs font-bold text-indigo-700 border border-indigo-100 shadow-sm">
               {moduleData.category}
             </span>
@@ -85,26 +89,31 @@ export default async function LearnerModulePage({ params }: { params: Promise<{ 
               {moduleData.estimated_minutes || 0} mins
             </span>
           </div>
-          <div className="flex items-center gap-4">
-            <RequestWhatsAppNotesButton 
-              moduleId={moduleData.id} 
-              moduleTitle={moduleData.title} 
-              defaultPhone={userData?.phone || ''}
-              defaultTeacher={assignedTeacherName}
-            />
+          <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
+            <div className="w-full sm:w-auto flex justify-center">
+              <RequestWhatsAppNotesButton 
+                moduleId={moduleData.id} 
+                moduleTitle={moduleData.title} 
+                defaultPhone={userData?.phone || ''}
+                defaultTeacherId={assignedTeacherId}
+                teachers={teachers}
+              />
+            </div>
             
-            <MarkCompleteButton 
-              learnerId={user.id} 
-              moduleId={moduleData.id} 
-              currentStatus={currentStatus} 
-            />
+            <div className="w-full sm:w-auto flex justify-center">
+              <MarkCompleteButton 
+                learnerId={user.id} 
+                moduleId={moduleData.id} 
+                currentStatus={currentStatus} 
+              />
+            </div>
           </div>
         </div>
       </div>
 
       <div className="bg-white/70 backdrop-blur-xl rounded-2xl sm:rounded-[2.5rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-white/80 p-2 sm:p-8 overflow-hidden">
         {currentVersion ? (
-          <PdfViewerWrapper path={currentVersion.storage_path} moduleId={moduleData.id} />
+          <PdfViewerWrapper path={currentVersion.storage_path} moduleId={moduleData.id} teachers={teachers} defaultTeacherId={assignedTeacherId} />
         ) : (
             <div className="text-center py-20 flex flex-col items-center">
               <h3 className="text-xl font-bold text-slate-800">No content available</h3>

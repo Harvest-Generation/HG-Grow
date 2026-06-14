@@ -41,7 +41,7 @@ export function RoleSelector({ userId, currentRole }: RoleSelectorProps) {
   return (
     <Select value={optimisticRole} onValueChange={onRoleChange} disabled={isPending}>
       <SelectTrigger
-        className="w-24 h-7 px-2 text-xs font-serif bg-transparent border-slate-200/60 focus:ring-1 focus:ring-slate-900 outline-none rounded-none border hover:bg-slate-50"
+        className="w-24 h-7 px-2 text-xs font-serif bg-transparent border-slate-200/60 focus:ring-1 focus:ring-slate-900 outline-none rounded-none border hover:bg-slate-50 capitalize"
       >
         <SelectValue placeholder="Select role" />
       </SelectTrigger>

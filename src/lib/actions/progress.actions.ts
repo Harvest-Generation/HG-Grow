@@ -82,13 +82,18 @@ export async function markModuleInProgress(moduleId: string, skipRevalidate = fa
   }
 }
 
-export async function logPdfDownload(moduleId: string, teacherName?: string): Promise<ActionResult> {
+export async function logPdfDownload(moduleId: string, teacherId?: string): Promise<ActionResult> {
   try {
     const supabase = await createServerClient()
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return { success: false, error: 'Unauthenticated' }
 
-    await logEvent(user.id, 'pdf_downloaded', 'modules', moduleId, { teacher_name: teacherName || null })
+    if (teacherId) {
+      const { autoAssignTeacher } = await import('./teacher.actions')
+      await autoAssignTeacher(teacherId)
+    }
+
+    await logEvent(user.id, 'pdf_downloaded', 'modules', moduleId, { teacher_id: teacherId || null })
 
     return { success: true, data: undefined }
   } catch (err) {

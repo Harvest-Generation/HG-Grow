@@ -1,6 +1,8 @@
 import { createServerClient as createClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
 import { MarkCompleteButton } from '@/components/modules/MarkCompleteButton'
+import { ArrowLeft, User, BookOpen, Sparkles, Mail, Users } from 'lucide-react'
+import Link from 'next/link'
 
 export default async function LearnerDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -19,46 +21,76 @@ export default async function LearnerDetailPage({ params }: { params: Promise<{ 
     .eq('learner_id', id)
 
   return (
-    <div className="max-w-4xl mx-auto py-8 px-6">
-      <h1 className="text-3xl font-bold mb-4">{learner.full_name}</h1>
-      <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200 mb-8">
-        <p><strong>Email:</strong> {learner.email}</p>
-        <p><strong>Cohort:</strong> {learner.learner_profiles?.cohort_label || 'None'}</p>
+    <div className="max-w-5xl mx-auto space-y-12 pb-24 animate-in fade-in duration-700">
+      <Link href="/teacher/learners" className="inline-flex items-center text-sm font-bold text-slate-400 hover:text-slate-800 transition-colors uppercase tracking-widest">
+        <ArrowLeft className="w-4 h-4 mr-2" /> Back to Learners
+      </Link>
+      
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-slate-100 pb-10">
+        <div className="flex items-center gap-6">
+          <div className="w-20 h-20 rounded-[1.5rem] bg-blue-100 flex items-center justify-center text-blue-600 text-3xl font-bold shadow-sm border-4 border-white rotate-3 hover:rotate-0 transition-transform duration-300">
+            {learner.full_name?.[0] || '?'}
+          </div>
+          <div className="space-y-1 max-w-2xl">
+            <h2 className="text-4xl md:text-5xl font-extrabold tracking-tight text-slate-800">
+              {learner.full_name}
+            </h2>
+            <div className="flex items-center gap-4 text-sm font-medium text-slate-500">
+              <span className="flex items-center gap-1"><Mail className="w-4 h-4" /> {learner.email}</span>
+              <span className="flex items-center gap-1"><Users className="w-4 h-4" /> {learner.learner_profiles?.cohort_label || 'No Cohort'}</span>
+            </div>
+          </div>
+        </div>
       </div>
 
-      <h2 className="text-2xl font-bold mb-4">Module Progress</h2>
-      <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-        <table className="w-full text-left">
-          <thead className="bg-slate-50 border-b border-slate-200">
-            <tr>
-              <th className="p-4 font-semibold text-slate-700">Module</th>
-              <th className="p-4 font-semibold text-slate-700">Status</th>
-              <th className="p-4 font-semibold text-slate-700">Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            {progress?.map((p: any) => (
-              <tr key={p.id} className="border-b border-slate-100 last:border-0 hover:bg-slate-50">
-                <td className="p-4">{p.modules?.title}</td>
-                <td className="p-4">
-                  <span className={`px-2 py-1 rounded-full text-xs font-bold ${
-                    p.status === 'completed' ? 'bg-emerald-100 text-emerald-800' :
-                    p.status === 'in_progress' ? 'bg-amber-100 text-amber-800' :
-                    'bg-slate-100 text-slate-800'
-                  }`}>
-                    {p.status.replace('_', ' ').toUpperCase()}
-                  </span>
-                </td>
-                <td className="p-4">
-                  <MarkCompleteButton learnerId={learner.id} moduleId={p.module_id} currentStatus={p.status} />
-                </td>
-              </tr>
-            ))}
-            {(!progress || progress.length === 0) && (
-              <tr><td colSpan={3} className="p-4 text-slate-500 text-center">No progress recorded.</td></tr>
-            )}
-          </tbody>
-        </table>
+      <div className="space-y-6">
+        <div className="flex items-center gap-2">
+           <BookOpen className="w-5 h-5 text-blue-500" />
+           <h2 className="text-2xl font-bold tracking-tight text-slate-800">Module Progress</h2>
+        </div>
+        
+        <div className="bg-white/70 backdrop-blur-xl border border-white/80 rounded-[2.5rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left">
+              <thead className="bg-white/40 border-b border-white/50">
+                <tr>
+                  <th className="px-8 py-5 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Module</th>
+                  <th className="px-8 py-5 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Status</th>
+                  <th className="px-8 py-5 text-[10px] font-bold text-slate-400 uppercase tracking-widest text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/50">
+                {progress?.map((p: any) => (
+                  <tr key={p.id} className="hover:bg-white/50 transition-colors">
+                    <td className="px-8 py-6 font-bold text-slate-800">{p.modules?.title}</td>
+                    <td className="px-8 py-6">
+                      <span className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest border ${
+                        p.status === 'completed' ? 'bg-emerald-50 text-emerald-600 border-emerald-200' :
+                        p.status === 'in_progress' ? 'bg-amber-50 text-amber-600 border-amber-200' :
+                        'bg-slate-50 text-slate-600 border-slate-200'
+                      }`}>
+                        {p.status.replace('_', ' ')}
+                      </span>
+                    </td>
+                    <td className="px-8 py-6 text-right">
+                      <MarkCompleteButton learnerId={learner.id} moduleId={p.module_id} currentStatus={p.status} />
+                    </td>
+                  </tr>
+                ))}
+                {(!progress || progress.length === 0) && (
+                  <tr>
+                    <td colSpan={3} className="px-8 py-20 text-slate-400 text-center italic">
+                      <div className="flex flex-col items-center justify-center space-y-3">
+                        <Sparkles className="w-6 h-6 text-slate-300" />
+                        <span>No module progress recorded yet.</span>
+                      </div>
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </div>
   )

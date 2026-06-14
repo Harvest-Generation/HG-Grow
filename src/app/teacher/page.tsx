@@ -22,8 +22,8 @@ export default async function TeacherDashboard() {
   
   if (!result.success) {
     return (
-      <div className="p-20 text-center border border-slate-100 bg-slate-50/20">
-        <p className="text-slate-300 font-serif italic text-sm">Records offline: {result.error}</p>
+      <div className="p-20 text-center border border-slate-100 bg-slate-50/20 rounded-[2.5rem]">
+        <p className="text-slate-400 font-medium text-sm">Records offline: {result.error}</p>
       </div>
     )
   }
@@ -31,167 +31,168 @@ export default async function TeacherDashboard() {
   const { stats, learners, recentActivity } = result.data
 
   const statCards = [
-    { name: 'Active Cohort', value: stats.assignedLearners, description: 'Directly assigned' },
-    { name: 'Completed Today', value: stats.completedToday, description: 'Module milestones' },
-    { name: 'Dormant', value: stats.inactiveLearners, description: 'Inactive > 7 days' },
+    { name: 'Active Cohort', value: stats.assignedLearners, description: 'Directly assigned learners', icon: Users, color: 'blue' },
+    { name: 'Completed Today', value: stats.completedToday, description: 'Module milestones', icon: CheckCircle, color: 'emerald' },
+    { name: 'Dormant', value: stats.inactiveLearners, description: 'Inactive > 7 days', icon: Clock, color: 'amber' },
   ]
 
   return (
-    <div className="space-y-32 max-w-6xl mx-auto">
-      {/* Editorial Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-12 border-b border-slate-100 pb-12">
-        <div className="space-y-4 max-w-xl">
-          <h2 className="text-6xl font-serif leading-[0.9] tracking-tighter">
-            Teacher <br />
-            <span className="italic opacity-60 pl-12">Console</span>
-          </h2>
-          <p className="text-muted-foreground text-sm font-serif italic pl-1">
-            Nurturing and overseeing the spiritual development of your assigned learners.
-          </p>
+    <div className="space-y-8 max-w-6xl mx-auto pb-24 animate-in fade-in duration-700">
+      
+      {/* Header Section */}
+      <div className="bg-white/70 backdrop-blur-xl border border-white/80 rounded-[2.5rem] p-8 md:p-12 shadow-[0_8px_30px_rgb(0,0,0,0.04)] overflow-hidden relative">
+        <div className="absolute top-0 right-0 p-12 opacity-10 pointer-events-none">
+          <Users className="w-64 h-64 text-blue-600" />
+        </div>
+        
+        <div className="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-8">
+          <div className="space-y-4 max-w-2xl">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 border border-blue-100 text-blue-700 text-xs font-bold uppercase tracking-widest shadow-sm">
+              <Sparkles className="w-3.5 h-3.5" /> Teacher Console
+            </div>
+            <h1 className="text-4xl md:text-5xl font-extrabold text-slate-800 tracking-tight">
+              Oversee and nurture your <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600">assigned learners</span>.
+            </h1>
+            <p className="text-lg text-slate-500 font-medium">
+              Monitor spiritual development and engagement across your active cohort.
+            </p>
+          </div>
         </div>
       </div>
 
-      <div className="grid gap-px bg-slate-100 border border-slate-100 shadow-minimal md:grid-cols-3">
+      {/* Stats Grid */}
+      <div className="grid gap-6 grid-cols-1 md:grid-cols-3">
         {statCards.map((stat) => (
-          <div key={stat.name} className="bg-white p-12 space-y-3 group hover:bg-slate-50 transition-colors duration-500">
-            <p className="text-[10px] font-bold text-slate-300 uppercase tracking-[0.3em] leading-none">{stat.name}</p>
-            <p className="text-5xl font-serif tracking-tighter tabular-nums leading-none">{stat.value}</p>
-            <p className="text-[10px] text-muted-foreground/60 italic font-serif">{stat.description}</p>
+          <div key={stat.name} className="bg-white/70 backdrop-blur-xl border border-white/80 rounded-[2rem] p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)] transition-all duration-300 group">
+            <div className="flex justify-between items-start mb-6">
+               <div className={`w-12 h-12 rounded-full flex items-center justify-center bg-${stat.color}-100 text-${stat.color}-600 group-hover:scale-110 transition-transform duration-300`}>
+                 <stat.icon className="w-6 h-6" />
+               </div>
+               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest bg-slate-100 px-3 py-1 rounded-full">Stat</span>
+            </div>
+            <div className="space-y-1">
+               <p className="text-4xl font-extrabold tracking-tight tabular-nums text-slate-800">{stat.value}</p>
+               <h3 className="text-sm font-bold text-slate-700">{stat.name}</h3>
+               <p className="text-xs text-slate-500 font-medium">{stat.description}</p>
+            </div>
           </div>
         ))}
       </div>
 
-      <div className="space-y-12">
-        <div className="p-1 flex flex-col md:flex-row md:items-center justify-between gap-8 border-b border-slate-50 pb-8">
-          <div className="space-y-2">
-            <h3 className="text-3xl font-serif tracking-tight italic opacity-80">Cohort Overview</h3>
-            <p className="text-xs text-muted-foreground italic font-serif leading-none">Real-time engagement across your active roster.</p>
-          </div>
-          <Link href="/teacher/learners">
-            <Button variant="ghost" className="h-10 px-8 rounded-none text-[10px] font-bold uppercase tracking-[0.2em] border border-slate-100 hover:bg-primary hover:text-white transition-all">
-              Full Registry <ArrowRight className="w-3.5 h-3.5 ml-3" />
-            </Button>
-          </Link>
-        </div>
+      {/* Main Content Area */}
+      <div className="grid gap-8 lg:grid-cols-3 items-start">
         
-        <div className="bg-white border border-slate-100 shadow-premium overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead className="bg-slate-50/50 border-b border-slate-100">
-                <tr>
-                  <th className="text-[10px] font-bold text-slate-300 uppercase tracking-[0.3em] py-5 pl-10">Learner Identity</th>
-                  <th className="text-[10px] font-bold text-slate-300 uppercase tracking-[0.3em] py-5">Active Pursuit</th>
-                  <th className="text-[10px] font-bold text-slate-300 uppercase tracking-[0.3em] py-5 text-center">Status</th>
-                  <th className="text-[10px] font-bold text-slate-300 uppercase tracking-[0.3em] py-5">Last Activity</th>
-                  <th className="text-right text-[10px] font-bold text-slate-300 uppercase tracking-[0.3em] py-5 pr-10">Console</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-50">
-                {learners.length === 0 ? (
+        {/* Left Column: Cohort Overview Table */}
+        <div className="lg:col-span-2 space-y-6">
+          <div className="flex items-center gap-4 bg-white/40 p-4 px-6 rounded-3xl border border-white/50 justify-between">
+             <div className="flex items-center gap-4">
+                <div className="p-3 bg-blue-100 text-blue-600 rounded-full"><Users className="w-6 h-6" /></div>
+                <h3 className="text-2xl font-bold text-slate-800 tracking-tight">Learners</h3>
+             </div>
+             <Link href="/teacher/learners" className="text-xs font-bold text-blue-500 hover:text-blue-700 uppercase tracking-widest flex items-center gap-2 bg-blue-50 px-4 py-2 rounded-full">
+                View All <ArrowRight className="w-4 h-4" />
+             </Link>
+          </div>
+          
+          <div className="bg-white/70 backdrop-blur-xl border border-white/80 rounded-[2.5rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left">
+                <thead className="bg-white/40 border-b border-white/50">
                   <tr>
-                    <td colSpan={5} className="py-24 text-center text-slate-300 font-serif italic bg-slate-50/10">
-                      No active assignments detected in your registry.
-                    </td>
+                    <th className="text-[10px] font-bold text-slate-400 uppercase tracking-widest py-5 pl-8">Learner</th>
+                    <th className="text-[10px] font-bold text-slate-400 uppercase tracking-widest py-5">Active Pursuit</th>
+                    <th className="text-[10px] font-bold text-slate-400 uppercase tracking-widest py-5 text-center">Status</th>
+                    <th className="text-right text-[10px] font-bold text-slate-400 uppercase tracking-widest py-5 pr-8">Action</th>
                   </tr>
-                ) : (
-                  learners.map((learner) => (
-                    <tr key={learner.id} className="hover:bg-slate-50/50 transition-all duration-300 group">
-                      <td className="py-6 pl-10">
-                        <div className="flex items-center gap-4">
-                          <div className="w-10 h-10 bg-slate-900 flex items-center justify-center text-white text-[11px] font-bold shadow-minimal font-serif">
-                            {learner.fullName?.[0] ?? '?'}
-                          </div>
-                          <span className="font-serif font-medium text-slate-900 text-base">{learner.fullName}</span>
+                </thead>
+                <tbody className="divide-y divide-white/50">
+                  {learners.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} className="py-20 text-center text-slate-400 italic">
+                        <div className="flex flex-col items-center justify-center space-y-3">
+                          <Users className="w-8 h-8 text-slate-300" />
+                          <span>No active assignments detected in your registry.</span>
                         </div>
                       </td>
-                      <td className="py-6 text-slate-500 font-serif italic text-sm">
-                        {learner.currentModule}
-                      </td>
-                      <td className="py-6 text-center">
-                        <span className={cn(
-                          "text-[9px] font-bold uppercase tracking-[0.15em] px-2.5 py-1 tabular-nums",
-                          learner.status === 'active' ? "text-primary bg-slate-50 border border-slate-100" : "text-slate-300 bg-slate-50/50 border border-slate-50"
-                        )}>
-                          {learner.status}
-                        </span>
-                      </td>
-                      <td className="py-6 text-slate-400 text-[10px] font-bold uppercase tracking-widest tabular-nums italic">
-                        {learner.lastActive ? formatDistanceToNow(new Date(learner.lastActive), { addSuffix: true }) : 'N/A'}
-                      </td>
-                      <td className="py-6 text-right pr-10">
-                        <Link href={`/teacher/learners/${learner.id}`}>
-                          <button className="text-[10px] font-bold uppercase tracking-widest text-slate-300 hover:text-primary transition-colors">
-                             [ Manage ]
-                          </button>
-                        </Link>
-                      </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+                  ) : (
+                    learners.map((learner) => (
+                      <tr key={learner.id} className="hover:bg-white/50 transition-all duration-300 group">
+                        <td className="py-5 pl-8">
+                          <div className="flex items-center gap-4">
+                            <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold shadow-sm">
+                              {learner.fullName?.[0] ?? '?'}
+                            </div>
+                            <div className="space-y-0.5">
+                              <span className="font-bold text-slate-800 block">{learner.fullName}</span>
+                              <span className="text-[10px] text-slate-400 font-bold uppercase tracking-widest tabular-nums">
+                                {learner.lastActive ? `Active ${formatDistanceToNow(new Date(learner.lastActive), { addSuffix: true })}` : 'New Learner'}
+                              </span>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="py-5 text-slate-600 font-medium text-sm">
+                          {learner.currentModule || 'None'}
+                        </td>
+                        <td className="py-5 text-center">
+                          <span className={cn(
+                            "text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full border",
+                            learner.status === 'active' ? "text-emerald-600 bg-emerald-50 border-emerald-200" : "text-amber-600 bg-amber-50 border-amber-200"
+                          )}>
+                            {learner.status}
+                          </span>
+                        </td>
+                        <td className="py-5 text-right pr-8">
+                          <Link href={`/teacher/learners/${learner.id}`}>
+                            <Button variant="outline" size="sm" className="rounded-full text-xs font-bold text-slate-500 hover:text-blue-600 hover:bg-blue-50 border-slate-200 shadow-sm transition-all">
+                               Manage
+                            </Button>
+                          </Link>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
-      </div>
 
-      <div className="grid gap-16 lg:grid-cols-2 items-start pb-20">
-        <div className="space-y-12">
-          <div className="space-y-2 border-b border-slate-50 pb-8 flex items-center justify-between">
-            <h3 className="text-2xl font-serif tracking-tight italic opacity-60">Journey Ledger</h3>
-            <Activity className="w-4 h-4 text-slate-200" strokeWidth={1.5} />
+        {/* Right Column: Ledger & Utilities */}
+        <div className="space-y-6">
+          <div className="flex items-center gap-4 bg-white/40 p-4 px-6 rounded-3xl border border-white/50 justify-between">
+             <div className="flex items-center gap-4">
+                <div className="p-3 bg-amber-100 text-amber-600 rounded-full"><Activity className="w-6 h-6" /></div>
+                <h3 className="text-xl font-bold text-slate-800 tracking-tight">Recent Activity</h3>
+             </div>
           </div>
-          <div className="space-y-10 max-h-[500px] overflow-y-auto pr-6 scrollbar-thin">
-            {recentActivity.length === 0 ? (
-              <p className="text-slate-300 text-xs italic font-serif">No activity recorded today.</p>
-            ) : (
-              recentActivity.map((activity) => (
-                <div key={activity.id} className="group flex gap-6 items-start relative border-l border-slate-100 pl-8 ml-1">
-                  <div className="absolute left-[-4.5px] top-1 w-2 h-2 rounded-full bg-slate-200 group-hover:bg-primary transition-colors duration-500" />
-                  <div className="flex-1 space-y-2">
-                    <div className="flex items-center justify-between gap-4">
-                      <p className="text-[15px] text-slate-900 font-serif font-medium leading-none">{activity.userName}</p>
-                      <span className="text-[9px] text-slate-300 font-bold uppercase tracking-widest whitespace-nowrap">{formatDistanceToNow(new Date(activity.time), { addSuffix: true })}</span>
+
+          <div className="bg-white/70 backdrop-blur-xl border border-white/80 rounded-[2.5rem] p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
+            <div className="space-y-8 max-h-[400px] overflow-y-auto pr-2 scrollbar-thin">
+              {recentActivity.length === 0 ? (
+                <div className="py-12 text-center text-slate-400 italic">
+                  <Activity className="w-8 h-8 text-slate-300 mx-auto mb-3" />
+                  <p>No activity recorded today.</p>
+                </div>
+              ) : (
+                recentActivity.map((activity) => (
+                  <div key={activity.id} className="group flex gap-5 items-start relative">
+                    <div className="w-10 h-10 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0 group-hover:bg-blue-50 group-hover:border-blue-200 transition-colors">
+                      <Activity className="w-4 h-4 text-slate-400 group-hover:text-blue-500" />
                     </div>
-                    <p className="text-[13px] text-muted-foreground font-serif italic leading-relaxed">{activity.action}</p>
+                    <div className="flex-1 space-y-1">
+                      <div className="flex justify-between items-start">
+                        <p className="text-sm font-bold text-slate-800 leading-none">{activity.userName}</p>
+                        <span className="text-[9px] text-slate-400 font-bold uppercase tracking-widest">{formatDistanceToNow(new Date(activity.time), { addSuffix: true })}</span>
+                      </div>
+                      <p className="text-xs text-slate-500 font-medium">{activity.action}</p>
+                    </div>
                   </div>
-                </div>
-              ))
-            )}
+                ))
+              )}
+            </div>
           </div>
-        </div>
 
-        <div className="space-y-12">
-           <div className="space-y-2 border-b border-slate-50 pb-8 flex items-center justify-between">
-              <h3 className="text-2xl font-serif tracking-tight italic opacity-60">Utilities</h3>
-              <Sparkles className="w-4 h-4 text-slate-200" strokeWidth={1.5} />
-           </div>
-           
-           <div className="grid grid-cols-1 sm:grid-cols-2 gap-px bg-slate-100 border border-slate-100 shadow-minimal">
-              <button className="bg-white p-10 flex flex-col items-center justify-center gap-6 group hover:bg-slate-50 transition-colors">
-                <div className="w-12 h-12 bg-slate-50 flex items-center justify-center border border-slate-100 group-hover:bg-primary group-hover:text-white transition-all duration-500">
-                   <MessageSquare className="w-5 h-5" strokeWidth={1.5} />
-                </div>
-                <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-slate-400 group-hover:text-primary transition-colors">Broadcasting</span>
-              </button>
-              <button className="bg-white p-10 flex flex-col items-center justify-center gap-6 group hover:bg-slate-50 transition-colors">
-                <div className="w-12 h-12 bg-slate-50 flex items-center justify-center border border-slate-100 group-hover:bg-primary group-hover:text-white transition-all duration-500">
-                   <CheckCircle className="w-5 h-5" strokeWidth={1.5} />
-                </div>
-                <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-slate-400 group-hover:text-primary transition-colors">Bulk Approval</span>
-              </button>
-              <button className="bg-white p-10 flex flex-col items-center justify-center gap-6 group hover:bg-slate-50 transition-colors">
-                <div className="w-12 h-12 bg-slate-50 flex items-center justify-center border border-slate-100 group-hover:bg-primary group-hover:text-white transition-all duration-500">
-                   <Users className="w-5 h-5" strokeWidth={1.5} />
-                </div>
-                <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-slate-400 group-hover:text-primary transition-colors">Registry</span>
-              </button>
-              <button className="bg-white p-10 flex flex-col items-center justify-center gap-6 group hover:bg-slate-50 transition-colors">
-                <div className="w-12 h-12 bg-slate-50 flex items-center justify-center border border-slate-100 group-hover:bg-primary group-hover:text-white transition-all duration-500">
-                   <BookOpen className="w-5 h-5" strokeWidth={1.5} />
-                </div>
-                <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-slate-400 group-hover:text-primary transition-colors">Manuscripts</span>
-              </button>
-           </div>
         </div>
       </div>
     </div>

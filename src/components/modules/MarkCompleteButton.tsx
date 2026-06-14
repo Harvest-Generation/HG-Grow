@@ -28,7 +28,7 @@ export function MarkCompleteButton({ learnerId, moduleId, currentStatus }: MarkC
 
   if (currentStatus === 'completed') {
     return (
-      <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold shadow-sm">
+      <div className="inline-flex w-full sm:w-auto justify-center items-center gap-2 px-4 py-2 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold shadow-sm">
         <CheckCircle2 className="w-4 h-4 text-emerald-500" />
         Marked Complete
       </div>
@@ -40,7 +40,7 @@ export function MarkCompleteButton({ learnerId, moduleId, currentStatus }: MarkC
       onClick={handleMarkComplete} 
       disabled={isPending} 
       size="default"
-      className="rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-600/20 transition-all px-6 gap-2"
+      className="w-full sm:w-auto rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-600/20 transition-all px-6 gap-2"
     >
       {isPending ? (
         <span className="flex items-center gap-2">

@@ -43,6 +43,14 @@ const DynamicPdfViewer = dynamic(
   }
 )
 
-export function PdfViewerWrapper(props: { path: string, moduleId: string, allowDownload?: boolean }) {
-  return <DynamicPdfViewer {...props} />
+interface PdfViewerWrapperProps {
+  path: string
+  moduleId: string
+  teachers?: { id: string, full_name: string | null }[]
+  defaultTeacherId?: string
+  allowDownload?: boolean
+}
+
+export function PdfViewerWrapper({ path, moduleId, teachers = [], defaultTeacherId = '', allowDownload }: PdfViewerWrapperProps) {
+  return <DynamicPdfViewer path={path} moduleId={moduleId} teachers={teachers} defaultTeacherId={defaultTeacherId} allowDownload={allowDownload} />
 }

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { TeacherCombobox } from './TeacherCombobox'
 import { logPdfDownload } from '@/lib/actions/progress.actions'
 
 // Import CSS for standard text layers and annotations
@@ -22,10 +23,12 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL(
 interface PdfViewerProps {
   path: string
   moduleId: string
+  teachers?: { id: string, full_name: string | null }[]
+  defaultTeacherId?: string
   allowDownload?: boolean
 }
 
-export function PdfViewer({ path, moduleId, allowDownload }: PdfViewerProps) {
+export function PdfViewer({ path, moduleId, teachers = [], defaultTeacherId = '', allowDownload }: PdfViewerProps) {
   const [url, setUrl] = useState<string | null>(null)
   const [numPages, setNumPages] = useState<number | null>(null)
   const [pageNumber, setPageNumber] = useState(1)
@@ -34,7 +37,7 @@ export function PdfViewer({ path, moduleId, allowDownload }: PdfViewerProps) {
   const [containerWidth, setContainerWidth] = useState<number | null>(null)
   const [isMobile, setIsMobile] = useState(false)
   const [isDownloadOpen, setIsDownloadOpen] = useState(false)
-  const [teacherName, setTeacherName] = useState('')
+  const [teacherId, setTeacherId] = useState(defaultTeacherId)
   const [isDownloading, setIsDownloading] = useState(false)
 
   // Fetch the signed URL from Supabase
@@ -69,7 +72,7 @@ export function PdfViewer({ path, moduleId, allowDownload }: PdfViewerProps) {
         setIsMobile(mobileCheck)
         // Use clientWidth which excludes scrollbars, subtract padding to get true available inner width
         // Cap max width at 900px so it's not weirdly large on desktop
-        const padding = mobileCheck ? 0 : 64 // p-0 is 0, p-8 is 32px*2=64
+        const padding = mobileCheck ? 32 : 64 // p-4 is 16px*2=32, p-8 is 32px*2=64
         const availableWidth = entry.target.clientWidth - padding
         setContainerWidth(Math.min(availableWidth, 900))
       }
@@ -91,7 +94,7 @@ export function PdfViewer({ path, moduleId, allowDownload }: PdfViewerProps) {
   async function handleDownload() {
     if (!url) return
     setIsDownloading(true)
-    await logPdfDownload(moduleId, teacherName)
+    await logPdfDownload(moduleId, teacherId)
     setIsDownloading(false)
     setIsDownloadOpen(false)
     
@@ -131,7 +134,7 @@ export function PdfViewer({ path, moduleId, allowDownload }: PdfViewerProps) {
         </div>
         
         <div className="flex items-center gap-4">
-          <div className={cn("flex items-center gap-2 mr-4 transition-opacity", numPages ? "opacity-100" : "opacity-0 pointer-events-none")}>
+          <div className={cn("flex items-center gap-2 sm:mr-4 transition-opacity", numPages ? "opacity-100" : "opacity-0 pointer-events-none")}>
             <Button
               variant="outline"
               size="icon"
@@ -169,11 +172,17 @@ export function PdfViewer({ path, moduleId, allowDownload }: PdfViewerProps) {
                 </DialogDescription>
               </DialogHeader>
               <div className="py-4">
-                <Input 
-                  placeholder="e.g. Pastor John" 
-                  value={teacherName} 
-                  onChange={(e) => setTeacherName(e.target.value)} 
+                <TeacherCombobox 
+                  teachers={teachers} 
+                  value={teacherId} 
+                  onChange={setTeacherId} 
+                  disabled={!!defaultTeacherId}
                 />
+                {!!defaultTeacherId && (
+                  <p className="text-[10px] text-slate-500 mt-2 italic text-center">
+                    Your teacher has already been assigned. Please contact an admin if you need to change this.
+                  </p>
+                )}
               </div>
               <DialogFooter>
                 <Button 
@@ -191,7 +200,7 @@ export function PdfViewer({ path, moduleId, allowDownload }: PdfViewerProps) {
       </div>
 
       {/* PDF Viewport */}
-      <div id="pdf-viewport" className="relative flex flex-col items-center bg-slate-50/50 p-0 md:p-8 border-y md:border border-slate-100 shadow-inner group min-h-[400px] overflow-y-auto max-h-[70vh] w-full overflow-x-hidden">
+      <div id="pdf-viewport" className="relative flex flex-col items-center bg-slate-50/50 p-4 md:p-8 border border-slate-100 shadow-inner group min-h-[400px] w-full overflow-hidden rounded-xl md:rounded-2xl">
         {loadingUrl ? (
           <div className="p-20 text-center flex flex-col items-center justify-center space-y-4 my-auto h-full">
             <Loader2 className="w-8 h-8 text-slate-400 animate-spin" />

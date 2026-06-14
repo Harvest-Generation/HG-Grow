@@ -147,3 +147,89 @@ export async function getTeacherDashboardData(): Promise<ActionResult<TeacherDas
     return { success: false, error: 'Internal system error' }
   }
 }
+
+export async function getTeachersList(): Promise<ActionResult<{ id: string; full_name: string | null }[]>> {
+  try {
+    const supabase = await createServerClient()
+    const { data: { user }, error: userError } = await supabase.auth.getUser()
+    if (userError || !user) return { success: false, error: 'Unauthenticated' }
+
+    const { createAdminClient } = await import('@/lib/supabase/admin')
+    const adminClient = createAdminClient()
+
+    const { data, error } = await adminClient
+      .from('users')
+      .select('id, full_name')
+      .eq('is_active', true)
+      .is('deleted_at', null)
+      .neq('id', user.id)
+      .order('full_name')
+
+    if (error) throw error
+
+    return { success: true, data: data || [] }
+  } catch (err) {
+    console.error('[getTeachersList]', err)
+    return { success: false, error: 'Failed to fetch teachers.' }
+  }
+}
+
+export async function autoAssignTeacher(teacherId: string): Promise<ActionResult> {
+  try {
+    const supabase = await createServerClient()
+    const { data: { user }, error: userError } = await supabase.auth.getUser()
+    if (userError || !user) return { success: false, error: 'Unauthenticated' }
+
+    if (!teacherId) return { success: true, data: undefined }
+
+    const { createAdminClient } = await import('@/lib/supabase/admin')
+    const adminClient = createAdminClient()
+
+    const { data: existing } = await adminClient
+      .from('teacher_assignments')
+      .select('id')
+      .eq('learner_id', user.id)
+      .eq('teacher_id', teacherId)
+      .single()
+
+    if (existing) return { success: true, data: undefined }
+
+    await adminClient
+      .from('teacher_assignments')
+      .update({ is_active: false })
+      .eq('learner_id', user.id)
+
+    const { error } = await adminClient
+      .from('teacher_assignments')
+      .insert({
+        teacher_id: teacherId,
+        learner_id: user.id,
+        is_active: true
+      })
+
+    if (error) throw error
+
+    // Upgrade role if necessary
+    const { data: targetUser } = await adminClient
+      .from('users')
+      .select('role')
+      .eq('id', teacherId)
+      .single()
+
+    if (targetUser && targetUser.role === 'learner') {
+      await adminClient
+        .from('users')
+        .update({ role: 'teacher' })
+        .eq('id', teacherId)
+    }
+
+    const { revalidatePath } = await import('next/cache')
+    revalidatePath('/learner', 'layout')
+    revalidatePath('/admin', 'layout')
+
+    return { success: true, data: undefined }
+  } catch (err) {
+    console.error('[autoAssignTeacher]', err)
+    return { success: false, error: 'Failed to assign teacher.' }
+  }
+}
