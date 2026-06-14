@@ -3,7 +3,7 @@
 import React, { useState } from 'react'
 import { toast } from 'sonner'
 import { useSearchParams } from 'next/navigation'
-import { BookOpen, Loader2, LogIn, Eye, EyeOff, UserPlus } from 'lucide-react'
+import { BookOpen, Loader2, LogIn, Eye, EyeOff, UserPlus, CheckCircle } from 'lucide-react'
 import { signInWithPassword, signUpWithPassword } from '@/lib/actions/auth.actions'
 
 function LoginForm() {
@@ -15,6 +15,7 @@ function LoginForm() {
   const [showPassword, setShowPassword] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
+  const [showSuccessPopup, setShowSuccessPopup] = useState(false)
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -33,9 +34,7 @@ function LoginForm() {
           setError(result.error)
           toast.error(result.error)
         } else {
-          toast.success('Account created! Please check your email to verify your account or sign in if no verification is required.')
-          setIsSignUp(false) // Switch back to login after signup
-          setPassword('')
+          setShowSuccessPopup(true)
         }
       } else {
         const result = await signInWithPassword(email, password)
@@ -54,6 +53,30 @@ function LoginForm() {
     } finally {
       setIsLoading(false)
     }
+  }
+
+  if (showSuccessPopup) {
+    return (
+      <div className="w-full max-w-md relative z-10 mx-auto mt-20 md:mt-32">
+        <div className="glass-panel rounded-[2.5rem] p-8 md:p-12 text-center shadow-2xl">
+          <div className="flex justify-center mb-6">
+            <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center animate-bounce">
+              <CheckCircle className="w-8 h-8" strokeWidth={3} />
+            </div>
+          </div>
+          <h2 className="text-2xl font-extrabold text-slate-800 mb-4 tracking-tight">Account Created!</h2>
+          <p className="text-slate-500 mb-8 font-medium">
+            Your account has been successfully created. You can now sign in to access your portal.
+          </p>
+          <button
+            onClick={() => window.location.href = '/login'}
+            className="w-full h-12 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-bold transition-all shadow-md"
+          >
+            Continue to Sign In
+          </button>
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -185,3 +208,4 @@ export default function LoginPage() {
     </React.Suspense>
   )
 }
+
