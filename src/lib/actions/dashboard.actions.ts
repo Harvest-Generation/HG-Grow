@@ -87,16 +87,17 @@ export async function getDashboardStats(): Promise<ActionResult<DashboardStats>>
       .is('deleted_at', null)
       .order('module_order', { ascending: true })
 
+    const { data: allProgressData } = await supabase
+      .from('learner_progress')
+      .select('module_id, learner_id, status, started_at, completed_at')
+
     const moduleAnalytics: ModuleAnalytics[] = []
     const moduleDropOff: ModuleDropOff[] = []
 
     for (const mod of modules ?? []) {
-      const { data: progressData } = await supabase
-        .from('learner_progress')
-        .select('status, started_at, completed_at')
-        .eq('module_id', mod.id)
+      const progressData = allProgressData?.filter(p => p.module_id === mod.id) ?? []
 
-      const completed = progressData?.filter(p => p.status === 'completed') ?? []
+      const completed = progressData.filter(p => p.status === 'completed')
       const compRate = total > 0 ? Math.round((completed.length / total) * 100) : 0
       
       let totalDays = 0
@@ -129,23 +130,20 @@ export async function getDashboardStats(): Promise<ActionResult<DashboardStats>>
       .eq('role', 'teacher')
       .is('deleted_at', null)
 
+    const { data: allAssignments } = await supabase
+      .from('teacher_assignments')
+      .select('teacher_id, learner_id')
+      .eq('is_active', true)
+
     const teacherSummaries: TeacherSummary[] = []
     for (const t of teachers ?? []) {
-      const { data: assigned } = await supabase
-        .from('teacher_assignments')
-        .select('learner_id')
-        .eq('teacher_id', t.id)
-        .eq('is_active', true)
-
-      const assignedIds = assigned?.map(a => a.learner_id) || []
+      const assignedIds = allAssignments
+        ?.filter(a => a.teacher_id === t.id)
+        .map(a => a.learner_id) || []
       
       if (assignedIds.length > 0) {
-        const { data: prog } = await supabase
-          .from('learner_progress')
-          .select('status')
-          .in('learner_id', assignedIds)
-        
-        const completed = prog?.filter(p => p.status === 'completed').length ?? 0
+        const prog = allProgressData?.filter(p => assignedIds.includes(p.learner_id)) || []
+        const completed = prog.filter(p => p.status === 'completed').length
         const avgProgress = Math.round((completed / (assignedIds.length * 5)) * 100) // Assuming 5 modules
 
         teacherSummaries.push({

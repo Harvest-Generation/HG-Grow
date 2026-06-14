@@ -36,6 +36,24 @@ export default async function LearnerModulePage({ params }: { params: Promise<{ 
 
   const currentVersion = moduleData.module_versions?.find((v: any) => v.is_current)
 
+  // Get user's phone for default
+  const { data: userData } = await supabase
+    .from('users')
+    .select('phone')
+    .eq('id', user.id)
+    .single()
+
+  // Get assigned teacher for default
+  const { data: assignment } = await supabase
+    .from('teacher_assignments')
+    .select('teacher:users!teacher_assignments_teacher_id_fkey(full_name)')
+    .eq('learner_id', user.id)
+    .eq('is_active', true)
+    .maybeSingle()
+
+  const teacherData = assignment?.teacher as any
+  const assignedTeacherName = teacherData?.full_name || ''
+
   return (
     <div className="max-w-4xl mx-auto py-12 px-6 sm:px-8">
       <div className="mb-10 text-center flex flex-col items-center">
@@ -54,11 +72,13 @@ export default async function LearnerModulePage({ params }: { params: Promise<{ 
           <RequestWhatsAppNotesButton 
             moduleId={moduleData.id} 
             moduleTitle={moduleData.title} 
+            defaultPhone={userData?.phone || ''}
+            defaultTeacher={assignedTeacherName}
           />
         </div>
       </div>
 
-      <div className="bg-white/70 backdrop-blur-xl rounded-[2.5rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-white/80 p-4 sm:p-8 overflow-hidden">
+      <div className="bg-white/70 backdrop-blur-xl rounded-2xl sm:rounded-[2.5rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-white/80 p-2 sm:p-8 overflow-hidden">
         {currentVersion ? (
           <PdfViewerWrapper path={currentVersion.storage_path} allowDownload={!!hasRequestedNotes} />
         ) : (

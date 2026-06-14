@@ -1,0 +1,83 @@
+'use server'
+
+import { createServerClient } from '@/lib/supabase/server'
+import { revalidatePath } from 'next/cache'
+import type { ActionResult } from '@/lib/types/app.types'
+import { z } from 'zod'
+import { profileSchema, type ProfileInput } from '@/lib/schemas/profile.schema'
+
+export async function getProfile(): Promise<ActionResult<ProfileInput>> {
+  try {
+    const supabase = await createServerClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return { success: false, error: 'Unauthenticated' }
+
+    const { data: userData, error: userError } = await supabase
+      .from('users')
+      .select('full_name, phone, avatar_url')
+      .eq('id', user.id)
+      .single()
+
+    if (userError) return { success: false, error: userError.message }
+
+    const { data: profileData, error: profileError } = await supabase
+      .from('learner_profiles')
+      .select('whatsapp_opt_in')
+      .eq('user_id', user.id)
+      .single()
+
+    return {
+      success: true,
+      data: {
+        fullName: userData.full_name || '',
+        phone: userData.phone || '',
+        avatarUrl: userData.avatar_url || '',
+        whatsappOptIn: profileData?.whatsapp_opt_in ?? false
+      }
+    }
+  } catch (err: any) {
+    console.error('[getProfile]', err)
+    return { success: false, error: 'Failed to load profile' }
+  }
+}
+
+export async function updateProfile(input: ProfileInput): Promise<ActionResult> {
+  try {
+    const supabase = await createServerClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return { success: false, error: 'Unauthenticated' }
+
+    const parsed = profileSchema.safeParse(input)
+    if (!parsed.success) return { success: false, error: parsed.error.issues[0].message }
+
+    // Update users table
+    const { error: userError } = await supabase
+      .from('users')
+      .update({
+        full_name: parsed.data.fullName,
+        phone: parsed.data.phone || null,
+        avatar_url: parsed.data.avatarUrl || null
+      })
+      .eq('id', user.id)
+
+    if (userError) return { success: false, error: userError.message }
+
+    // Update learner_profiles
+    const { error: profileError } = await supabase
+      .from('learner_profiles')
+      .update({
+        whatsapp_opt_in: parsed.data.whatsappOptIn
+      })
+      .eq('user_id', user.id)
+
+    if (profileError) return { success: false, error: profileError.message }
+
+    revalidatePath('/learner/settings')
+    revalidatePath('/learner')
+
+    return { success: true, data: undefined }
+  } catch (err: any) {
+    console.error('[updateProfile]', err)
+    return { success: false, error: 'Failed to update profile' }
+  }
+}

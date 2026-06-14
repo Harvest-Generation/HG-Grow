@@ -29,7 +29,7 @@ export default async function LearnerProgressPage() {
         </div>
       </div>
 
-      <div className="grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-6 grid-cols-1 md:grid-cols-3">
         <div className="bg-gradient-to-br from-blue-500 to-cyan-600 rounded-[2rem] p-8 shadow-xl shadow-blue-500/20 relative group overflow-hidden text-white transition-transform duration-300">
           <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-2xl -mr-10 -mt-10 group-hover:scale-105 transition-transform duration-700" />
           <div className="relative z-10 space-y-4">
@@ -63,20 +63,6 @@ export default async function LearnerProgressPage() {
             </div>
             <div className="text-5xl font-extrabold text-slate-800 tracking-tighter tabular-nums">{inProgressList.length}</div>
             <p className="text-xs text-slate-500 font-medium">Currently Pursuing</p>
-          </div>
-        </div>
-
-        <div className="bg-gradient-to-br from-slate-800 to-slate-900 rounded-[2rem] p-8 shadow-xl shadow-slate-900/20 relative group overflow-hidden text-white transition-transform duration-300">
-          <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/20 rounded-full blur-2xl -mr-10 -mt-10 group-hover:scale-105 transition-transform duration-700" />
-          <div className="relative z-10 space-y-4">
-            <div className="flex items-center justify-between opacity-80">
-              <h3 className="text-xs font-bold uppercase tracking-widest leading-none">Your Mentor</h3>
-              <Star className="w-5 h-5 fill-current text-indigo-300" strokeWidth={2} />
-            </div>
-            <div className="text-xl font-bold truncate tracking-tight pt-2 leading-tight">
-               {teacher?.fullName || 'Awaiting Selection'}
-            </div>
-            <p className="text-xs opacity-70 font-medium">Direct Guidance</p>
           </div>
         </div>
       </div>

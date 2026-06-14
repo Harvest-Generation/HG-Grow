@@ -57,7 +57,7 @@ function LoginForm() {
 
   if (showSuccessPopup) {
     return (
-      <div className="w-full max-w-md relative z-10 mx-auto mt-20 md:mt-32">
+      <div className="w-full relative z-10 mx-auto">
         <div className="glass-panel rounded-[2.5rem] p-8 md:p-12 text-center shadow-2xl">
           <div className="flex justify-center mb-6">
             <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center animate-bounce">
@@ -80,7 +80,7 @@ function LoginForm() {
   }
 
   return (
-    <div className="w-full max-w-md relative z-10 mx-auto mt-20 md:mt-32">
+    <div className="w-full relative z-10 mx-auto">
       <div className="absolute inset-0 bg-gradient-to-tr from-blue-500/20 to-cyan-500/20 blur-3xl -z-10 rounded-full" />
       <div className="glass-panel rounded-[2.5rem] overflow-hidden transition-all duration-500 hover:shadow-2xl hover:border-white/60">
         <div className="h-1 bg-gradient-to-r from-blue-500 via-cyan-500 to-emerald-500 w-full" />
@@ -115,7 +115,7 @@ function LoginForm() {
                   placeholder="John Doe"
                   disabled={isLoading}
                   autoComplete="name"
-                  className="w-full h-12 px-5 rounded-full border border-slate-200/60 bg-white/50 text-slate-900 placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 focus:bg-white transition-all disabled:opacity-50 shadow-sm"
+                  className="w-full h-12 px-5 rounded-full border border-slate-200/60 bg-white/50 text-slate-900 placeholder:text-slate-400 text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 focus:bg-white transition-all disabled:opacity-50 shadow-sm"
                 />
               </div>
             )}
@@ -130,7 +130,7 @@ function LoginForm() {
                 placeholder="you@example.com"
                 disabled={isLoading}
                 autoComplete="email"
-                className="w-full h-12 px-5 rounded-full border border-slate-200/60 bg-white/50 text-slate-900 placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 focus:bg-white transition-all disabled:opacity-50 shadow-sm"
+                className="w-full h-12 px-5 rounded-full border border-slate-200/60 bg-white/50 text-slate-900 placeholder:text-slate-400 text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 focus:bg-white transition-all disabled:opacity-50 shadow-sm"
               />
             </div>
 
@@ -146,7 +146,7 @@ function LoginForm() {
                   placeholder="••••••••"
                   disabled={isLoading}
                   autoComplete="current-password"
-                  className="w-full h-12 px-5 pr-11 rounded-full border border-slate-200/60 bg-white/50 text-slate-900 placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 focus:bg-white transition-all disabled:opacity-50 shadow-sm"
+                  className="w-full h-12 px-5 pr-11 rounded-full border border-slate-200/60 bg-white/50 text-slate-900 placeholder:text-slate-400 text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 focus:bg-white transition-all disabled:opacity-50 shadow-sm"
                 />
                 <button
                   type="button"

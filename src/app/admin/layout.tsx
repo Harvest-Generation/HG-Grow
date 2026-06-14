@@ -17,7 +17,7 @@ export default async function AdminLayout({
   // Fetch the user role from public.users
   const { data: profile } = await supabase
     .from('users')
-    .select('role, full_name, email')
+    .select('role, full_name, email, avatar_url')
     .eq('id', user.id)
     .single()
 

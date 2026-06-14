@@ -19,13 +19,15 @@ import {
 interface RequestWhatsAppNotesButtonProps {
   moduleId: string
   moduleTitle: string
+  defaultPhone?: string
+  defaultTeacher?: string
 }
 
-export function RequestWhatsAppNotesButton({ moduleId, moduleTitle }: RequestWhatsAppNotesButtonProps) {
+export function RequestWhatsAppNotesButton({ moduleId, moduleTitle, defaultPhone = '', defaultTeacher = '' }: RequestWhatsAppNotesButtonProps) {
   const [isPending, startTransition] = useTransition()
   const [open, setOpen] = useState(false)
-  const [phone, setPhone] = useState('')
-  const [teacher, setTeacher] = useState('')
+  const [phone, setPhone] = useState(defaultPhone)
+  const [teacher, setTeacher] = useState(defaultTeacher)
 
   function handleRequest() {
     if (!phone.trim()) {
@@ -86,7 +88,7 @@ export function RequestWhatsAppNotesButton({ moduleId, moduleTitle }: RequestWha
             <Input 
               value={teacher}
               onChange={(e) => setTeacher(e.target.value)}
-              placeholder="e.g. Pastor John" 
+              placeholder="e.g. Pastor Jon" 
               className="text-base py-5"
             />
           </div>

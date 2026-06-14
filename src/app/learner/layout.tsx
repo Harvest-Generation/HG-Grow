@@ -16,7 +16,7 @@ export default async function LearnerLayout({
 
   const { data: profile } = await supabase
     .from('users')
-    .select('role, full_name, email')
+    .select('role, full_name, email, avatar_url')
     .eq('id', user.id)
     .single()
 
@@ -27,7 +27,8 @@ export default async function LearnerLayout({
     userProfile = {
       role: 'learner',
       full_name: user.user_metadata?.full_name || 'Learner',
-      email: user.email!
+      email: user.email!,
+      avatar_url: null
     }
   }
 

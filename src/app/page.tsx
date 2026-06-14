@@ -12,7 +12,7 @@ export default function LandingPage() {
       <header className="px-6 lg:px-12 h-20 flex items-center sticky top-0 bg-white/80 backdrop-blur-md z-50 border-b border-slate-200">
         <Link className="flex items-center gap-2 group" href="#">
           <div className="relative group-hover:scale-105 transition-transform duration-300">
-            <Image src="/hg-logo.png" alt="Harvest Generation" width={32} height={32} className="object-contain drop-shadow-md" />
+            <Image src="/hg-logo.png" alt="Harvest Generation" width={32} height={32} className="object-cover drop-shadow-md rounded-xl" />
           </div>
           <span className="font-bold text-xl tracking-tight text-slate-900 group-hover:text-indigo-600 transition-colors">
             Harvest Generation
@@ -155,8 +155,8 @@ export default function LandingPage() {
 
       <footer className="w-full py-10 border-t border-slate-200 bg-white">
         <div className="container px-6 mx-auto flex flex-col md:flex-row justify-between items-center gap-6">
-          <div className="flex items-center gap-2">
-             <Image src="/hg-logo.png" alt="Harvest Generation" width={24} height={24} className="object-contain" />
+          <div className="flex items-center gap-3">
+             <Image src="/hg-logo.png" alt="Harvest Generation" width={32} height={32} className="object-cover drop-shadow-md rounded-xl" />
              <span className="font-semibold text-slate-900">Harvest Generation</span>
           </div>
           <p className="text-sm text-slate-500">

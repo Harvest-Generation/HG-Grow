@@ -3,8 +3,12 @@ import { Users, AlertCircle, CheckCircle, Sparkles, Activity, ArrowRight, Trendi
 import { getDashboardStats } from '@/lib/actions/dashboard.actions'
 import { formatDistanceToNow } from 'date-fns'
 import { cn } from '@/lib/utils'
-import { CompletionChart } from '@/components/admin/CompletionChart'
+import dynamic from 'next/dynamic'
 import Link from 'next/link'
+
+const CompletionChart = dynamic(() => import('@/components/admin/CompletionChart').then(mod => mod.CompletionChart), {
+  loading: () => <div className="w-full h-[300px] bg-slate-50/50 animate-pulse rounded-2xl" />
+})
 
 export default async function AdminDashboard() {
   const result = await getDashboardStats()

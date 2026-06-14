@@ -16,7 +16,7 @@ export default async function TeacherLayout({
 
   const { data: profile } = await supabase
     .from('users')
-    .select('role, full_name, email')
+    .select('role, full_name, email, avatar_url')
     .eq('id', user.id)
     .single()
 

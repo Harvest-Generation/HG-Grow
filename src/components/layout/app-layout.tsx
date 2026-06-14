@@ -35,6 +35,7 @@ interface AppLayoutProps {
     email: string
     role: UserRole
     full_name: string | null
+    avatar_url?: string | null
   }
 }
 
@@ -55,6 +56,7 @@ const NAV_ITEMS = {
     { name: 'Today', href: '/learner', icon: LayoutDashboard },
     { name: 'Modules', href: '/learner/modules', icon: BookOpen },
     { name: 'Progress', href: '/learner/progress', icon: Sparkles },
+    { name: 'Settings', href: '/learner/settings', icon: Settings },
   ],
 }
 
@@ -62,6 +64,12 @@ export function AppLayout({ children, user }: AppLayoutProps) {
   const pathname = usePathname()
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = React.useState(false)
+
+  // Close mobile menu when pathname changes
+  React.useEffect(() => {
+    setIsMobileMenuOpen(false)
+  }, [pathname])
   
   const items = useMemo(() => NAV_ITEMS[user.role] || [], [user.role])
 
@@ -76,7 +84,7 @@ export function AppLayout({ children, user }: AppLayoutProps) {
     })
   }
 
-  const SidebarContent = React.memo(() => (
+  const renderSidebar = () => (
     <div className="flex flex-col h-full bg-white border-r border-slate-100/80 relative z-20">
       <div className="px-10 py-12">
         <Link href={`/${user.role}`} className="flex items-center gap-3 group transition-all hover:opacity-90">
@@ -124,8 +132,18 @@ export function AppLayout({ children, user }: AppLayoutProps) {
 
       <div className="p-8 mt-auto border-t border-slate-50 space-y-6">
         <div className="flex items-center gap-3 px-2 group">
-          <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 text-sm font-bold shadow-sm transition-colors group-hover:bg-blue-200">
-            {user.full_name?.[0] || user.email[0].toUpperCase()}
+          <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 text-sm font-bold shadow-sm transition-colors group-hover:bg-blue-200 overflow-hidden relative border-2 border-white">
+            {user.avatar_url ? (
+              <Image 
+                src={user.avatar_url} 
+                alt={user.full_name || 'Profile picture'} 
+                fill 
+                className="object-cover"
+                unoptimized
+              />
+            ) : (
+              <span className="relative z-10">{user.full_name?.[0] || user.email[0].toUpperCase()}</span>
+            )}
           </div>
           <div className="flex-1 min-w-0">
             <p className="text-xs font-medium text-primary truncate tracking-tight">{user.full_name || 'System User'}</p>
@@ -142,13 +160,13 @@ export function AppLayout({ children, user }: AppLayoutProps) {
         </button>
       </div>
     </div>
-  ))
+  )
 
   return (
     <div className="flex min-h-screen bg-background text-foreground font-sans selection:bg-primary/5">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:block w-72 fixed inset-y-0 z-20 h-screen">
-        <SidebarContent />
+        {renderSidebar()}
       </aside>
 
       {/* Main Content */}
@@ -158,13 +176,13 @@ export function AppLayout({ children, user }: AppLayoutProps) {
       )}>
         {/* Mobile Header */}
         <header className="lg:hidden flex items-center justify-between h-16 px-6 border-b border-slate-100 sticky top-0 bg-white/95 backdrop-blur-md z-30">
-          <div className="flex items-center gap-2 group">
+          <Link href={`/${user.role}`} className="flex items-center gap-2 group">
             <div className="relative group-hover:scale-105 transition-transform duration-300">
               <Image src="/hg-logo.png" alt="Harvest Generation" width={28} height={28} className="object-cover drop-shadow-sm rounded-lg" />
             </div>
             <h1 className="text-lg font-extrabold tracking-tight group-hover:text-blue-600 transition-colors text-slate-800">Harvest Generation</h1>
-          </div>
-          <Sheet>
+          </Link>
+          <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
             <SheetTrigger
               render={
                 <Button variant="ghost" size="icon" className="text-primary border-none shadow-none" aria-label="Open menu">
@@ -174,7 +192,7 @@ export function AppLayout({ children, user }: AppLayoutProps) {
             />
             <SheetContent side="left" className="p-0 w-72 bg-white border-r border-slate-100">
               <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
-              <SidebarContent />
+              {renderSidebar()}
             </SheetContent>
           </Sheet>
         </header>
