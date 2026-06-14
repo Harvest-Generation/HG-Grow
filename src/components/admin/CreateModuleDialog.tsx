@@ -37,6 +37,7 @@ import { cn } from '@/lib/utils'
 
 const moduleSchema = z.object({
   title: z.string().min(1, 'Title is required'),
+  module_code: z.string().optional(),
   description: z.string().optional(),
   category: z.string().min(1, 'Category is required'),
   estimated_minutes: z.preprocess((val) => (val === '' ? undefined : Number(val)), z.number().int().positive().optional()),
@@ -56,6 +57,7 @@ export function CreateModuleDialog() {
     resolver: zodResolver(moduleSchema),
     defaultValues: {
       title: '',
+      module_code: '',
       description: '',
       category: 'Foundations',
       estimated_minutes: 30,
@@ -169,19 +171,34 @@ export function CreateModuleDialog() {
 
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-12">
-                <FormField
-                  control={form.control}
-                  name="title"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-[10px] font-bold text-muted-foreground/60 uppercase tracking-[0.3em] mb-4 block">Focus Area Title</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Enter title..." className="rounded-none border-slate-100 focus:ring-0 border-x-0 border-t-0 px-0 shadow-none focus-visible:ring-0 focus-visible:border-primary transition-all h-10 text-xl font-serif text-primary placeholder:text-slate-100" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                <div className="grid grid-cols-2 gap-8">
+                  <FormField
+                    control={form.control}
+                    name="module_code"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-[10px] font-bold text-muted-foreground/60 uppercase tracking-[0.3em] mb-4 block">Module Code</FormLabel>
+                        <FormControl>
+                          <Input placeholder="e.g. NB01" className="rounded-none border-slate-100 focus:ring-0 border-x-0 border-t-0 px-0 shadow-none focus-visible:ring-0 focus-visible:border-primary transition-all h-10 text-lg font-serif text-primary placeholder:text-slate-100" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="title"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-[10px] font-bold text-muted-foreground/60 uppercase tracking-[0.3em] mb-4 block">Focus Area Title</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Enter title..." className="rounded-none border-slate-100 focus:ring-0 border-x-0 border-t-0 px-0 shadow-none focus-visible:ring-0 focus-visible:border-primary transition-all h-10 text-xl font-serif text-primary placeholder:text-slate-100" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
                 
                 <div className="grid grid-cols-3 gap-8">
                   <FormField

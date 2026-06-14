@@ -47,6 +47,7 @@ const NAV_ITEMS = {
     { name: 'Tracking', href: '/admin/tracking', icon: Users },
     { name: 'Analytics', href: '/admin/analytics', icon: Sparkles },
     { name: 'Updates', href: '/admin/whatsapp', icon: Bell },
+    { name: 'Settings', href: '/admin/settings', icon: Settings },
   ],
   teacher: [
     { name: 'Summary', href: '/teacher', icon: LayoutDashboard },

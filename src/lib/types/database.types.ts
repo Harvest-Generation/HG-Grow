@@ -242,6 +242,7 @@ export type Database = {
           reminder_days: number | null
           tags: string[] | null
           title: string
+          module_code: string | null
           updated_at: string
         }
         Insert: {
@@ -257,6 +258,7 @@ export type Database = {
           reminder_days?: number | null
           tags?: string[] | null
           title: string
+          module_code?: string | null
           updated_at?: string
         }
         Update: {
@@ -272,6 +274,7 @@ export type Database = {
           reminder_days?: number | null
           tags?: string[] | null
           title?: string
+          module_code?: string | null
           updated_at?: string
         }
         Relationships: [

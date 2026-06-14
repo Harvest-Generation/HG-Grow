@@ -4,6 +4,7 @@ import { useTransition } from 'react'
 import { Button } from '@/components/ui/button'
 import { markModuleComplete } from '@/lib/actions/progress.actions'
 import { toast } from 'sonner'
+import { CheckCircle2, Check } from 'lucide-react'
 
 interface MarkCompleteButtonProps {
   learnerId: string
@@ -27,9 +28,9 @@ export function MarkCompleteButton({ learnerId, moduleId, currentStatus }: MarkC
 
   if (currentStatus === 'completed') {
     return (
-      <div className="flex items-center gap-2 text-primary font-serif italic text-sm">
-        <div className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-        Mastered
+      <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold shadow-sm">
+        <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+        Marked Complete
       </div>
     )
   }
@@ -38,11 +39,20 @@ export function MarkCompleteButton({ learnerId, moduleId, currentStatus }: MarkC
     <Button 
       onClick={handleMarkComplete} 
       disabled={isPending} 
-      size="sm"
-      variant="ghost"
-      className="h-8 rounded-none text-[10px] font-bold uppercase tracking-widest border border-slate-100 hover:bg-primary hover:text-white transition-all shadow-none"
+      size="default"
+      className="rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-600/20 transition-all px-6 gap-2"
     >
-      {isPending ? 'Syncing...' : 'Mark Mastery'}
+      {isPending ? (
+        <span className="flex items-center gap-2">
+          <div className="w-4 h-4 rounded-full border-2 border-white/30 border-t-white animate-spin" />
+          Saving...
+        </span>
+      ) : (
+        <>
+          <Check className="w-4 h-4" />
+          Mark as Complete
+        </>
+      )}
     </Button>
   )
 }

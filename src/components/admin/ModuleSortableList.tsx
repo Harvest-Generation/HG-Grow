@@ -27,6 +27,7 @@ import { cn } from '@/lib/utils'
 interface Module {
   id: string
   title: string
+  module_code?: string | null
   description: string | null
   category: string | null
   module_order: number
@@ -150,7 +151,14 @@ function SortableItem({ module, index }: { module: Module; index: number }) {
       </div>
       
       <div className="min-w-0">
-        <p className="font-serif font-medium text-slate-900 text-[15px] tracking-tight group-hover:text-primary transition-colors">{module.title}</p>
+        <p className="font-serif font-medium text-slate-900 text-[15px] tracking-tight group-hover:text-primary transition-colors flex items-center gap-2">
+          {module.module_code && (
+            <span className="text-[10px] font-sans font-bold bg-slate-100 px-2 py-0.5 text-slate-500 uppercase tracking-widest">
+              {module.module_code}
+            </span>
+          )}
+          {module.title}
+        </p>
         <div className="flex items-center gap-3 mt-1.5 opacity-60 group-hover:opacity-100 transition-opacity">
           <p className="text-[10px] text-muted-foreground truncate max-w-[150px] md:max-w-none font-serif italic">{module.description || 'No abstract defined'}</p>
           <span className="md:hidden text-[9px] font-bold text-slate-400 uppercase tracking-tighter bg-slate-50 border border-slate-100 px-1.5 py-0.5 whitespace-nowrap tabular-nums">

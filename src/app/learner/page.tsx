@@ -157,7 +157,12 @@ export default async function LearnerDashboard() {
                </div>
 
                <div className="space-y-3 mb-8">
-                  <h4 className="text-xl font-bold text-slate-800 group-hover:text-blue-600 transition-colors tracking-tight">
+                  <h4 className="text-xl font-bold text-slate-800 group-hover:text-blue-600 transition-colors tracking-tight flex items-center gap-2 flex-wrap">
+                    {module.module_code && (
+                      <span className="text-sm bg-slate-100 text-slate-500 px-2 py-0.5 rounded-md font-sans tracking-widest">
+                        {module.module_code}
+                      </span>
+                    )}
                     {module.title}
                   </h4>
                   <div className="flex items-center gap-3">

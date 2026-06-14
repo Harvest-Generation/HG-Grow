@@ -4,6 +4,7 @@ import { PdfViewerWrapper } from '@/components/modules/PdfViewerWrapper'
 import { markModuleInProgress } from '@/lib/actions/progress.actions'
 import { RequestWhatsAppNotesButton } from '@/components/modules/RequestWhatsAppNotesButton'
 import { AiReflectionAssistant } from '@/components/modules/AiReflectionAssistant'
+import { MarkCompleteButton } from '@/components/modules/MarkCompleteButton'
 
 export default async function LearnerModulePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -22,6 +23,15 @@ export default async function LearnerModulePage({ params }: { params: Promise<{ 
 
   // Mark in progress when they view it (skip revalidate to prevent render crash)
   await markModuleInProgress(moduleData.id, true)
+
+  const { data: progressData } = await supabase
+    .from('learner_progress')
+    .select('status')
+    .eq('learner_id', user.id)
+    .eq('module_id', id)
+    .maybeSingle()
+    
+  const currentStatus = progressData?.status || 'in_progress'
 
   // Check if they have requested notes for this module via WhatsApp
   const { data: whatsappLogs } = await supabase
@@ -57,7 +67,14 @@ export default async function LearnerModulePage({ params }: { params: Promise<{ 
   return (
     <div className="max-w-4xl mx-auto py-12 px-6 sm:px-8">
       <div className="mb-10 text-center flex flex-col items-center">
-        <h1 className="text-4xl font-extrabold text-slate-800 tracking-tight mb-4">{moduleData.title}</h1>
+        <h1 className="text-4xl font-extrabold text-slate-800 tracking-tight mb-4 flex items-center justify-center gap-3 flex-wrap">
+          {moduleData.module_code && (
+            <span className="text-2xl font-bold bg-slate-100 text-slate-500 px-3 py-1 rounded-lg font-sans tracking-widest uppercase">
+              {moduleData.module_code}
+            </span>
+          )}
+          {moduleData.title}
+        </h1>
         <p className="text-lg text-slate-500 max-w-xl">{moduleData.description}</p>
         <div className="flex flex-col sm:flex-row sm:items-center justify-center gap-4 mt-8 w-full">
           <div className="flex gap-3">
@@ -68,13 +85,20 @@ export default async function LearnerModulePage({ params }: { params: Promise<{ 
               {moduleData.estimated_minutes || 0} mins
             </span>
           </div>
-          
-          <RequestWhatsAppNotesButton 
-            moduleId={moduleData.id} 
-            moduleTitle={moduleData.title} 
-            defaultPhone={userData?.phone || ''}
-            defaultTeacher={assignedTeacherName}
-          />
+          <div className="flex items-center gap-4">
+            <RequestWhatsAppNotesButton 
+              moduleId={moduleData.id} 
+              moduleTitle={moduleData.title} 
+              defaultPhone={userData?.phone || ''}
+              defaultTeacher={assignedTeacherName}
+            />
+            
+            <MarkCompleteButton 
+              learnerId={user.id} 
+              moduleId={moduleData.id} 
+              currentStatus={currentStatus} 
+            />
+          </div>
         </div>
       </div>
 

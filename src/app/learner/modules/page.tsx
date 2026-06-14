@@ -46,7 +46,12 @@ export default async function LearnerModulesPage() {
 
               <div className="space-y-2">
                 <div className="text-xs font-bold text-slate-400 uppercase tracking-widest leading-none">Module {idx + 1}</div>
-                <h4 className="text-2xl font-bold text-slate-800 leading-snug group-hover:text-blue-600 transition-colors tracking-tight">
+                <h4 className="text-2xl font-bold text-slate-800 leading-snug group-hover:text-blue-600 transition-colors tracking-tight flex items-center gap-2 flex-wrap">
+                  {module.module_code && (
+                    <span className="text-sm bg-slate-100 text-slate-500 px-2.5 py-1 rounded-md font-sans tracking-widest">
+                      {module.module_code}
+                    </span>
+                  )}
                   {module.title}
                 </h4>
               </div>

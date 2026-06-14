@@ -74,6 +74,8 @@ export async function updateProfile(input: ProfileInput): Promise<ActionResult> 
 
     revalidatePath('/learner/settings')
     revalidatePath('/learner')
+    revalidatePath('/admin/settings')
+    revalidatePath('/admin')
 
     return { success: true, data: undefined }
   } catch (err: any) {

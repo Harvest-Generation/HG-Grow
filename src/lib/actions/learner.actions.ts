@@ -7,6 +7,7 @@ import type { ActionResult } from '@/lib/types/app.types'
 export interface LearnerModule {
   id: string
   title: string
+  module_code: string | null
   description: string | null
   category: string | null
   module_order: number
@@ -87,6 +88,7 @@ export async function getLearnerDashboardData(): Promise<ActionResult<LearnerDas
       return {
         id: m.id,
         title: m.title,
+        module_code: m.module_code,
         description: m.description,
         category: m.category,
         module_order: m.module_order,
