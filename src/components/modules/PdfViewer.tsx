@@ -5,6 +5,9 @@ import { Document, Page, pdfjs } from 'react-pdf'
 import { ChevronLeft, ChevronRight, Download, Loader2, FileWarning } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { logPdfDownload } from '@/lib/actions/progress.actions'
 
 // Import CSS for standard text layers and annotations
 import 'react-pdf/dist/Page/AnnotationLayer.css'
@@ -18,10 +21,11 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL(
 
 interface PdfViewerProps {
   path: string
+  moduleId: string
   allowDownload?: boolean
 }
 
-export function PdfViewer({ path, allowDownload }: PdfViewerProps) {
+export function PdfViewer({ path, moduleId, allowDownload }: PdfViewerProps) {
   const [url, setUrl] = useState<string | null>(null)
   const [numPages, setNumPages] = useState<number | null>(null)
   const [pageNumber, setPageNumber] = useState(1)
@@ -29,6 +33,9 @@ export function PdfViewer({ path, allowDownload }: PdfViewerProps) {
   const [loadingUrl, setLoadingUrl] = useState(true)
   const [containerWidth, setContainerWidth] = useState<number | null>(null)
   const [isMobile, setIsMobile] = useState(false)
+  const [isDownloadOpen, setIsDownloadOpen] = useState(false)
+  const [teacherName, setTeacherName] = useState('')
+  const [isDownloading, setIsDownloading] = useState(false)
 
   // Fetch the signed URL from Supabase
   useEffect(() => {
@@ -81,6 +88,23 @@ export function PdfViewer({ path, allowDownload }: PdfViewerProps) {
     setPageNumber(prevPageNumber => prevPageNumber + offset)
   }
 
+  async function handleDownload() {
+    if (!url) return
+    setIsDownloading(true)
+    await logPdfDownload(moduleId, teacherName)
+    setIsDownloading(false)
+    setIsDownloadOpen(false)
+    
+    // Trigger download
+    const link = document.createElement('a')
+    link.href = url
+    link.target = '_blank'
+    link.download = 'true'
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+  }
+
   if (error) {
     return (
       <div className="p-12 text-center border border-dashed border-red-100 bg-red-50/30 flex flex-col items-center gap-4">
@@ -128,15 +152,41 @@ export function PdfViewer({ path, allowDownload }: PdfViewerProps) {
             </Button>
           </div>
 
-          <a 
-            href={url || '#'} 
-            download={!!url}
-            target={url ? "_blank" : undefined}
-            rel={url ? "noopener noreferrer" : undefined}
-            className={cn("inline-flex items-center h-9 px-4 text-[11px] font-bold uppercase tracking-widest text-slate-500 hover:text-slate-900 bg-slate-50 border border-slate-100 transition-all hover:bg-slate-100", (!url || !allowDownload) && "opacity-0 pointer-events-none hidden sm:inline-flex")}
-          >
-            <Download className="w-3.5 h-3.5 mr-2" /> Download PDF
-          </a>
+          <Dialog open={isDownloadOpen} onOpenChange={setIsDownloadOpen}>
+            <DialogTrigger render={
+              <Button 
+                variant="outline" 
+                className={cn("h-9 px-4 text-[11px] font-bold uppercase tracking-widest text-slate-500 hover:text-slate-900 bg-slate-50 border-slate-100 transition-all hover:bg-slate-100", !url && "opacity-0 pointer-events-none hidden sm:inline-flex")}
+              >
+                <Download className="w-3.5 h-3.5 mr-2" /> Download PDF
+              </Button>
+            } />
+            <DialogContent className="sm:max-w-[425px]">
+              <DialogHeader>
+                <DialogTitle>Download Study Material</DialogTitle>
+                <DialogDescription>
+                  Who is your assigned teacher for this module? This helps us track your learning progress. (Optional)
+                </DialogDescription>
+              </DialogHeader>
+              <div className="py-4">
+                <Input 
+                  placeholder="e.g. Pastor John" 
+                  value={teacherName} 
+                  onChange={(e) => setTeacherName(e.target.value)} 
+                />
+              </div>
+              <DialogFooter>
+                <Button 
+                  onClick={handleDownload} 
+                  disabled={isDownloading}
+                  className="w-full sm:w-auto"
+                >
+                  {isDownloading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
+                  Continue to Download
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
         </div>
       </div>
 

@@ -54,7 +54,7 @@ export default async function ModuleDetailPage({ params }: { params: Promise<{ i
         <TabsContent value="preview" className="mt-0 outline-none animate-in fade-in duration-700">
           <div className="bg-white border border-slate-100 shadow-premium p-10 md:p-20 relative overflow-hidden group">
             {currentVersion ? (
-              <PdfViewer path={currentVersion.storage_path} />
+              <PdfViewer path={currentVersion.storage_path} moduleId={module.id} />
             ) : (
               <div className="py-40 text-center border border-dashed border-slate-100 bg-slate-50/10">
                 <p className="text-slate-300 font-serif italic text-sm">No verified manuscript has been attached.</p>

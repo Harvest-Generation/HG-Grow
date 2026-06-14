@@ -104,7 +104,7 @@ export default async function LearnerModulePage({ params }: { params: Promise<{ 
 
       <div className="bg-white/70 backdrop-blur-xl rounded-2xl sm:rounded-[2.5rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-white/80 p-2 sm:p-8 overflow-hidden">
         {currentVersion ? (
-          <PdfViewerWrapper path={currentVersion.storage_path} allowDownload={!!hasRequestedNotes} />
+          <PdfViewerWrapper path={currentVersion.storage_path} moduleId={moduleData.id} />
         ) : (
             <div className="text-center py-20 flex flex-col items-center">
               <h3 className="text-xl font-bold text-slate-800">No content available</h3>

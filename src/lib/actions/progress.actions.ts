@@ -81,3 +81,18 @@ export async function markModuleInProgress(moduleId: string, skipRevalidate = fa
     return { success: false, error: 'Operation failed.' }
   }
 }
+
+export async function logPdfDownload(moduleId: string, teacherName?: string): Promise<ActionResult> {
+  try {
+    const supabase = await createServerClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return { success: false, error: 'Unauthenticated' }
+
+    await logEvent(user.id, 'pdf_downloaded', 'modules', moduleId, { teacher_name: teacherName || null })
+
+    return { success: true, data: undefined }
+  } catch (err) {
+    console.error('[logPdfDownload]', err)
+    return { success: false, error: 'Failed to log download.' }
+  }
+}

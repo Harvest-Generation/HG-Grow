@@ -43,6 +43,6 @@ const DynamicPdfViewer = dynamic(
   }
 )
 
-export function PdfViewerWrapper(props: { path: string, allowDownload?: boolean }) {
+export function PdfViewerWrapper(props: { path: string, moduleId: string, allowDownload?: boolean }) {
   return <DynamicPdfViewer {...props} />
 }
