@@ -91,14 +91,10 @@ export function PdfViewer({ path, moduleId, teachers = [], defaultTeacherId = ''
     setPageNumber(prevPageNumber => prevPageNumber + offset)
   }
 
-  async function handleDownload() {
+  function processDownload(selectedTeacherId: string) {
     if (!url) return
-    setIsDownloading(true)
-    await logPdfDownload(moduleId, teacherId)
-    setIsDownloading(false)
-    setIsDownloadOpen(false)
     
-    // Trigger download
+    // Trigger download synchronously IMMEDIATELY to bypass iOS Safari popup blockers
     const link = document.createElement('a')
     link.href = url
     link.target = '_blank'
@@ -106,6 +102,13 @@ export function PdfViewer({ path, moduleId, teachers = [], defaultTeacherId = ''
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)
+
+    // Log the download asynchronously (fire-and-forget)
+    setIsDownloading(true)
+    logPdfDownload(moduleId, selectedTeacherId).finally(() => {
+      setIsDownloading(false)
+      setIsDownloadOpen(false)
+    })
   }
 
   if (error) {
@@ -155,47 +158,54 @@ export function PdfViewer({ path, moduleId, teachers = [], defaultTeacherId = ''
             </Button>
           </div>
 
-          <Dialog open={isDownloadOpen} onOpenChange={setIsDownloadOpen}>
-            <DialogTrigger render={
-              <Button 
-                variant="outline" 
-                className={cn("h-9 px-4 text-[11px] font-bold uppercase tracking-widest text-slate-500 hover:text-slate-900 bg-slate-50 border-slate-100 transition-all hover:bg-slate-100", !url && "opacity-0 pointer-events-none hidden sm:inline-flex")}
-              >
-                <Download className="w-3.5 h-3.5 mr-2" /> Download PDF
-              </Button>
-            } />
-            <DialogContent className="sm:max-w-[425px]">
-              <DialogHeader>
-                <DialogTitle>Download Study Material</DialogTitle>
-                <DialogDescription>
-                  Who is your assigned teacher for this module? This helps us track your learning progress. (Optional)
-                </DialogDescription>
-              </DialogHeader>
-              <div className="py-4">
-                <TeacherCombobox 
-                  teachers={teachers} 
-                  value={teacherId} 
-                  onChange={setTeacherId} 
-                  disabled={!!defaultTeacherId}
-                />
-                {!!defaultTeacherId && (
-                  <p className="text-[10px] text-slate-500 mt-2 italic text-center">
-                    Your teacher has already been assigned. Please contact an admin if you need to change this.
-                  </p>
-                )}
-              </div>
-              <DialogFooter>
+          {defaultTeacherId ? (
+            <Button 
+              variant="outline" 
+              onClick={() => processDownload(defaultTeacherId)}
+              disabled={isDownloading}
+              className={cn("h-9 px-4 text-[11px] font-bold uppercase tracking-widest text-slate-500 hover:text-slate-900 bg-slate-50 border-slate-100 transition-all hover:bg-slate-100", (!url || isDownloading) && "opacity-0 pointer-events-none hidden sm:inline-flex")}
+            >
+              {isDownloading ? <Loader2 className="w-3.5 h-3.5 mr-2 animate-spin" /> : <Download className="w-3.5 h-3.5 mr-2" />} 
+              {isDownloading ? 'Downloading...' : 'Download PDF'}
+            </Button>
+          ) : (
+            <Dialog open={isDownloadOpen} onOpenChange={setIsDownloadOpen}>
+              <DialogTrigger render={
                 <Button 
-                  onClick={handleDownload} 
-                  disabled={isDownloading}
-                  className="w-full sm:w-auto"
+                  variant="outline" 
+                  className={cn("h-9 px-4 text-[11px] font-bold uppercase tracking-widest text-slate-500 hover:text-slate-900 bg-slate-50 border-slate-100 transition-all hover:bg-slate-100", !url && "opacity-0 pointer-events-none hidden sm:inline-flex")}
                 >
-                  {isDownloading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
-                  Continue to Download
+                  <Download className="w-3.5 h-3.5 mr-2" /> Download PDF
                 </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
+              } />
+              <DialogContent className="sm:max-w-[425px]">
+                <DialogHeader>
+                  <DialogTitle>Download Study Material</DialogTitle>
+                  <DialogDescription>
+                    Who is your assigned teacher for this module? This helps us track your learning progress. (Optional)
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="py-4">
+                  <TeacherCombobox 
+                    teachers={teachers} 
+                    value={teacherId} 
+                    onChange={setTeacherId} 
+                    disabled={false}
+                  />
+                </div>
+                <DialogFooter>
+                  <Button 
+                    onClick={() => processDownload(teacherId)} 
+                    disabled={isDownloading}
+                    className="w-full sm:w-auto"
+                  >
+                    {isDownloading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
+                    Continue to Download
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          )}
         </div>
       </div>
 

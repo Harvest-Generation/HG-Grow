@@ -25,7 +25,7 @@ export default async function LearnerModulePage({ params }: { params: Promise<{ 
 
   const { data: progressData } = await supabase
     .from('learner_progress')
-    .select('status')
+    .select('status, notes')
     .eq('learner_id', user.id)
     .eq('module_id', id)
     .maybeSingle()
@@ -106,8 +106,8 @@ export default async function LearnerModulePage({ params }: { params: Promise<{ 
         {/* AI Reflection Assistant Section */}
         <div className="mt-12">
           <AiReflectionAssistant 
-            moduleTitle={moduleData.title} 
-            moduleCategory={moduleData.category || 'General'} 
+            moduleId={moduleData.id}
+            initialReflection={progressData?.notes || ''}
           />
         </div>
     </div>

@@ -1,29 +1,30 @@
 'use client'
 
 import React, { useState, useTransition } from 'react'
-import { Sparkles, Loader2, Feather } from 'lucide-react'
+import { Loader2, Feather } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
-import { generateReflectionDraft } from '@/lib/actions/ai.actions'
+import { saveModuleReflection } from '@/lib/actions/progress.actions'
+import { toast } from 'sonner'
 
 interface Props {
-  moduleTitle: string
-  moduleCategory: string
+  moduleId: string
+  initialReflection?: string
 }
 
-export function AiReflectionAssistant({ moduleTitle, moduleCategory }: Props) {
-  const [reflection, setReflection] = useState('')
-  const [isPending, startTransition] = useTransition()
+export function AiReflectionAssistant({ moduleId, initialReflection = '' }: Props) {
+  const [reflection, setReflection] = useState(initialReflection)
+  const [isSaving, startSaving] = useTransition()
 
-  function handleAiAssist() {
-    if (isPending) return
-    
-    startTransition(async () => {
-      const result = await generateReflectionDraft(moduleTitle, moduleCategory)
+  function handleSave() {
+    if (isSaving) return
+
+    startSaving(async () => {
+      const result = await saveModuleReflection(moduleId, reflection)
       if (result.success) {
-        setReflection(result.data.draft + '\n\n')
+        toast.success('Reflection saved successfully.')
       } else {
-        setReflection('Error connecting to AI Assistant. Please ensure GEMINI_API_KEY is configured in your environment variables.')
+        toast.error(result.error)
       }
     })
   }
@@ -40,20 +41,6 @@ export function AiReflectionAssistant({ moduleTitle, moduleCategory }: Props) {
             <p className="text-sm text-slate-500">Capture your thoughts and takeaways.</p>
           </div>
         </div>
-        
-        <Button 
-          variant="outline" 
-          onClick={handleAiAssist}
-          disabled={isPending}
-          className="rounded-full text-xs font-bold uppercase tracking-widest gap-2 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200 transition-all border-slate-200 h-10 px-6 shadow-sm"
-        >
-          {isPending ? (
-            <Loader2 className="w-4 h-4 animate-spin text-blue-500" />
-          ) : (
-            <Sparkles className="w-4 h-4 text-blue-500" />
-          )}
-          {isPending ? 'Generating...' : 'AI Starter Thought'}
-        </Button>
       </div>
 
       <Textarea 
@@ -64,8 +51,19 @@ export function AiReflectionAssistant({ moduleTitle, moduleCategory }: Props) {
       />
       
       <div className="mt-6 flex justify-end">
-        <Button className="rounded-full h-12 px-8 bg-blue-600 hover:bg-blue-700 text-white shadow-md shadow-blue-500/20 font-bold tracking-wide">
-          Save Reflection
+        <Button 
+          onClick={handleSave}
+          disabled={isSaving}
+          className="rounded-full h-12 px-8 bg-blue-600 hover:bg-blue-700 text-white shadow-md shadow-blue-500/20 font-bold tracking-wide"
+        >
+          {isSaving ? (
+            <>
+              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+              Saving...
+            </>
+          ) : (
+            'Save Reflection'
+          )}
         </Button>
       </div>
     </div>

@@ -101,3 +101,26 @@ export async function logPdfDownload(moduleId: string, teacherId?: string): Prom
     return { success: false, error: 'Failed to log download.' }
   }
 }
+
+export async function saveModuleReflection(moduleId: string, reflection: string): Promise<ActionResult> {
+  try {
+    const supabase = await createServerClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return { success: false, error: 'Unauthenticated' }
+
+    const { error } = await supabase
+      .from('learner_progress')
+      .update({ notes: reflection })
+      .eq('learner_id', user.id)
+      .eq('module_id', moduleId)
+
+    if (error) throw error
+
+    revalidatePath(`/learner/modules/${moduleId}`)
+    
+    return { success: true, data: undefined }
+  } catch (err) {
+    console.error('[saveModuleReflection]', err)
+    return { success: false, error: 'Failed to save reflection.' }
+  }
+}
