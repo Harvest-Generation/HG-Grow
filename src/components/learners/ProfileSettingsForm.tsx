@@ -24,8 +24,7 @@ export function ProfileSettingsForm({ initialData }: ProfileSettingsFormProps) {
     defaultValues: {
       fullName: initialData.fullName,
       phone: initialData.phone || '',
-      avatarUrl: initialData.avatarUrl || '',
-      whatsappOptIn: initialData.whatsappOptIn
+      avatarUrl: initialData.avatarUrl || ''
     }
   })
 
@@ -122,25 +121,7 @@ export function ProfileSettingsForm({ initialData }: ProfileSettingsFormProps) {
         </div>
       </div>
 
-      {/* Preferences */}
-      <div className="space-y-6">
-        <h3 className="text-xl font-bold tracking-tight text-slate-800 border-b border-slate-200 pb-2">Preferences</h3>
-        
-        <div className="flex items-center justify-between p-4 bg-white/50 rounded-xl border border-slate-200">
-          <div>
-            <p className="font-bold text-slate-800">WhatsApp Notifications</p>
-            <p className="text-sm text-slate-500">Receive study reminders and mentor notes via WhatsApp.</p>
-          </div>
-          <label className="relative inline-flex items-center cursor-pointer">
-            <input 
-              type="checkbox" 
-              className="sr-only peer" 
-              {...form.register('whatsappOptIn')} 
-            />
-            <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
-          </label>
-        </div>
-      </div>
+
 
       <div className="pt-4 flex justify-end">
         <Button 

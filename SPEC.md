@@ -380,7 +380,7 @@ CREATE POLICY "storage: admin write"
 
 **Template names (must be pre-approved in Meta):**
 - `shepherd_welcome` — onboarding message
-- `shepherd_study_note` — note distribution with module title parameter
+- `bb_study_note` — note distribution with module title parameter
 
 **Admin trigger UI:**
 - On `/admin/modules/[id]`, a "Send to Learners" button opens a confirmation modal

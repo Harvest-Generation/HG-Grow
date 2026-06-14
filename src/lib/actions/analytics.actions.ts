@@ -40,14 +40,14 @@ export async function getAdminAnalytics(): Promise<ActionResult<AnalyticsData>> 
     const [{ count: learnersCount }, { count: modulesCount }, { count: whatsappCount }] = await Promise.all([
       supabase.from('users').select('*', { count: 'exact', head: true }).eq('role', 'learner'),
       supabase.from('modules').select('*', { count: 'exact', head: true }).eq('is_published', true),
-      supabase.from('whatsapp_logs').select('*', { count: 'exact', head: true }).eq('template_name', 'shepherd_study_note')
+      supabase.from('whatsapp_logs').select('*', { count: 'exact', head: true }).eq('template_name', 'bb_study_note')
     ])
 
     // 2. Fetch WhatsApp Logs to extract Teacher groupings
     const { data: whatsappLogs } = await supabase
       .from('whatsapp_logs')
       .select('payload, users (full_name)')
-      .eq('template_name', 'shepherd_study_note')
+      .eq('template_name', 'bb_study_note')
 
     const teacherMap: Record<string, { count: number; learners: Set<string> }> = {}
     

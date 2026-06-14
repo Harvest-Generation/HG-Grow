@@ -2,7 +2,6 @@ import { createServerClient as createClient } from '@/lib/supabase/server'
 import { notFound, redirect } from 'next/navigation'
 import { PdfViewerWrapper } from '@/components/modules/PdfViewerWrapper'
 import { markModuleInProgress } from '@/lib/actions/progress.actions'
-import { RequestWhatsAppNotesButton } from '@/components/modules/RequestWhatsAppNotesButton'
 import { AiReflectionAssistant } from '@/components/modules/AiReflectionAssistant'
 import { MarkCompleteButton } from '@/components/modules/MarkCompleteButton'
 
@@ -33,25 +32,14 @@ export default async function LearnerModulePage({ params }: { params: Promise<{ 
     
   const currentStatus = progressData?.status || 'in_progress'
 
-  // Check if they have requested notes for this module via WhatsApp
-  const { data: whatsappLogs } = await supabase
-    .from('whatsapp_logs')
-    .select('id')
-    .eq('recipient_id', user.id)
-    .eq('template_name', 'shepherd_study_note')
-    .contains('payload', { module_id: moduleData.id })
-    .limit(1)
-    
-  const hasRequestedNotes = whatsappLogs && whatsappLogs.length > 0
-
-  const currentVersion = moduleData.module_versions?.find((v: any) => v.is_current)
-
   // Get user's phone for default
   const { data: userData } = await supabase
     .from('users')
     .select('phone')
     .eq('id', user.id)
     .single()
+    
+  const currentVersion = moduleData.module_versions?.find((v: any) => v.is_current)
 
   // Get assigned teacher for default
   const { data: assignment } = await supabase
@@ -90,16 +78,7 @@ export default async function LearnerModulePage({ params }: { params: Promise<{ 
             </span>
           </div>
           <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
-            <div className="w-full sm:w-auto flex justify-center">
-              <RequestWhatsAppNotesButton 
-                moduleId={moduleData.id} 
-                moduleTitle={moduleData.title} 
-                defaultPhone={userData?.phone || ''}
-                defaultTeacherId={assignedTeacherId}
-                teachers={teachers}
-              />
-            </div>
-            
+
             <div className="w-full sm:w-auto flex justify-center">
               <MarkCompleteButton 
                 learnerId={user.id} 

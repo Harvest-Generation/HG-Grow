@@ -20,19 +20,12 @@ export async function getProfile(): Promise<ActionResult<ProfileInput>> {
 
     if (userError) return { success: false, error: userError.message }
 
-    const { data: profileData, error: profileError } = await supabase
-      .from('learner_profiles')
-      .select('whatsapp_opt_in')
-      .eq('user_id', user.id)
-      .single()
-
     return {
       success: true,
       data: {
         fullName: userData.full_name || '',
         phone: userData.phone || '',
-        avatarUrl: userData.avatar_url || '',
-        whatsappOptIn: profileData?.whatsapp_opt_in ?? false
+        avatarUrl: userData.avatar_url || ''
       }
     }
   } catch (err: any) {
@@ -62,15 +55,6 @@ export async function updateProfile(input: ProfileInput): Promise<ActionResult> 
 
     if (userError) return { success: false, error: userError.message }
 
-    // Update learner_profiles
-    const { error: profileError } = await supabase
-      .from('learner_profiles')
-      .update({
-        whatsapp_opt_in: parsed.data.whatsappOptIn
-      })
-      .eq('user_id', user.id)
-
-    if (profileError) return { success: false, error: profileError.message }
 
     revalidatePath('/learner/settings')
     revalidatePath('/learner')

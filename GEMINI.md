@@ -273,13 +273,12 @@ export function createServerClient() {
 | Table | Purpose | Key Columns |
 |---|---|---|
 | `users` | Mirrors auth.users; stores role | `id, email, role, is_active, deleted_at` |
-| `learner_profiles` | Extended learner data | `user_id, cohort_label, whatsapp_opt_in` |
+| `learner_profiles` | Extended learner data | `user_id, cohort_label` |
 | `teacher_assignments` | Teacher-learner relationships | `teacher_id, learner_id, is_active` |
 | `modules` | Bible study module definitions | `title, module_order, is_published, deleted_at` |
 | `module_versions` | PDF version history per module | `module_id, storage_path, is_current, version` |
 | `learner_progress` | Per-learner per-module status | `learner_id, module_id, status, completed_at, marked_by` |
 | `activity_logs` | Immutable audit trail | `user_id, event, entity_type, entity_id, metadata` |
-| `whatsapp_logs` | WhatsApp delivery tracking | `recipient_id, template_name, status, wa_message_id` |
 
 ---
 
@@ -295,22 +294,7 @@ When writing queries, always ask: "Which user is executing this, and what is the
 
 RLS enforces this at the database level. Server actions also enforce it at the application level (defense in depth).
 
----
 
-## WhatsApp Integration Context
-
-- Meta Cloud API endpoint: `POST https://graph.facebook.com/v19.0/{PHONE_NUMBER_ID}/messages`
-- Auth: Bearer token from `WHATSAPP_ACCESS_TOKEN` env var
-- Templates must be pre-approved in the Meta Business Manager
-- All sends must be logged to `whatsapp_logs` before the API call
-- Delivery webhooks arrive at `POST /api/webhooks/whatsapp`
-- Webhook verification arrives at `GET /api/webhooks/whatsapp` (return `hub.challenge`)
-
-Template names in use:
-- `shepherd_welcome` — onboarding (parameter: learner first name)
-- `shepherd_study_note` — note distribution (parameters: learner first name, module title)
-
----
 
 ## What Gemini Should Ask Before Generating Code
 
@@ -337,7 +321,6 @@ Before generating any non-trivial component or server action, verify:
 | Creating a new Supabase client instance per query | Create once per server action file at the top |
 | Forgetting `revalidatePath` after a mutation | Always revalidate affected routes |
 | Using `console.log` in production code | Use structured logging: `console.error('[actionName]', err)` |
-| Not checking `whatsapp_opt_in` before sending | Always check before sending WhatsApp messages |
 | Soft-deleted modules appearing in learner view | Always add `.is('deleted_at', null)` filter |
 
 ---

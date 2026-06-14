@@ -1,7 +1,6 @@
 import { createServerClient as createClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
 import { ModuleForm } from '@/components/modules/ModuleForm'
-import { SendModuleNotes } from '@/components/admin/SendModuleNotes'
 import { PdfViewer } from '@/components/modules/PdfViewer'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
@@ -32,7 +31,6 @@ export default async function ModuleDetailPage({ params }: { params: Promise<{ i
            <p className="text-muted-foreground text-sm font-serif italic pl-1">Comprehensive management and manuscript verification.</p>
         </div>
         <div className="w-full md:w-auto">
-          <SendModuleNotes moduleId={module.id} moduleTitle={module.title} />
         </div>
       </div>
 

@@ -34,3 +34,10 @@ This document outlines the major updates, rebranded features, AI integrations, a
 ---
 **Build Status:** Stable (Playwright Tested)
 **Environment:** Production-Ready
+
+## 6. Mobile UI Polish & Layout Perfection
+- **Native-Feeling PDF Viewer:** Reworked the PDF viewer viewport to eliminate clunky internal scrollbars and padding issues, ensuring documents effortlessly scale to full screen width on mobile (perfect A4 fit).
+- **Responsive Stacking:** Realigned Action buttons (Mark Complete, Get Notes) to perfectly stack vertically and expand to full width on mobile devices to prevent them from stretching out of bounds.
+- **Robust File Uploads:** Re-engineered the Profile Picture upload feature to utilize native HTML `<label>` routing rather than programmatic JavaScript `.click()`, ensuring 100% compatibility across all mobile browser environments (especially Safari).
+- **Teacher Dashboard Transformation:** Completely rewrote the legacy Teacher Console (`/teacher`) to mirror the modern, premium "glassmorphic" interface seen across the Learner and Admin portals, featuring translucent blurred cards and dynamic gradient typography.
+- **Navigation Precision:** Polished sidebar and mobile navigation routing logic to completely eliminate "double-highlight" active-state bugs. Role strings across Admin tables are now cleanly formatted with proper sentence capitalization.
