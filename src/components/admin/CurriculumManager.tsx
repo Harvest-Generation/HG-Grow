@@ -10,7 +10,7 @@ import {
   DragEndEvent,
   DragStartEvent,
   DragOverlay,
-  closestCenter,
+  closestCorners,
 } from '@dnd-kit/core'
 import {
   arrayMove,
@@ -141,7 +141,7 @@ export function CurriculumManager({ initialModules }: CurriculumManagerProps) {
       <DndContext
         id="tracks-dnd"
         sensors={sensors}
-        collisionDetection={closestCenter}
+        collisionDetection={closestCorners}
         onDragStart={handleTrackDragStart}
         onDragEnd={handleTrackDragEnd}
       >
@@ -314,7 +314,7 @@ function TrackItem({
           <DndContext
             id={`lessons-dnd-${track.id}`}
             sensors={sensors}
-            collisionDetection={closestCenter}
+            collisionDetection={closestCorners}
             onDragStart={handleLessonDragStart}
             onDragEnd={handleLessonDragEnd}
           >
