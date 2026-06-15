@@ -103,13 +103,7 @@ export function PdfViewer({ enPath, zhPath, moduleId, teachers = [], defaultTeac
     if (!url) return
     
     // Trigger download synchronously IMMEDIATELY to bypass iOS Safari popup blockers
-    const link = document.createElement('a')
-    link.href = url
-    link.target = '_blank'
-    link.download = 'true'
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
+    window.open(url, '_blank')
 
     // Log the download asynchronously (fire-and-forget)
     setIsDownloading(true)
@@ -122,13 +116,7 @@ export function PdfViewer({ enPath, zhPath, moduleId, teachers = [], defaultTeac
     if (!url) return
     
     // Trigger download synchronously IMMEDIATELY to bypass iOS Safari popup blockers
-    const link = document.createElement('a')
-    link.href = url
-    link.target = '_blank'
-    link.download = 'true'
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
+    window.open(url, '_blank')
   }
 
   if (error) {
