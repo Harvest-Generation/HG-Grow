@@ -21,13 +21,13 @@ export default async function LearnerDetailPage({ params }: { params: Promise<{ 
     .eq('learner_id', id)
 
   return (
-    <div className="max-w-5xl mx-auto space-y-12 pb-24 animate-in fade-in duration-700">
-      <Link href="/teacher/learners" className="inline-flex items-center text-sm font-bold text-slate-400 hover:text-slate-800 transition-colors uppercase tracking-widest">
+    <div className="max-w-5xl mx-auto space-y-12 pb-24 px-4 sm:px-6 md:px-8 animate-in fade-in duration-700">
+      <Link href="/teacher/learners" className="inline-flex items-center text-sm font-bold text-slate-400 hover:text-slate-800 transition-colors uppercase tracking-widest mt-8">
         <ArrowLeft className="w-4 h-4 mr-2" /> Back to Learners
       </Link>
       
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-slate-100 pb-10">
-        <div className="flex items-center gap-6">
+        <div className="flex flex-col sm:flex-row items-center sm:items-start text-center sm:text-left gap-6">
           <div className="w-20 h-20 rounded-[1.5rem] bg-blue-100 flex items-center justify-center text-blue-600 text-3xl font-bold shadow-sm border-4 border-white rotate-3 hover:rotate-0 transition-transform duration-300">
             {learner.full_name?.[0] || '?'}
           </div>
@@ -35,8 +35,8 @@ export default async function LearnerDetailPage({ params }: { params: Promise<{ 
             <h2 className="text-4xl md:text-5xl font-extrabold tracking-tight text-slate-800">
               {learner.full_name}
             </h2>
-            <div className="flex items-center gap-4 text-sm font-medium text-slate-500">
-              <span className="flex items-center gap-1"><Mail className="w-4 h-4" /> {learner.email}</span>
+            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-4 text-sm font-medium text-slate-500">
+              <span className="flex items-center gap-1"><Mail className="w-4 h-4" /> <span className="break-all">{learner.email}</span></span>
               <span className="flex items-center gap-1"><Users className="w-4 h-4" /> {learner.learner_profiles?.cohort_label || 'No Cohort'}</span>
             </div>
           </div>

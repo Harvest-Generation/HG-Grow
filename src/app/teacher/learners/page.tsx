@@ -16,7 +16,7 @@ export default async function TeacherLearnersPage() {
   const { learners } = result.data
 
   return (
-    <div className="space-y-8 max-w-6xl mx-auto pb-20 animate-in fade-in duration-700">
+    <div className="space-y-8 max-w-6xl mx-auto pb-20 px-4 sm:px-6 md:px-8 animate-in fade-in duration-700">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b pb-6">
         <div className="space-y-2 max-w-2xl">
           <h2 className="text-3xl font-bold tracking-tight">My Learners</h2>
