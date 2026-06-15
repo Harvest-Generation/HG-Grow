@@ -50,7 +50,7 @@ export default async function LearnerDashboard() {
   }
 
   return (
-    <div className="space-y-12 md:space-y-20 max-w-5xl mx-auto animate-in fade-in duration-700 pb-20">
+    <div className="space-y-12 md:space-y-20 max-w-5xl mx-auto px-4 sm:px-6 md:px-8 animate-in fade-in duration-700 pb-20">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-8 border-b pb-10">
         <div className="space-y-2 max-w-xl">

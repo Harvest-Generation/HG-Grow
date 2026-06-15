@@ -64,7 +64,9 @@ export function ModuleForm({ module, curriculums }: ModuleFormProps) {
         <label className="text-[10px] font-bold text-muted-foreground/60 uppercase tracking-[0.3em] block">Move to Curriculum</label>
         <Select value={parentId} onValueChange={(val) => setParentId(val || 'none')}>
           <SelectTrigger className="rounded-none border-slate-100 focus:ring-0 border-x-0 border-t-0 px-0 shadow-none focus:border-primary h-10 text-sm font-serif">
-            <SelectValue placeholder="Select curriculum..." />
+            <SelectValue placeholder="Select curriculum...">
+              {parentId === 'none' ? 'Independent Curriculum' : (curriculums.find(c => c.id === parentId)?.title || 'Unknown Curriculum')}
+            </SelectValue>
           </SelectTrigger>
           <SelectContent className="rounded-none border-slate-100 shadow-premium">
             <SelectItem value="none" className="font-serif italic text-slate-400">Independent Curriculum</SelectItem>

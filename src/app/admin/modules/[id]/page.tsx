@@ -7,6 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { getLessons, getModules } from '@/lib/actions/modules'
 import { ModuleSortableList } from '@/components/admin/ModuleSortableList'
 import { CreateModuleDialog } from '@/components/admin/CreateModuleDialog'
+import { ModuleEnrollmentsTable } from '@/components/admin/ModuleEnrollmentsTable'
 
 export default async function ModuleDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -19,11 +20,34 @@ export default async function ModuleDetailPage({ params }: { params: Promise<{ i
 
   if (!module) return notFound()
 
-  const currentVersion = module.module_versions?.find((v: any) => v.is_current)
+  const currentVersions = module.module_versions?.filter((v: any) => v.is_current) || []
+  const enVersion = currentVersions.find((v: any) => !v.storage_path.includes('/zh/'))
+  const zhVersion = currentVersions.find((v: any) => v.storage_path.includes('/zh/'))
   const isCurriculum = module.parent_id === null
 
   const lessons = isCurriculum ? await getLessons(module.id) : []
   const curriculums = await getModules()
+
+  let learnersWithProgress: any[] = []
+  if (!isCurriculum) {
+    const { data: learners } = await supabase
+      .from('users')
+      .select('id, full_name, email')
+      .eq('role', 'learner')
+      .is('deleted_at', null)
+
+    const { data: progress } = await supabase
+      .from('learner_progress')
+      .select('learner_id, status')
+      .eq('module_id', module.id)
+
+    const progressMap = new Map((progress || []).map(p => [p.learner_id, p.status]))
+
+    learnersWithProgress = (learners || []).map(l => ({
+      ...l,
+      status: progressMap.get(l.id) || 'not_started'
+    }))
+  }
 
   return (
     <div className="max-w-6xl mx-auto space-y-24 pb-24">
@@ -44,10 +68,15 @@ export default async function ModuleDetailPage({ params }: { params: Promise<{ i
 
       <Tabs defaultValue={isCurriculum ? "lessons" : "preview"} className="w-full">
         <div className="flex mb-8">
-          <TabsList className={cn("grid w-full max-w-2xl", isCurriculum ? "grid-cols-4" : "grid-cols-3")}>
+          <TabsList className={cn("grid w-full max-w-2xl", isCurriculum ? "grid-cols-4" : "grid-cols-4")}>
             {isCurriculum && (
               <TabsTrigger value="lessons">
                 Lessons
+              </TabsTrigger>
+            )}
+            {!isCurriculum && (
+              <TabsTrigger value="enrollments">
+                Learners
               </TabsTrigger>
             )}
             <TabsTrigger value="preview">
@@ -74,10 +103,22 @@ export default async function ModuleDetailPage({ params }: { params: Promise<{ i
           </TabsContent>
         )}
 
+        {!isCurriculum && (
+          <TabsContent value="enrollments" className="mt-0 outline-none">
+            <div className="space-y-6">
+               <div className="flex flex-col gap-2">
+                 <h3 className="text-xl font-semibold">Learner Enrollments</h3>
+                 <p className="text-slate-500 text-sm">Bulk mark this module as complete for multiple learners at once.</p>
+               </div>
+               <ModuleEnrollmentsTable moduleId={module.id} learners={learnersWithProgress} />
+            </div>
+          </TabsContent>
+        )}
+
         <TabsContent value="preview" className="mt-0 outline-none">
           <div className="bg-white border rounded-xl shadow-sm p-6 md:p-10 relative overflow-hidden">
-            {currentVersion ? (
-              <PdfViewer path={currentVersion.storage_path} moduleId={module.id} allowDownload={true} />
+            {(enVersion || zhVersion) ? (
+              <PdfViewer enPath={enVersion?.storage_path} zhPath={zhVersion?.storage_path} moduleId={module.id} allowDownload={true} />
             ) : (
               <div className="py-20 text-center border-2 border-dashed rounded-lg bg-slate-50/50">
                 <p className="text-muted-foreground text-sm">No PDF uploaded yet.</p>

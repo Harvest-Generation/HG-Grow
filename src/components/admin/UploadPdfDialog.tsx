@@ -25,6 +25,7 @@ interface UploadPdfDialogProps {
 export function UploadPdfDialog({ moduleId, moduleTitle, currentVersion, open, onOpenChange }: UploadPdfDialogProps) {
   const [isPending, startTransition] = useTransition()
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
+  const [language, setLanguage] = useState<'en' | 'zh'>('en')
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -47,7 +48,7 @@ export function UploadPdfDialog({ moduleId, moduleTitle, currentVersion, open, o
     startTransition(async () => {
       const newVersion = currentVersion + 1
 
-      const urlResult = await getPresignedUploadUrl(moduleId, newVersion, selectedFile.name)
+      const urlResult = await getPresignedUploadUrl(moduleId, newVersion, selectedFile.name, language)
       if (!urlResult.success) {
         toast.error(urlResult.error || 'Failed to prepare upload')
         return
@@ -62,14 +63,15 @@ export function UploadPdfDialog({ moduleId, moduleTitle, currentVersion, open, o
 
         if (!uploadRes.ok) throw new Error('Upload failed')
 
-        const dbResult = await createModuleVersion(moduleId, urlResult.data.path, newVersion, selectedFile.name)
+        const dbResult = await createModuleVersion(moduleId, urlResult.data.path, newVersion, selectedFile.name, language)
         if (!dbResult.success) {
           toast.error(dbResult.error || 'Failed to link PDF')
           return
         }
 
-        toast.success(`Success: Version ${newVersion} synchronized`)
+        toast.success(`Success: Version ${newVersion} synchronized (${language.toUpperCase()})`)
         setSelectedFile(null)
+        setLanguage('en')
         onOpenChange(false)
       } catch (err) {
         console.error(err)
@@ -127,6 +129,21 @@ export function UploadPdfDialog({ moduleId, moduleTitle, currentVersion, open, o
               </div>
             )}
             <div className="absolute inset-0 opacity-[0.02] pointer-events-none bg-dot-pattern" />
+          </div>
+
+          <div className="flex gap-2 w-full pt-2">
+            <button
+              onClick={() => setLanguage('en')}
+              className={cn("flex-1 h-10 text-xs font-bold uppercase tracking-widest border transition-colors rounded-none", language === 'en' ? 'bg-primary text-primary-foreground border-primary' : 'bg-transparent text-slate-400 border-slate-200 hover:border-slate-300')}
+            >
+              English
+            </button>
+            <button
+              onClick={() => setLanguage('zh')}
+              className={cn("flex-1 h-10 text-xs font-bold uppercase tracking-widest border transition-colors rounded-none", language === 'zh' ? 'bg-primary text-primary-foreground border-primary' : 'bg-transparent text-slate-400 border-slate-200 hover:border-slate-300')}
+            >
+              Chinese
+            </button>
           </div>
 
           <div className="flex flex-col gap-4 pt-4">

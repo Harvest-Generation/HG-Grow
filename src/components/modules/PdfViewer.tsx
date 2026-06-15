@@ -7,7 +7,6 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { TeacherCombobox } from './TeacherCombobox'
 import { logPdfDownload } from '@/lib/actions/progress.actions'
 
 // Import CSS for standard text layers and annotations
@@ -21,14 +20,16 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL(
 ).toString()
 
 interface PdfViewerProps {
-  path: string
+  enPath?: string
+  zhPath?: string
   moduleId: string
   teachers?: { id: string, full_name: string | null }[]
   defaultTeacherId?: string
   allowDownload?: boolean
 }
 
-export function PdfViewer({ path, moduleId, teachers = [], defaultTeacherId = '', allowDownload }: PdfViewerProps) {
+export function PdfViewer({ enPath, zhPath, moduleId, teachers = [], defaultTeacherId = '', allowDownload }: PdfViewerProps) {
+  const [language, setLanguage] = useState<'en' | 'zh'>(enPath ? 'en' : 'zh')
   const [url, setUrl] = useState<string | null>(null)
   const [numPages, setNumPages] = useState<number | null>(null)
   const [pageNumber, setPageNumber] = useState(1)
@@ -36,21 +37,28 @@ export function PdfViewer({ path, moduleId, teachers = [], defaultTeacherId = ''
   const [loadingUrl, setLoadingUrl] = useState(true)
   const [containerWidth, setContainerWidth] = useState<number | null>(null)
   const [isMobile, setIsMobile] = useState(false)
-  const [isDownloadOpen, setIsDownloadOpen] = useState(false)
-  const [teacherId, setTeacherId] = useState(defaultTeacherId)
   const [isDownloading, setIsDownloading] = useState(false)
+
+  const activePath = language === 'en' ? enPath || zhPath : zhPath || enPath;
 
   // Fetch the signed URL from Supabase
   useEffect(() => {
     async function fetchUrl() {
+      if (!activePath) {
+        setError('No study notes available for this language.')
+        setLoadingUrl(false)
+        return
+      }
       try {
         setLoadingUrl(true)
-        const res = await fetch(`/api/storage/signed-url?path=${encodeURIComponent(path)}`)
+        setError(null)
+        const res = await fetch(`/api/storage/signed-url?path=${encodeURIComponent(activePath)}`)
         const data = await res.json()
         
         if (!res.ok) throw new Error(data.error || 'Failed to load PDF')
         
         setUrl(data.url)
+        setPageNumber(1)
       } catch (err: any) {
         setError(err.message)
       } finally {
@@ -59,7 +67,7 @@ export function PdfViewer({ path, moduleId, teachers = [], defaultTeacherId = ''
     }
     
     fetchUrl()
-  }, [path])
+  }, [activePath])
 
   // Handle container resizing robustly with ResizeObserver to catch scrollbar layout shifts
   useEffect(() => {
@@ -107,7 +115,6 @@ export function PdfViewer({ path, moduleId, teachers = [], defaultTeacherId = ''
     setIsDownloading(true)
     logPdfDownload(moduleId, selectedTeacherId).finally(() => {
       setIsDownloading(false)
-      setIsDownloadOpen(false)
     })
   }
 
@@ -140,13 +147,32 @@ export function PdfViewer({ path, moduleId, teachers = [], defaultTeacherId = ''
     <div id="pdf-container" className="flex flex-col space-y-8 animate-in fade-in duration-700">
       {/* Header / Actions */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-4 md:pb-6 min-h-[60px]">
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
            <div className="bg-primary/10 text-primary px-3 py-1 rounded-full text-xs font-medium">
              PDF Document
            </div>
            <span className={cn("text-sm text-muted-foreground font-medium transition-opacity", numPages ? "opacity-100" : "opacity-0")}>
              Page {pageNumber} of {numPages || 1}
            </span>
+           
+           {(enPath || zhPath) && (
+             <div className="flex items-center bg-slate-100 p-0.5 rounded-lg border ml-auto sm:ml-2">
+               <button
+                 onClick={() => setLanguage('en')}
+                 disabled={!enPath}
+                 className={cn("px-3 py-1 text-xs font-bold uppercase tracking-widest rounded-md transition-colors", language === 'en' ? 'bg-white text-primary shadow-sm' : 'text-slate-400 hover:text-slate-600', !enPath && 'opacity-30 cursor-not-allowed')}
+               >
+                 EN
+               </button>
+               <button
+                 onClick={() => setLanguage('zh')}
+                 disabled={!zhPath}
+                 className={cn("px-3 py-1 text-xs font-bold uppercase tracking-widest rounded-md transition-colors", language === 'zh' ? 'bg-white text-primary shadow-sm' : 'text-slate-400 hover:text-slate-600', !zhPath && 'opacity-30 cursor-not-allowed')}
+               >
+                 中文
+               </button>
+             </div>
+           )}
         </div>
         
         <div className="flex items-center gap-4">
@@ -179,7 +205,7 @@ export function PdfViewer({ path, moduleId, teachers = [], defaultTeacherId = ''
             >
               <Download className="w-4 h-4 mr-2" /> Download PDF
             </Button>
-          ) : defaultTeacherId ? (
+          ) : (
             <Button 
               variant="outline" 
               onClick={() => processDownload(defaultTeacherId)}
@@ -189,43 +215,6 @@ export function PdfViewer({ path, moduleId, teachers = [], defaultTeacherId = ''
               {isDownloading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Download className="w-4 h-4 mr-2" />} 
               {isDownloading ? 'Downloading...' : 'Download PDF'}
             </Button>
-          ) : (
-            <Dialog open={isDownloadOpen} onOpenChange={setIsDownloadOpen}>
-              <DialogTrigger render={
-                <Button 
-                  variant="outline" 
-                  className={cn("h-9 px-4 transition-all", !url && "opacity-0 pointer-events-none hidden sm:inline-flex")}
-                >
-                  <Download className="w-4 h-4 mr-2" /> Download PDF
-                </Button>
-              } />
-              <DialogContent className="sm:max-w-[425px]">
-                <DialogHeader>
-                  <DialogTitle>Download Study Material</DialogTitle>
-                  <DialogDescription>
-                    Who is your assigned teacher for this module? This helps us track your learning progress. (Optional)
-                  </DialogDescription>
-                </DialogHeader>
-                <div className="py-4">
-                  <TeacherCombobox 
-                    teachers={teachers} 
-                    value={teacherId} 
-                    onChange={setTeacherId} 
-                    disabled={false}
-                  />
-                </div>
-                <DialogFooter>
-                  <Button 
-                    onClick={() => processDownload(teacherId)} 
-                    disabled={isDownloading}
-                    className="w-full sm:w-auto"
-                  >
-                    {isDownloading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
-                    Continue to Download
-                  </Button>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
           )}
         </div>
       </div>

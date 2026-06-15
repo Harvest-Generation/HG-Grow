@@ -213,7 +213,8 @@ export async function reorderModules(moduleIds: string[]): Promise<ActionResult<
 export async function getPresignedUploadUrl(
   moduleId: string, 
   version: number, 
-  fileName: string
+  fileName: string,
+  language: 'en' | 'zh' = 'en'
 ): Promise<ActionResult<{ signedUrl: string; path: string }>> {
   const auth = await requireAdmin()
   if (auth.error) return { success: false, error: auth.error }
@@ -221,7 +222,7 @@ export async function getPresignedUploadUrl(
 
   const timestamp = Date.now()
   const sanitizedFileName = fileName.replace(/[^a-zA-Z0-9.-]/g, '_')
-  const path = `modules/${moduleId}/${version}/${timestamp}-${sanitizedFileName}`
+  const path = `modules/${moduleId}/${language}/${version}/${timestamp}-${sanitizedFileName}`
   
   const { data, error } = await supabase.storage
     .from('study-notes')
@@ -239,18 +240,27 @@ export async function createModuleVersion(
   moduleId: string, 
   storagePath: string, 
   version: number,
-  fileName: string
+  fileName: string,
+  language: 'en' | 'zh' = 'en'
 ): Promise<ActionResult<void>> {
   const auth = await requireAdmin()
   if (auth.error) return { success: false, error: auth.error }
   const { supabase, userId } = auth
 
   try {
-    // 1. Roll over existing versions
-    await supabase
+    // 1. Roll over existing versions of the SAME language
+    let updateQuery = supabase
       .from('module_versions')
       .update({ is_current: false })
       .eq('module_id', moduleId)
+
+    if (language === 'zh') {
+      updateQuery = updateQuery.like('storage_path', '%/zh/%')
+    } else {
+      updateQuery = updateQuery.not('storage_path', 'like', '%/zh/%')
+    }
+
+    await updateQuery
 
     // 2. Synchronize new version
     const { error } = await supabase
@@ -268,7 +278,7 @@ export async function createModuleVersion(
     // 3. Auto-publish module on successful notes attachment
     await supabase.from('modules').update({ is_published: true }).eq('id', moduleId)
 
-    await logEvent(userId, 'pdf_uploaded', 'modules', moduleId, { version, path: storagePath })
+    await logEvent(userId, 'pdf_uploaded', 'modules', moduleId, { version, path: storagePath, language })
     
     // 4. Batch revalidation
     revalidatePath('/admin/modules')

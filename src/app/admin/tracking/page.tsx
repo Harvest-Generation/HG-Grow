@@ -2,7 +2,6 @@ import React from 'react'
 import { getTrackingData } from '@/lib/actions/tracking.actions'
 import { AlertCircle, Clock, CheckCircle, Bell } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { MentorInsightButton } from '@/components/admin/MentorInsightButton'
 
 export default async function TrackingPage() {
   const result = await getTrackingData()
@@ -63,13 +62,12 @@ export default async function TrackingPage() {
                 <th className="px-8 py-5 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Current Module</th>
                 <th className="px-8 py-5 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Time Elapsed</th>
                 <th className="px-8 py-5 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Status</th>
-                <th className="px-8 py-5 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Insight</th>
               </tr>
             </thead>
             <tbody className="divide-y">
               {entries.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-8 py-12 text-center text-slate-500 font-medium">No tracking data available.</td>
+                  <td colSpan={5} className="px-8 py-12 text-center text-slate-500 font-medium">No tracking data available.</td>
                 </tr>
               ) : entries.map((entry) => (
                 <tr key={entry.learnerId} className="hover:bg-slate-50 transition-colors">
@@ -120,14 +118,6 @@ export default async function TrackingPage() {
                         <span className="text-xs font-bold uppercase tracking-widest">Pending</span>
                       </div>
                     )}
-                  </td>
-                  <td className="px-8 py-5">
-                    <MentorInsightButton 
-                      learnerName={entry.learnerName}
-                      daysSinceActivity={entry.daysSinceActivity}
-                      currentModule={entry.latestModuleTitle || 'None'}
-                      status={entry.status}
-                    />
                   </td>
                 </tr>
               ))}

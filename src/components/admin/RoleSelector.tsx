@@ -41,14 +41,14 @@ export function RoleSelector({ userId, currentRole }: RoleSelectorProps) {
   return (
     <Select value={optimisticRole} onValueChange={onRoleChange} disabled={isPending}>
       <SelectTrigger
-        className="w-24 h-7 px-2 text-xs font-medium bg-transparent border-slate-200/60 focus:ring-1 focus:ring-slate-900 outline-none rounded-none border hover:bg-slate-50 capitalize"
+        className="w-24 h-7 px-2 text-xs font-medium bg-transparent border-slate-200/60 focus:ring-1 focus:ring-slate-900 outline-none rounded-md border hover:bg-slate-50 capitalize"
       >
         <SelectValue placeholder="Select Role" />
       </SelectTrigger>
-      <SelectContent className="bg-white border-slate-200 text-slate-900 rounded-none shadow-sm font-medium text-sm">
-        <SelectItem value="learner" className="focus:bg-slate-50 focus:text-slate-900 rounded-none cursor-pointer">Learner</SelectItem>
-        <SelectItem value="teacher" className="focus:bg-slate-50 focus:text-slate-900 rounded-none cursor-pointer">Teacher</SelectItem>
-        <SelectItem value="admin" className="focus:bg-slate-50 focus:text-slate-900 rounded-none cursor-pointer">Admin</SelectItem>
+      <SelectContent className="bg-white border-slate-200 text-slate-900 rounded-md shadow-sm font-medium text-sm">
+        <SelectItem value="learner" className="focus:bg-slate-50 focus:text-slate-900 rounded-md cursor-pointer">Learner</SelectItem>
+        <SelectItem value="teacher" className="focus:bg-slate-50 focus:text-slate-900 rounded-md cursor-pointer">Teacher</SelectItem>
+        <SelectItem value="admin" className="focus:bg-slate-50 focus:text-slate-900 rounded-md cursor-pointer">Admin</SelectItem>
       </SelectContent>
     </Select>
   )

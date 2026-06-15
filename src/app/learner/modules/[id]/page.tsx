@@ -2,8 +2,8 @@ import { createServerClient as createClient } from '@/lib/supabase/server'
 import { notFound, redirect } from 'next/navigation'
 import { PdfViewerWrapper } from '@/components/modules/PdfViewerWrapper'
 import { markModuleInProgress } from '@/lib/actions/progress.actions'
-import { AiReflectionAssistant } from '@/components/modules/AiReflectionAssistant'
 import { MarkCompleteButton } from '@/components/modules/MarkCompleteButton'
+import { TeacherPromptDialog } from '@/components/modules/TeacherPromptDialog'
 
 export default async function LearnerModulePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -39,10 +39,15 @@ export default async function LearnerModulePage({ params }: { params: Promise<{ 
     .eq('id', user.id)
     .single()
     
-  const currentVersion = moduleData.module_versions?.find((v: any) => v.is_current)
+  const currentVersions = moduleData.module_versions?.filter((v: any) => v.is_current) || []
+  const enVersion = currentVersions.find((v: any) => !v.storage_path.includes('/zh/'))
+  const zhVersion = currentVersions.find((v: any) => v.storage_path.includes('/zh/'))
+
+  const { createAdminClient } = await import('@/lib/supabase/admin')
+  const adminClient = createAdminClient()
 
   // Get assigned teacher for default
-  const { data: assignment } = await supabase
+  const { data: assignment } = await adminClient
     .from('teacher_assignments')
     .select('teacher_id, teacher:users!teacher_assignments_teacher_id_fkey(full_name)')
     .eq('learner_id', user.id)
@@ -58,6 +63,7 @@ export default async function LearnerModulePage({ params }: { params: Promise<{ 
 
   return (
     <div className="max-w-4xl mx-auto py-12 px-6 sm:px-8">
+      <TeacherPromptDialog teachers={teachers} defaultOpen={!assignedTeacherId} />
       <div className="mb-10 text-center flex flex-col items-center">
         <h1 className="text-4xl font-extrabold text-slate-800 tracking-tight mb-4 flex items-center justify-center gap-3 flex-wrap">
           {moduleData.module_code && (
@@ -91,8 +97,8 @@ export default async function LearnerModulePage({ params }: { params: Promise<{ 
       </div>
 
       <div className="bg-white rounded-2xl sm:rounded-xl shadow-sm border p-2 sm:p-8 overflow-hidden">
-        {currentVersion ? (
-          <PdfViewerWrapper path={currentVersion.storage_path} moduleId={moduleData.id} teachers={teachers} defaultTeacherId={assignedTeacherId} />
+        {(enVersion || zhVersion) ? (
+          <PdfViewerWrapper enPath={enVersion?.storage_path} zhPath={zhVersion?.storage_path} moduleId={moduleData.id} teachers={teachers} defaultTeacherId={assignedTeacherId} />
         ) : (
             <div className="text-center py-20 flex flex-col items-center">
               <h3 className="text-xl font-bold text-slate-800">No content available</h3>
@@ -103,13 +109,6 @@ export default async function LearnerModulePage({ params }: { params: Promise<{ 
           )}
         </div>
 
-        {/* AI Reflection Assistant Section */}
-        <div className="mt-12">
-          <AiReflectionAssistant 
-            moduleId={moduleData.id}
-            initialReflection={progressData?.notes || ''}
-          />
-        </div>
     </div>
   )
 }

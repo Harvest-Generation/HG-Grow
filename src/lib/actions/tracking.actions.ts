@@ -26,14 +26,20 @@ export async function getTrackingData(): Promise<ActionResult<TrackingEntry[]>> 
       return { success: false, error: 'Unauthorized' }
     }
 
-    // Get learners and their profiles
-    const { data: learners, error: learnersError } = await supabase
+    const { createAdminClient } = await import('@/lib/supabase/admin')
+    const adminClient = createAdminClient()
+
+    // Get learners and their active teachers
+    const { data: learners, error: learnersError } = await adminClient
       .from('users')
       .select(`
         id, 
         email, 
         full_name,
-        learner_profiles(assigned_teacher_name)
+        teacher_assignments!teacher_assignments_learner_id_fkey(
+          is_active,
+          teacher:users!teacher_assignments_teacher_id_fkey(full_name)
+        )
       `)
       .eq('role', 'learner')
       .is('deleted_at', null)
@@ -41,7 +47,7 @@ export async function getTrackingData(): Promise<ActionResult<TrackingEntry[]>> 
     if (learnersError) throw learnersError
 
     // Get progress and modules
-    const { data: progressList, error: progressError } = await supabase
+    const { data: progressList, error: progressError } = await adminClient
       .from('learner_progress')
       .select(`
         learner_id,
@@ -60,9 +66,8 @@ export async function getTrackingData(): Promise<ActionResult<TrackingEntry[]>> 
       // Find latest progress
       const learnerProgress = progressList.find(p => p.learner_id === learner.id)
       
-      const teacherName = (learner.learner_profiles as any)?.[0]?.assigned_teacher_name || 
-                          (learner.learner_profiles as any)?.assigned_teacher_name || 
-                          'Unassigned'
+      const activeAssignment = (learner.teacher_assignments as any[])?.find(a => a.is_active)
+      const teacherName = activeAssignment?.teacher?.full_name || 'Unassigned'
 
       let daysSinceActivity = 0
       let computedStatus: TrackingEntry['status'] = 'not_started'

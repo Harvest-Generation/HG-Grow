@@ -73,7 +73,7 @@ export function CreateUserDialog() {
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger 
         render={
-          <Button id="create-user-btn" className="flex items-center gap-2">
+          <Button id="create-user-btn" className="flex items-center gap-2 h-10 px-4">
             <UserPlus className="w-4 h-4" />
             Register Member
           </Button>
@@ -127,7 +127,7 @@ export function CreateUserDialog() {
                     <FormLabel>Role</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value} disabled={isPending}>
                       <FormControl>
-                        <SelectTrigger>
+                        <SelectTrigger className="capitalize">
                           <SelectValue placeholder="Select role" />
                         </SelectTrigger>
                       </FormControl>
@@ -173,10 +173,10 @@ export function CreateUserDialog() {
             </div>
 
             <DialogFooter>
-              <Button variant="ghost" type="button" onClick={() => handleOpenChange(false)}>
+              <Button variant="ghost" type="button" className="h-10 px-4" onClick={() => handleOpenChange(false)}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={isPending}>
+              <Button type="submit" className="h-10 px-4" disabled={isPending}>
                 {isPending ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin mr-2" />

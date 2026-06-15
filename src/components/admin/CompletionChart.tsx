@@ -29,11 +29,11 @@ export function CompletionChart({ data }: CompletionChartProps) {
   }, [])
 
   if (!isMounted) {
-    return <div className="w-full h-[300px] bg-slate-50/50 animate-pulse" />
+    return <div className="w-full h-full min-h-[300px] bg-slate-50/50 animate-pulse" />
   }
 
   return (
-    <div className="w-full h-[300px] min-h-[300px] mt-4">
+    <div className="w-full h-full min-h-[300px] mt-4">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart 
           data={data} 

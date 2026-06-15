@@ -41,8 +41,11 @@ export async function getTeacherDashboardData(): Promise<ActionResult<TeacherDas
     const today = new Date()
     today.setHours(0, 0, 0, 0)
 
+    const { createAdminClient } = await import('@/lib/supabase/admin')
+    const adminClient = createAdminClient()
+
     // 1. Get assigned learners
-    const { data: assignments, error: assignmentsError } = await supabase
+    const { data: assignments, error: assignmentsError } = await adminClient
       .from('teacher_assignments')
       .select('learner_id, users!teacher_assignments_learner_id_fkey(id, full_name, avatar_url)')
       .eq('teacher_id', teacherId)

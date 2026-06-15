@@ -56,7 +56,7 @@ export default async function AdminDashboard() {
   }
 
   return (
-    <div className="space-y-12 md:space-y-20 max-w-6xl mx-auto animate-in fade-in duration-700 pb-20">
+    <div className="space-y-12 md:space-y-20 max-w-7xl mx-auto animate-in fade-in duration-700 pb-20">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b pb-10">
         <div className="space-y-2 max-w-2xl">
@@ -99,11 +99,11 @@ export default async function AdminDashboard() {
             <span className="text-xs font-bold uppercase tracking-widest text-slate-400 bg-slate-50 px-3 py-1 rounded-full">Metric</span>
           </div>
           
-          <div className="bg-white border p-8 rounded-xl shadow-sm">
+          <div className="bg-white border p-8 rounded-xl shadow-sm h-[400px] flex flex-col">
              {stats?.moduleAnalytics && stats.moduleAnalytics.length > 0 ? (
-               <div className="-ml-4"><CompletionChart data={stats.moduleAnalytics} /></div>
+               <div className="-ml-4 flex-1 overflow-hidden"><CompletionChart data={stats.moduleAnalytics} /></div>
              ) : (
-               <div className="h-[300px] flex items-center justify-center border bg-white rounded-3xl">
+               <div className="h-full flex items-center justify-center border bg-white rounded-3xl flex-1">
                   <p className="text-slate-500 font-medium">Awaiting community data...</p>
                </div>
              )}

@@ -46,7 +46,7 @@ export function TeacherCombobox({ teachers, value, onChange, className, disabled
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50 text-slate-400" />
         </Button>
       } />
-      <PopoverContent className="w-[350px] p-0 border-slate-200 shadow-md rounded-xl overflow-hidden" align="start">
+      <PopoverContent className="w-[350px] p-0 border-slate-200 bg-white shadow-md rounded-xl overflow-hidden" align="start">
         <div className="flex items-center border-b border-slate-100 px-3 py-2 bg-slate-50">
           <Search className="mr-2 h-4 w-4 shrink-0 opacity-50 text-slate-400" />
           <input

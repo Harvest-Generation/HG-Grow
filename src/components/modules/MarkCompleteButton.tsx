@@ -10,9 +10,10 @@ interface MarkCompleteButtonProps {
   learnerId: string
   moduleId: string
   currentStatus: string
+  readOnly?: boolean
 }
 
-export function MarkCompleteButton({ learnerId, moduleId, currentStatus }: MarkCompleteButtonProps) {
+export function MarkCompleteButton({ learnerId, moduleId, currentStatus, readOnly = false }: MarkCompleteButtonProps) {
   const [isPending, startTransition] = useTransition()
 
   const handleMarkComplete = () => {
@@ -31,6 +32,15 @@ export function MarkCompleteButton({ learnerId, moduleId, currentStatus }: MarkC
       <div className="inline-flex w-full sm:w-auto justify-center items-center gap-2 px-4 py-2 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold shadow-sm">
         <CheckCircle2 className="w-4 h-4 text-emerald-500" />
         Marked Complete
+      </div>
+    )
+  }
+
+  if (readOnly) {
+    return (
+      <div className="inline-flex w-full sm:w-auto justify-center items-center gap-2 px-4 py-2 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-xs font-bold shadow-sm">
+        <div className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
+        In Progress
       </div>
     )
   }

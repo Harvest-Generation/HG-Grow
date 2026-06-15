@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input'
 import { RoleSelector } from '@/components/admin/RoleSelector'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { UserRole } from '@/lib/types/app.types'
+import Link from 'next/link'
 
 interface User {
   id: string
@@ -93,7 +94,9 @@ export function UserManagementTable({ initialUsers }: UserManagementTableProps) 
                   return (
                     <tr key={user.id} className="hover:bg-slate-50/50 transition-colors">
                       <td className="px-6 py-4">
-                        <span className="font-medium text-slate-900">{user.full_name || '—'}</span>
+                        <Link href={`/admin/users/${user.id}`} className="font-medium text-slate-900 hover:text-blue-600 transition-colors">
+                          {user.full_name || '—'}
+                        </Link>
                       </td>
                       <td className="px-6 py-4 text-sm text-slate-500">{user.email}</td>
                       <td className="px-6 py-4">

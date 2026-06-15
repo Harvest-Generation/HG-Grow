@@ -1,0 +1,91 @@
+import { createServerClient } from '@/lib/supabase/server'
+import { notFound } from 'next/navigation'
+import { MarkCompleteButton } from '@/components/modules/MarkCompleteButton'
+import { ArrowLeft, User, BookOpen, Sparkles, Mail, Users } from 'lucide-react'
+import { AdminOverrideTable } from '@/components/admin/AdminOverrideTable'
+import Link from 'next/link'
+
+export default async function AdminUserDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params
+  const supabase = await createServerClient()
+  
+  // Verify Admin
+  const { data: { session } } = await supabase.auth.getSession()
+  if (!session) return notFound()
+  const { data: caller } = await supabase.from('users').select('role').eq('id', session.user.id).single()
+  if (caller?.role !== 'admin') return notFound()
+
+  // Get Learner
+  const { data: learner } = await supabase
+    .from('users')
+    .select('*, learner_profiles(*)')
+    .eq('id', id)
+    .single()
+
+  if (!learner) return notFound()
+
+  // Get ALL published modules
+  const { data: modules } = await supabase
+    .from('modules')
+    .select('id, title, module_order, parent_id')
+    .eq('is_published', true)
+    .is('deleted_at', null)
+    .order('module_order', { ascending: true })
+
+  // Get progress
+  const { data: progress } = await supabase
+    .from('learner_progress')
+    .select('*')
+    .eq('learner_id', id)
+
+  const progressMap = new Map((progress || []).map(p => [p.module_id, p]))
+
+  const allModules = (modules || []).map(m => {
+    const p = progressMap.get(m.id)
+    return {
+      id: m.id,
+      title: m.title,
+      parent_id: m.parent_id,
+      status: p?.status || 'not_started'
+    }
+  }).filter(m => m.parent_id) // Only show lessons, not parent curriculum categories
+
+  return (
+    <div className="max-w-5xl mx-auto space-y-12 pb-24 animate-in fade-in px-4 sm:px-6 md:px-8 duration-700">
+      <Link href="/admin/users" className="inline-flex items-center text-sm font-bold text-slate-400 hover:text-slate-800 transition-colors uppercase tracking-widest">
+        <ArrowLeft className="w-4 h-4 mr-2" /> Back to Users
+      </Link>
+      
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-slate-100 pb-10">
+        <div className="flex items-center gap-6">
+          <div className="w-20 h-20 rounded-[1.5rem] bg-indigo-100 flex items-center justify-center text-indigo-600 text-3xl font-bold shadow-sm border-4 border-white rotate-3 hover:rotate-0 transition-transform duration-300">
+            {learner.full_name?.[0] || '?'}
+          </div>
+          <div className="space-y-1 max-w-2xl">
+            <h2 className="text-4xl md:text-5xl font-extrabold tracking-tight text-slate-800">
+              {learner.full_name}
+            </h2>
+            <div className="flex items-center gap-4 text-sm font-medium text-slate-500">
+              <span className="flex items-center gap-1"><Mail className="w-4 h-4" /> {learner.email}</span>
+              <span className="flex items-center gap-1"><Users className="w-4 h-4" /> {learner.role.toUpperCase()}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="space-y-6">
+        <div className="flex flex-col gap-2 mb-6">
+           <div className="flex items-center gap-2">
+             <BookOpen className="w-5 h-5 text-indigo-500" />
+             <h2 className="text-2xl font-bold tracking-tight text-slate-800">Admin Override: Module Progress</h2>
+           </div>
+           <p className="text-slate-500 text-sm max-w-3xl">
+             As an admin, you can manually override and mark any published module as complete for this user, even if they haven't started it yet in the system.
+           </p>
+        </div>
+        
+        <AdminOverrideTable learnerId={learner.id} allModules={allModules} />
+      </div>
+    </div>
+  )
+}
