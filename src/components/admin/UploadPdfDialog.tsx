@@ -103,7 +103,7 @@ export function UploadPdfDialog({ moduleId, moduleTitle, currentVersion, open, o
             )}
             onClick={() => fileInputRef.current?.click()}
           >
-            <input type="file" accept="application/pdf" className="hidden" ref={fileInputRef} onChange={handleFileChange} />
+            <input type="file" accept="application/pdf" className="hidden" ref={fileInputRef} onChange={handleFileChange} placeholder="Select a PDF file" />
             
             {selectedFile ? (
               <div className="space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-700 relative z-10">
