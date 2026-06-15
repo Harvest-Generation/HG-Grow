@@ -104,6 +104,3 @@
   box-shadow: 0 10px 40px -10px oklch(0.45 0.2 260 / 0.15);
 }
 
-.glass-panel {
-  @apply bg-white/70 backdrop-blur-xl border border-white/40 shadow-glass;
-}

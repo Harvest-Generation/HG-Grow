@@ -243,6 +243,7 @@ export type Database = {
           tags: string[] | null
           title: string
           module_code: string | null
+          parent_id: string | null
           updated_at: string
         }
         Insert: {
@@ -259,6 +260,7 @@ export type Database = {
           tags?: string[] | null
           title: string
           module_code?: string | null
+          parent_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -275,6 +277,7 @@ export type Database = {
           tags?: string[] | null
           title?: string
           module_code?: string | null
+          parent_id?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -283,6 +286,13 @@ export type Database = {
             columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "modules_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "modules"
             referencedColumns: ["id"]
           },
         ]

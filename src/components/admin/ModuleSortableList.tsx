@@ -23,6 +23,9 @@ import { ModuleRowActions } from './ModuleRowActions'
 import { reorderModules } from '@/lib/actions/modules'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
+import { Search, Filter } from 'lucide-react'
+import { Input } from '@/components/ui/input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 
 interface Module {
   id: string
@@ -41,7 +44,23 @@ interface ModuleSortableListProps {
 
 export function ModuleSortableList({ initialModules }: ModuleSortableListProps) {
   const [modules, setModules] = useState(initialModules)
+  const [search, setSearch] = useState('')
+  const [categoryFilter, setCategoryFilter] = useState('all')
   const [isPending, startTransition] = useTransition()
+
+  useEffect(() => {
+    setModules(initialModules)
+  }, [initialModules])
+
+  const filteredModules = modules.filter(m => {
+    const matchesSearch = m.title.toLowerCase().includes(search.toLowerCase()) || 
+                          (m.module_code?.toLowerCase().includes(search.toLowerCase()))
+    const matchesCategory = categoryFilter === 'all' || m.category === categoryFilter
+    return matchesSearch && matchesCategory
+  })
+
+  // Get unique categories for the filter
+  const categories = Array.from(new Set(modules.map(m => m.category).filter(Boolean)))
 
   const sensors = useSensors(
     useSensor(PointerSensor),
@@ -73,15 +92,41 @@ export function ModuleSortableList({ initialModules }: ModuleSortableListProps) 
   }
 
   return (
-    <div className="bg-white border border-slate-100 shadow-premium overflow-hidden">
+    <div className="space-y-6">
+      <div className="flex flex-col md:flex-row items-center gap-4">
+        <div className="relative flex-1 group w-full">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input 
+            placeholder="Search curriculum..." 
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-9 h-10 w-full lg:w-[400px]" 
+          />
+        </div>
+        <div className="w-full md:w-[200px]">
+          <Select value={categoryFilter} onValueChange={(val) => setCategoryFilter(val || 'all')}>
+            <SelectTrigger className="h-10">
+              <SelectValue placeholder="Filter category" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Categories</SelectItem>
+              {categories.map((c: any) => (
+                <SelectItem key={c} value={c}>{c}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
+      <div className="bg-white border rounded-xl shadow-sm overflow-hidden">
       {/* Refined Gallery Header */}
-      <div className="bg-slate-50/50 border-b border-slate-100 px-10 py-5 grid grid-cols-[40px_1fr_100px_80px] md:grid-cols-[60px_1fr_140px_140px_100px_80px] gap-4 items-center">
-        <div className="text-[10px] font-bold text-slate-300 uppercase tracking-[0.3em]">Seq.</div>
-        <div className="text-[10px] font-bold text-slate-300 uppercase tracking-[0.3em]">Study Area</div>
-        <div className="hidden md:block text-[10px] font-bold text-slate-300 uppercase tracking-[0.3em] text-center">Category</div>
-        <div className="hidden md:block text-[10px] font-bold text-slate-300 uppercase tracking-[0.3em] text-center">Manuscript</div>
-        <div className="hidden md:block text-[10px] font-bold text-slate-300 uppercase tracking-[0.3em] text-center">Span</div>
-        <div className="text-[10px] font-bold text-slate-300 uppercase tracking-[0.3em] text-right">Actions</div>
+      <div className="bg-slate-50 border-b px-6 py-4 grid grid-cols-[40px_1fr_100px_80px] md:grid-cols-[60px_1fr_140px_140px_100px_80px] gap-4 items-center">
+        <div className="text-xs font-semibold text-muted-foreground">Order</div>
+        <div className="text-xs font-semibold text-muted-foreground">Title</div>
+        <div className="hidden md:block text-xs font-semibold text-muted-foreground text-center">Category</div>
+        <div className="hidden md:block text-xs font-semibold text-muted-foreground text-center">Version</div>
+        <div className="hidden md:block text-xs font-semibold text-muted-foreground text-center">Minutes</div>
+        <div className="text-xs font-semibold text-muted-foreground text-right">Actions</div>
       </div>
 
       <DndContext
@@ -91,27 +136,33 @@ export function ModuleSortableList({ initialModules }: ModuleSortableListProps) 
         onDragEnd={handleDragEnd}
       >
         <SortableContext
-          items={modules.map(m => m.id)}
+          items={filteredModules.map(m => m.id)}
           strategy={verticalListSortingStrategy}
         >
           <div className="divide-y divide-slate-50">
-            {modules.length === 0 ? (
+            {filteredModules.length === 0 ? (
               <div className="p-20 text-center bg-slate-50/20">
-                <p className="text-slate-300 font-serif italic text-sm">No modules have been drafted.</p>
+                <p className="text-muted-foreground text-sm">No modules found.</p>
               </div>
             ) : (
-              modules.map((module, idx) => (
-                <SortableItem key={module.id} module={module} index={idx + 1} />
+              filteredModules.map((module, idx) => (
+                <SortableItem 
+                  key={module.id} 
+                  module={module} 
+                  index={modules.findIndex(m => m.id === module.id) + 1} 
+                  onDelete={(id) => setModules(prev => prev.filter(m => m.id !== id))} 
+                />
               ))
             )}
           </div>
         </SortableContext>
       </DndContext>
     </div>
+    </div>
   )
 }
 
-function SortableItem({ module, index }: { module: Module; index: number }) {
+function SortableItem({ module, index, onDelete }: { module: Module; index: number; onDelete: (id: string) => void }) {
   const {
     attributes,
     listeners,
@@ -135,8 +186,8 @@ function SortableItem({ module, index }: { module: Module; index: number }) {
       ref={setNodeRef} 
       style={style} 
       className={cn(
-        "grid grid-cols-[40px_1fr_100px_80px] md:grid-cols-[60px_1fr_140px_140px_100px_80px] gap-4 px-10 py-6 items-center hover:bg-slate-50/50 transition-all duration-500 bg-white group",
-        isDragging && "shadow-premium border-y border-slate-100 ring-4 ring-slate-900/5"
+        "grid grid-cols-[40px_1fr_100px_80px] md:grid-cols-[60px_1fr_140px_140px_100px_80px] gap-4 px-6 py-4 items-center hover:bg-slate-50 transition-colors bg-white group",
+        isDragging && "shadow-md border-y border-slate-200 z-10"
       )}
     >
       <div className="flex items-center gap-4">
@@ -147,41 +198,41 @@ function SortableItem({ module, index }: { module: Module; index: number }) {
         >
           <GripVertical className="w-4 h-4" />
         </button>
-        <span className="font-serif text-slate-300 text-[11px] tabular-nums font-bold italic">{index.toString().padStart(2, '0')}</span>
+        <span className="text-sm font-medium text-muted-foreground">{index}</span>
       </div>
       
       <div className="min-w-0">
-        <p className="font-serif font-medium text-slate-900 text-[15px] tracking-tight group-hover:text-primary transition-colors flex items-center gap-2">
+        <p className="font-medium text-sm flex items-center gap-2">
           {module.module_code && (
-            <span className="text-[10px] font-sans font-bold bg-slate-100 px-2 py-0.5 text-slate-500 uppercase tracking-widest">
+            <span className="text-xs font-semibold bg-slate-100 px-2 py-0.5 text-slate-600 rounded">
               {module.module_code}
             </span>
           )}
           {module.title}
         </p>
-        <div className="flex items-center gap-3 mt-1.5 opacity-60 group-hover:opacity-100 transition-opacity">
-          <p className="text-[10px] text-muted-foreground truncate max-w-[150px] md:max-w-none font-serif italic">{module.description || 'No abstract defined'}</p>
-          <span className="md:hidden text-[9px] font-bold text-slate-400 uppercase tracking-tighter bg-slate-50 border border-slate-100 px-1.5 py-0.5 whitespace-nowrap tabular-nums">
+        <div className="flex items-center gap-3 mt-1 opacity-70 group-hover:opacity-100 transition-opacity">
+          <p className="text-xs text-muted-foreground truncate max-w-[150px] md:max-w-none">{module.description || 'No description'}</p>
+          <span className="md:hidden text-xs text-muted-foreground border px-1 rounded bg-slate-50">
             v{latestVersion}
           </span>
         </div>
       </div>
 
       <div className="hidden md:block text-center">
-        <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 px-3 py-1 border border-slate-50 bg-white">
+        <span className="text-xs font-medium text-slate-600 px-2 py-1 rounded bg-slate-100">
           {module.category || 'Standard'}
         </span>
       </div>
 
       <div className="hidden md:flex items-center justify-center gap-2">
         <div className={cn(
-          "w-1.5 h-1.5 rounded-full",
-          latestVersion > 0 ? "bg-emerald-400" : "bg-slate-200"
+          "w-2 h-2 rounded-full",
+          latestVersion > 0 ? "bg-emerald-500" : "bg-slate-300"
         )} />
-        <span className="text-[11px] font-serif italic text-slate-500 tabular-nums">Manuscript v{latestVersion}</span>
+        <span className="text-xs text-muted-foreground">v{latestVersion}</span>
       </div>
 
-      <div className="hidden md:block text-center text-[10px] font-bold text-slate-300 uppercase tracking-[0.1em]">
+      <div className="hidden md:block text-center text-sm text-muted-foreground">
         {module.estimated_minutes ? `${module.estimated_minutes}m` : '—'}
       </div>
 
@@ -189,7 +240,8 @@ function SortableItem({ module, index }: { module: Module; index: number }) {
         <ModuleRowActions 
           moduleId={module.id} 
           moduleTitle={module.title}
-          currentVersion={latestVersion} 
+          currentVersion={latestVersion}
+          onDeleted={() => onDelete(module.id)} 
         />
       </div>
     </div>

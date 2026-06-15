@@ -49,19 +49,19 @@ export default async function LearnerDetailPage({ params }: { params: Promise<{ 
            <h2 className="text-2xl font-bold tracking-tight text-slate-800">Module Progress</h2>
         </div>
         
-        <div className="bg-white/70 backdrop-blur-xl border border-white/80 rounded-[2.5rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] overflow-hidden">
+        <div className="bg-white border rounded-xl shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left">
-              <thead className="bg-white/40 border-b border-white/50">
+              <thead className="bg-slate-50 border-b">
                 <tr>
                   <th className="px-8 py-5 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Module</th>
                   <th className="px-8 py-5 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Status</th>
                   <th className="px-8 py-5 text-[10px] font-bold text-slate-400 uppercase tracking-widest text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/50">
+              <tbody className="divide-y">
                 {progress?.map((p: any) => (
-                  <tr key={p.id} className="hover:bg-white/50 transition-colors">
+                  <tr key={p.id} className="hover:bg-slate-50 transition-colors">
                     <td className="px-8 py-6 font-bold text-slate-800">{p.modules?.title}</td>
                     <td className="px-8 py-6">
                       <span className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest border ${

@@ -115,7 +115,7 @@ function LoginForm() {
                   placeholder="John Doe"
                   disabled={isLoading}
                   autoComplete="name"
-                  className="w-full h-12 px-5 rounded-full border border-slate-200/60 bg-white/50 text-slate-900 placeholder:text-slate-400 text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 focus:bg-white transition-all disabled:opacity-50 shadow-sm"
+                  className="w-full h-12 px-5 rounded-full border border-slate-200/60 bg-slate-50 text-slate-900 placeholder:text-slate-400 text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 focus:bg-white transition-all disabled:opacity-50 shadow-sm"
                 />
               </div>
             )}
@@ -130,7 +130,7 @@ function LoginForm() {
                 placeholder="you@example.com"
                 disabled={isLoading}
                 autoComplete="email"
-                className="w-full h-12 px-5 rounded-full border border-slate-200/60 bg-white/50 text-slate-900 placeholder:text-slate-400 text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 focus:bg-white transition-all disabled:opacity-50 shadow-sm"
+                className="w-full h-12 px-5 rounded-full border border-slate-200/60 bg-slate-50 text-slate-900 placeholder:text-slate-400 text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 focus:bg-white transition-all disabled:opacity-50 shadow-sm"
               />
             </div>
 
@@ -146,7 +146,7 @@ function LoginForm() {
                   placeholder="••••••••"
                   disabled={isLoading}
                   autoComplete="current-password"
-                  className="w-full h-12 px-5 pr-11 rounded-full border border-slate-200/60 bg-white/50 text-slate-900 placeholder:text-slate-400 text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 focus:bg-white transition-all disabled:opacity-50 shadow-sm"
+                  className="w-full h-12 px-5 pr-11 rounded-full border border-slate-200/60 bg-slate-50 text-slate-900 placeholder:text-slate-400 text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 focus:bg-white transition-all disabled:opacity-50 shadow-sm"
                 />
                 <button
                   type="button"

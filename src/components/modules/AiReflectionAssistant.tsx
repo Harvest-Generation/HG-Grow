@@ -30,7 +30,7 @@ export function AiReflectionAssistant({ moduleId, initialReflection = '' }: Prop
   }
 
   return (
-    <div className="bg-white/70 backdrop-blur-xl rounded-[2.5rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-white/80 p-8 sm:p-10">
+    <div className="bg-white rounded-xl shadow-sm border p-8 sm:p-10">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 mb-8">
         <div className="flex items-center gap-4">
           <div className="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center text-blue-600">

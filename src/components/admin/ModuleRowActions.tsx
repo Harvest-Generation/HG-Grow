@@ -11,6 +11,14 @@ import {
   DropdownMenuTrigger,
   DropdownMenuGroup
 } from '@/components/ui/dropdown-menu'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { UploadPdfDialog } from './UploadPdfDialog'
 import { deleteModule } from '@/lib/actions/modules'
 import { toast } from 'sonner'
@@ -21,19 +29,22 @@ interface ModuleRowActionsProps {
   moduleId: string
   moduleTitle: string
   currentVersion: number
+  onDeleted?: () => void
+  isTrack?: boolean
 }
 
-export function ModuleRowActions({ moduleId, moduleTitle, currentVersion }: ModuleRowActionsProps) {
+export function ModuleRowActions({ moduleId, moduleTitle, currentVersion, onDeleted, isTrack }: ModuleRowActionsProps) {
   const [isUploadPdfOpen, setIsUploadPdfOpen] = useState(false)
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
   const [isPending, startTransition] = useTransition()
 
-  function handleDelete() {
-    if (!confirm(`Confirm removal of "${moduleTitle}"?`)) return
-
+  function confirmDelete() {
     startTransition(async () => {
       const result = await deleteModule(moduleId)
       if (result.success) {
-        toast.success('Module archived')
+        toast.success('Module deleted')
+        setIsDeleteDialogOpen(false)
+        onDeleted?.()
       } else {
         toast.error(result.error)
       }
@@ -41,64 +52,90 @@ export function ModuleRowActions({ moduleId, moduleTitle, currentVersion }: Modu
   }
 
   return (
-    <>
+    <div className="flex items-center justify-end gap-1">
+      {!isTrack && (
+        <Button 
+          variant="ghost" 
+          size="icon" 
+          className="h-8 w-8 text-slate-400 hover:text-primary"
+          onClick={() => setIsUploadPdfOpen(true)}
+          title="Upload PDF"
+        >
+          <UploadCloud className="w-4 h-4" />
+        </Button>
+      )}
+
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
-            <Button variant="ghost" size="icon" className="h-10 w-10 text-slate-300 hover:text-primary transition-all duration-300 border-none shadow-none">
+            <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-primary border-none shadow-none">
               <MoreHorizontal className="w-5 h-5" />
             </Button>
           }
         />
-        <DropdownMenuContent align="end" className="bg-white border border-slate-100 rounded-none shadow-premium min-w-[220px] p-2 animate-in fade-in slide-in-from-top-2 duration-300">
-          <DropdownMenuGroup className="space-y-1">
-            <div className="px-4 py-3 border-b border-slate-50 mb-2">
-               <p className="text-[10px] font-bold text-slate-300 uppercase tracking-[0.3em]">Module Authority</p>
+        <DropdownMenuContent align="end" className="w-48">
+          <DropdownMenuGroup>
+            <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">
+               Options
             </div>
             
             <DropdownMenuItem 
               render={<Link href={`/admin/modules/${moduleId}`} />}
-              className="rounded-none text-[13px] cursor-pointer hover:bg-slate-50 px-4 py-3 flex items-center justify-between group/item font-serif italic"
+              className="cursor-pointer"
             >
-              <div className="flex items-center gap-3 text-primary">
-                 <Eye className="w-4 h-4 opacity-40 group-hover/item:opacity-100 transition-opacity" />
-                 Open Console
-              </div>
-              <ChevronRight className="w-3 h-3 opacity-0 group-hover/item:opacity-100 transition-all -translate-x-2 group-hover/item:translate-x-0" />
+              <Eye className="w-4 h-4 mr-2" />
+              View Details
             </DropdownMenuItem>
 
-            <DropdownMenuItem 
-              className="rounded-none text-[13px] cursor-pointer hover:bg-slate-50 px-4 py-3 flex items-center justify-between group/item font-serif italic"
-              onClick={() => setIsUploadPdfOpen(true)}
-            >
-              <div className="flex items-center gap-3 text-primary">
-                 <UploadCloud className="w-4 h-4 opacity-40 group-hover/item:opacity-100 transition-opacity" />
-                 Replace Manuscript
-              </div>
-              <ChevronRight className="w-3 h-3 opacity-0 group-hover/item:opacity-100 transition-all -translate-x-2 group-hover/item:translate-x-0" />
-            </DropdownMenuItem>
+            {!isTrack && (
+              <DropdownMenuItem 
+                className="cursor-pointer"
+                onClick={() => setIsUploadPdfOpen(true)}
+              >
+                <UploadCloud className="w-4 h-4 mr-2" />
+                Upload PDF
+              </DropdownMenuItem>
+            )}
 
-            <DropdownMenuSeparator className="bg-slate-50 my-2" />
+            <DropdownMenuSeparator />
             
             <DropdownMenuItem 
-              className="text-red-500 rounded-none text-[13px] cursor-pointer hover:bg-red-50/50 px-4 py-3 flex items-center gap-3 font-serif italic"
-              onClick={handleDelete}
-              disabled={isPending}
+              className="text-red-600 focus:text-red-600 cursor-pointer"
+              onClick={() => setIsDeleteDialogOpen(true)}
             >
-              <Trash2 className="w-4 h-4 opacity-40" />
-              Archive Study
+              <Trash2 className="w-4 h-4 mr-2" />
+              Delete Module
             </DropdownMenuItem>
           </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <UploadPdfDialog
-        moduleId={moduleId}
-        moduleTitle={moduleTitle}
-        currentVersion={currentVersion}
-        open={isUploadPdfOpen}
-        onOpenChange={setIsUploadPdfOpen}
-      />
-    </>
+      <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete Module</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete "{moduleTitle}"? This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setIsDeleteDialogOpen(false)} disabled={isPending}>Cancel</Button>
+            <Button variant="destructive" onClick={confirmDelete} disabled={isPending}>
+              {isPending ? 'Deleting...' : 'Delete'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {!isTrack && (
+        <UploadPdfDialog
+          moduleId={moduleId}
+          moduleTitle={moduleTitle}
+          currentVersion={currentVersion}
+          open={isUploadPdfOpen}
+          onOpenChange={setIsUploadPdfOpen}
+        />
+      )}
+    </div>
   )
 }

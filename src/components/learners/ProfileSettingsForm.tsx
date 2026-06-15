@@ -64,7 +64,7 @@ export function ProfileSettingsForm({ initialData }: ProfileSettingsFormProps) {
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-10 max-w-2xl">
       {/* Avatar Section */}
-      <div className="flex items-center gap-8 bg-white/50 backdrop-blur-sm p-6 rounded-[2rem] border border-white/50">
+      <div className="flex items-center gap-8 bg-slate-50 p-6 rounded-xl border">
         <div className="relative group">
           <div className="w-24 h-24 rounded-full overflow-hidden bg-slate-100 border-4 border-white shadow-md flex items-center justify-center">
             {avatarUrl ? (
@@ -99,7 +99,7 @@ export function ProfileSettingsForm({ initialData }: ProfileSettingsFormProps) {
             <label className="block text-sm font-bold text-slate-700 mb-1.5 uppercase tracking-widest text-[10px]">Full Name</label>
             <input
               {...form.register('fullName')}
-              className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all bg-white/50"
+              className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all bg-slate-50"
               placeholder="Your full name"
             />
             {form.formState.errors.fullName && (
@@ -111,7 +111,7 @@ export function ProfileSettingsForm({ initialData }: ProfileSettingsFormProps) {
             <label className="block text-sm font-bold text-slate-700 mb-1.5 uppercase tracking-widest text-[10px]">Phone Number</label>
             <input
               {...form.register('phone')}
-              className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all bg-white/50"
+              className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all bg-slate-50"
               placeholder="+6012-3456789"
             />
             {form.formState.errors.phone && (

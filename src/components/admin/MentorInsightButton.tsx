@@ -43,8 +43,8 @@ export function MentorInsightButton({ learnerName, daysSinceActivity, currentMod
       <PopoverTrigger className="p-2 text-slate-300 hover:text-blue-500 transition-colors bg-white hover:bg-blue-50 border border-slate-100 hover:border-blue-200 rounded-full shadow-sm">
         <Sparkles className="w-4 h-4" />
       </PopoverTrigger>
-      <PopoverContent className="w-80 p-5 rounded-[1.5rem] shadow-[0_8px_30px_rgb(0,0,0,0.12)] border-white/80 bg-white/95 backdrop-blur-xl animate-in zoom-in-95" align="end">
-        <div className="flex items-center gap-2 mb-3 border-b border-slate-100 pb-3">
+      <PopoverContent className="w-80 p-5 rounded-xl shadow-md border bg-white animate-in zoom-in-95" align="end">
+        <div className="flex items-center gap-2 mb-3 pb-3 border-b border-slate-100">
           <div className="p-1.5 bg-blue-100 text-blue-600 rounded-full">
             <Sparkles className="w-3.5 h-3.5" />
           </div>

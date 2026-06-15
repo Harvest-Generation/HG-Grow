@@ -15,6 +15,7 @@ import {
   DialogTitle,
   DialogDescription,
   DialogTrigger,
+  DialogFooter,
 } from '@/components/ui/dialog'
 import {
   Form,
@@ -70,151 +71,124 @@ export function CreateUserDialog() {
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogTrigger
+      <DialogTrigger 
         render={
-          <Button
-            id="create-user-btn"
-            className="flex items-center gap-3 bg-primary hover:opacity-90 text-primary-foreground font-medium h-11 px-8 rounded-none transition-all text-xs font-bold uppercase tracking-[0.2em] shadow-premium "
-          >
-            <UserPlus className="w-3.5 h-3.5" strokeWidth={2} />
+          <Button id="create-user-btn" className="flex items-center gap-2">
+            <UserPlus className="w-4 h-4" />
             Register Member
           </Button>
-        }
+        } 
       />
 
-      <DialogContent className="sm:max-w-xl bg-white border border-slate-100 text-primary shadow-premium rounded-none p-0 overflow-hidden animate-in fade-in zoom-in-95 duration-500">
-        <div className="flex flex-col lg:flex-row h-full">
-           <div className="flex-1 p-10 lg:p-14">
-              <DialogHeader className="mb-12">
-                <DialogTitle className="text-4xl font-serif tracking-tighter leading-none italic opacity-80">Registration</DialogTitle>
-                <DialogDescription className="text-muted-foreground text-sm mt-4 font-serif italic max-w-xs leading-relaxed">
-                  Onboard a new member into the Harvest Generation community.
-                </DialogDescription>
-              </DialogHeader>
+      <DialogContent className="sm:max-w-[425px]">
+        <DialogHeader>
+          <DialogTitle>Register Member</DialogTitle>
+          <DialogDescription>
+            Onboard a new member into the system.
+          </DialogDescription>
+        </DialogHeader>
 
-              <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-                  <FormField
-                    control={form.control}
-                    name="fullName"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-[10px] font-bold text-muted-foreground/60 uppercase tracking-[0.3em] mb-3 block">Identity</FormLabel>
-                        <FormControl>
-                          <Input
-                            placeholder="Full legal name"
-                            {...field}
-                            disabled={isPending}
-                            className="bg-transparent border-slate-100 border-x-0 border-t-0 rounded-none px-0 h-10 font-serif italic text-base placeholder:text-slate-100 focus:ring-0 focus:border-primary transition-all shadow-none"
-                          />
-                        </FormControl>
-                        <FormMessage className="text-red-500 text-[10px] font-bold uppercase mt-1" />
-                      </FormItem>
-                    )}
-                  />
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            <FormField
+              control={form.control}
+              name="fullName"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Full Name</FormLabel>
+                  <FormControl>
+                    <Input placeholder="John Doe" {...field} disabled={isPending} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-                  <FormField
-                    control={form.control}
-                    name="email"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-[10px] font-bold text-muted-foreground/60 uppercase tracking-[0.3em] mb-3 block">Credentials</FormLabel>
-                        <FormControl>
-                          <Input
-                            type="email"
-                            placeholder="Primary email address"
-                            {...field}
-                            disabled={isPending}
-                            className="bg-transparent border-slate-100 border-x-0 border-t-0 rounded-none px-0 h-10 font-serif italic text-base placeholder:text-slate-100 focus:ring-0 focus:border-primary transition-all shadow-none"
-                          />
-                        </FormControl>
-                        <FormMessage className="text-red-500 text-[10px] font-bold uppercase mt-1" />
-                      </FormItem>
-                    )}
-                  />
+            <FormField
+              control={form.control}
+              name="email"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Email</FormLabel>
+                  <FormControl>
+                    <Input type="email" placeholder="john@example.com" {...field} disabled={isPending} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-                  <div className="grid grid-cols-2 gap-10">
-                    <FormField
-                      control={form.control}
-                      name="role"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-[10px] font-bold text-muted-foreground/60 uppercase tracking-[0.3em] mb-3 block">Capacity</FormLabel>
-                          <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isPending}>
-                            <FormControl>
-                              <SelectTrigger className="bg-transparent border-slate-100 border-x-0 border-t-0 rounded-none px-0 h-10 font-serif italic text-sm shadow-none focus:ring-0">
-                                <SelectValue placeholder="Capacity" />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent className="bg-white border-slate-100 rounded-none shadow-premium font-serif">
-                              <SelectItem value="learner" className="focus:bg-slate-50 italic">Learner</SelectItem>
-                              <SelectItem value="teacher" className="focus:bg-slate-50 italic">Teacher</SelectItem>
-                              <SelectItem value="admin" className="focus:bg-slate-50 italic">Admin</SelectItem>
-                            </SelectContent>
-                          </Select>
-                          <FormMessage className="text-red-500 text-[10px] font-bold uppercase mt-1" />
-                        </FormItem>
-                      )}
-                    />
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="role"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Role</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value} disabled={isPending}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select role" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="learner">Learner</SelectItem>
+                        <SelectItem value="teacher">Teacher</SelectItem>
+                        <SelectItem value="admin">Admin</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
-                    <FormField
-                      control={form.control}
-                      name="password"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-[10px] font-bold text-muted-foreground/60 uppercase tracking-[0.3em] mb-3 block">Access Code</FormLabel>
-                          <FormControl>
-                            <div className="relative">
-                              <Input
-                                type={showPassword ? 'text' : 'password'}
-                                placeholder="Passphrase"
-                                {...field}
-                                disabled={isPending}
-                                className="bg-transparent border-slate-100 border-x-0 border-t-0 rounded-none px-0 h-10 font-serif italic text-base placeholder:text-slate-100 focus:ring-0 focus:border-primary transition-all shadow-none"
-                              />
-                              <button
-                                type="button"
-                                onClick={() => setShowPassword(v => !v)}
-                                tabIndex={-1}
-                                className="absolute right-0 top-1/2 -translate-y-1/2 text-slate-200 hover:text-primary transition-colors"
-                              >
-                                {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                              </button>
-                            </div>
-                          </FormControl>
-                          <FormMessage className="text-red-500 text-[10px] font-bold uppercase mt-1" />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
+              <FormField
+                control={form.control}
+                name="password"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Password</FormLabel>
+                    <FormControl>
+                      <div className="relative">
+                        <Input
+                          type={showPassword ? 'text' : 'password'}
+                          placeholder="Password"
+                          {...field}
+                          disabled={isPending}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword(v => !v)}
+                          tabIndex={-1}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                        >
+                          {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        </button>
+                      </div>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
 
-                  <div className="pt-10 flex flex-col sm:flex-row gap-6 items-center justify-between">
-                    <button 
-                      type="button" 
-                      onClick={() => handleOpenChange(false)}
-                      className="text-[9px] font-bold text-slate-300 hover:text-primary uppercase tracking-[0.3em] transition-colors"
-                    >
-                      Dismiss
-                    </button>
-                    <Button
-                      type="submit"
-                      disabled={isPending}
-                      className="rounded-none h-14 px-10 bg-primary hover:opacity-90 text-primary-foreground text-[10px] font-bold uppercase tracking-[0.4em] transition-all shadow-premium  grow sm:grow-0"
-                    >
-                      {isPending ? (
-                        <>
-                          <Loader2 className="w-4 h-4 animate-spin mr-3" />
-                          Processing
-                        </>
-                      ) : (
-                        'Initialize Account'
-                      )}
-                    </Button>
-                  </div>
-                </form>
-              </Form>
-           </div>
-        </div>
+            <DialogFooter>
+              <Button variant="ghost" type="button" onClick={() => handleOpenChange(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={isPending}>
+                {isPending ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                    Creating...
+                  </>
+                ) : (
+                  'Create User'
+                )}
+              </Button>
+            </DialogFooter>
+          </form>
+        </Form>
       </DialogContent>
     </Dialog>
   )

@@ -58,7 +58,7 @@ export default async function AdminDashboard() {
   return (
     <div className="space-y-12 md:space-y-20 max-w-6xl mx-auto animate-in fade-in duration-700 pb-20">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b border-white/40 pb-10">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b pb-10">
         <div className="space-y-2 max-w-2xl">
           <h2 className="text-4xl md:text-5xl font-extrabold tracking-tight text-slate-800">
             System Overview
@@ -72,7 +72,7 @@ export default async function AdminDashboard() {
       {/* Modern Grid Stats */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         {statCards.map((stat) => (
-          <div key={stat.name} className="bg-white/70 backdrop-blur-xl border border-white/80 p-8 rounded-[2rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-lg transition-all duration-300 relative overflow-hidden group">
+          <div key={stat.name} className="bg-white border p-8 rounded-xl shadow-sm hover:shadow-lg transition-all duration-300 relative overflow-hidden group">
             <div className={`absolute top-0 right-0 w-24 h-24 ${stat.bg} rounded-full blur-2xl -mr-8 -mt-8 opacity-50 group-hover:scale-105 transition-transform duration-700`} />
             <div className="relative z-10 space-y-4">
               <div className="flex items-center justify-between">
@@ -91,19 +91,19 @@ export default async function AdminDashboard() {
       {/* Main Analytics Section */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
         <div className="lg:col-span-8 space-y-6">
-          <div className="flex items-center gap-4 bg-white/40 p-4 px-6 rounded-3xl border border-white/50 justify-between">
+          <div className="flex items-center gap-4 bg-slate-50 p-4 px-6 rounded-3xl border justify-between">
             <div className="flex items-center gap-4">
                <div className="p-3 bg-blue-100 text-blue-600 rounded-full"><TrendingUp className="w-6 h-6" /></div>
                <h3 className="text-2xl font-bold text-slate-800 tracking-tight">Growth Velocity</h3>
             </div>
-            <span className="text-xs font-bold uppercase tracking-widest text-slate-400 bg-white/50 px-3 py-1 rounded-full">Metric</span>
+            <span className="text-xs font-bold uppercase tracking-widest text-slate-400 bg-slate-50 px-3 py-1 rounded-full">Metric</span>
           </div>
           
-          <div className="bg-white/70 backdrop-blur-xl border border-white/80 p-8 rounded-[2.5rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
+          <div className="bg-white border p-8 rounded-xl shadow-sm">
              {stats?.moduleAnalytics && stats.moduleAnalytics.length > 0 ? (
                <div className="-ml-4"><CompletionChart data={stats.moduleAnalytics} /></div>
              ) : (
-               <div className="h-[300px] flex items-center justify-center border border-white/50 bg-white/30 rounded-3xl">
+               <div className="h-[300px] flex items-center justify-center border bg-white rounded-3xl">
                   <p className="text-slate-500 font-medium">Awaiting community data...</p>
                </div>
              )}
@@ -111,12 +111,12 @@ export default async function AdminDashboard() {
         </div>
 
         <div className="lg:col-span-4 space-y-6">
-          <div className="flex items-center gap-4 bg-white/40 p-4 px-6 rounded-3xl border border-white/50">
+          <div className="flex items-center gap-4 bg-slate-50 p-4 px-6 rounded-3xl border">
              <div className="p-3 bg-slate-200 text-slate-600 rounded-full"><Activity className="w-6 h-6" /></div>
              <h3 className="text-2xl font-bold text-slate-800 tracking-tight">Recent Ledger</h3>
           </div>
           
-          <div className="bg-white/70 backdrop-blur-xl border border-white/80 p-8 rounded-[2.5rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] h-[400px] overflow-hidden flex flex-col">
+          <div className="bg-white border p-8 rounded-xl shadow-sm h-[400px] overflow-hidden flex flex-col">
             <div className="space-y-6 overflow-y-auto pr-4 flex-1">
               {!stats || stats.recentActivity.length === 0 ? (
                 <div className="h-full flex items-center justify-center">
@@ -145,7 +145,7 @@ export default async function AdminDashboard() {
 
       {/* Leadership Section */}
       <div className="space-y-8">
-        <div className="flex items-center gap-4 bg-white/40 p-4 px-6 rounded-3xl border border-white/50 justify-between">
+        <div className="flex items-center gap-4 bg-slate-50 p-4 px-6 rounded-3xl border justify-between">
            <div className="flex items-center gap-4">
               <div className="p-3 bg-amber-100 text-amber-600 rounded-full"><Users className="w-6 h-6" /></div>
               <h3 className="text-2xl font-bold text-slate-800 tracking-tight">Leadership Impact</h3>
@@ -157,12 +157,12 @@ export default async function AdminDashboard() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {!stats?.teacherSummaries || stats.teacherSummaries.length === 0 ? (
-            <div className="col-span-full py-20 text-center border border-white/50 bg-white/30 backdrop-blur-md rounded-[2.5rem]">
+            <div className="col-span-full py-20 text-center border bg-white rounded-xl">
                <p className="text-slate-500 font-medium">No teacher records found.</p>
             </div>
           ) : (
             stats.teacherSummaries.map((teacher) => (
-              <div key={teacher.teacherName} className="bg-white/70 backdrop-blur-xl border border-white/80 p-8 rounded-[2rem] shadow-sm hover:shadow-md transition-all duration-300 group">
+              <div key={teacher.teacherName} className="bg-white border p-8 rounded-[2rem] shadow-sm hover:shadow-md transition-all duration-300 group">
                 <div className="space-y-4">
                   <h4 className="text-xl font-bold text-slate-800 group-hover:text-blue-600 transition-colors">{teacher.teacherName}</h4>
                   <div className="flex justify-between items-center text-xs text-slate-500 uppercase tracking-widest font-bold">

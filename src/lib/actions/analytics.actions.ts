@@ -6,10 +6,10 @@ import type { ActionResult } from '@/lib/types/app.types'
 export interface AnalyticsData {
   totalLearners: number
   totalModules: number
-  whatsappRequests: number
+  activeLearnerCount: number
   teacherStats: {
     teacherName: string
-    requestCount: number
+    learnerCount: number
     learners: string[]
   }[]
   formalAssignments: {
@@ -36,45 +36,25 @@ export async function getAdminAnalytics(): Promise<ActionResult<AnalyticsData>> 
       return { success: false, error: 'Unauthorized' }
     }
 
-    // 1. Basic Counts
-    const [{ count: learnersCount }, { count: modulesCount }, { count: whatsappCount }] = await Promise.all([
-      supabase.from('users').select('*', { count: 'exact', head: true }).eq('role', 'learner'),
-      supabase.from('modules').select('*', { count: 'exact', head: true }).eq('is_published', true),
-      supabase.from('whatsapp_logs').select('*', { count: 'exact', head: true }).eq('template_name', 'bb_study_note')
+    // 1. Basic Counts — modules counts only leaf modules (with parent_id), not tracks
+    const [{ count: learnersCount }, { count: modulesCount }, { count: activeLearnerCount }] = await Promise.all([
+      supabase.from('users').select('*', { count: 'exact', head: true }).eq('role', 'learner').eq('is_active', true).is('deleted_at', null),
+      supabase.from('modules').select('*', { count: 'exact', head: true }).eq('is_published', true).not('parent_id', 'is', null).is('deleted_at', null),
+      supabase.from('activity_logs').select('user_id', { count: 'exact', head: false }).gte('created_at', new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString())
     ])
 
-    // 2. Fetch WhatsApp Logs to extract Teacher groupings
-    const { data: whatsappLogs } = await supabase
-      .from('whatsapp_logs')
-      .select('payload, users (full_name)')
-      .eq('template_name', 'bb_study_note')
-
-    const teacherMap: Record<string, { count: number; learners: Set<string> }> = {}
+    // Count distinct active learners from activity_logs in last 7 days
+    const { data: recentActivityData } = await supabase
+      .from('activity_logs')
+      .select('user_id')
+      .gte('created_at', new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString())
     
-    if (whatsappLogs) {
-      for (const log of whatsappLogs) {
-        const payload = log.payload as any
-        const teacherName = payload?.teacher_name || 'Unassigned / Unknown'
-        const learnerName = (log.users as any)?.full_name || 'Unknown Learner'
-        
-        if (!teacherMap[teacherName]) {
-          teacherMap[teacherName] = { count: 0, learners: new Set() }
-        }
-        teacherMap[teacherName].count += 1
-        teacherMap[teacherName].learners.add(learnerName)
-      }
-    }
+    const distinctActiveUsers = new Set(recentActivityData?.map(r => r.user_id) || []).size
 
-    const teacherStats = Object.entries(teacherMap)
-      .map(([name, data]) => ({
-        teacherName: name,
-        requestCount: data.count,
-        learners: Array.from(data.learners)
-      }))
-      .sort((a, b) => b.requestCount - a.requestCount)
-
-    // 3. Try to fetch Formal Teacher Assignments if they exist
+    // 2. Fetch Formal Teacher Assignments with learner details
     let formalAssignments: AnalyticsData['formalAssignments'] = []
+    let teacherStats: AnalyticsData['teacherStats'] = []
+
     try {
       const { data: assignments } = await supabase
         .from('teacher_assignments')
@@ -91,9 +71,20 @@ export async function getAdminAnalytics(): Promise<ActionResult<AnalyticsData>> 
           learnerEmail: a.learner?.email || '',
           teacherName: a.teacher?.full_name || 'Unknown'
         }))
+
+        // Build teacher stats from formal assignments
+        const teacherMap: Record<string, { learners: string[] }> = {}
+        for (const a of formalAssignments) {
+          if (!teacherMap[a.teacherName]) teacherMap[a.teacherName] = { learners: [] }
+          teacherMap[a.teacherName].learners.push(a.learnerName)
+        }
+        teacherStats = Object.entries(teacherMap).map(([name, data]) => ({
+          teacherName: name,
+          learnerCount: data.learners.length,
+          learners: data.learners
+        })).sort((a, b) => b.learnerCount - a.learnerCount)
       }
     } catch (e) {
-      // Table might not be fully populated or used yet, gracefully fallback
       console.warn('Could not fetch teacher_assignments', e)
     }
 
@@ -102,7 +93,7 @@ export async function getAdminAnalytics(): Promise<ActionResult<AnalyticsData>> 
       data: {
         totalLearners: learnersCount || 0,
         totalModules: modulesCount || 0,
-        whatsappRequests: whatsappCount || 0,
+        activeLearnerCount: distinctActiveUsers,
         teacherStats,
         formalAssignments
       }

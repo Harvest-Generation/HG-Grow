@@ -83,7 +83,7 @@ export function UploadPdfDialog({ moduleId, moduleTitle, currentVersion, open, o
       <DialogContent className="sm:max-w-md bg-white border border-slate-100 rounded-none shadow-premium p-0 overflow-hidden font-sans">
         <div className="bg-slate-50/50 p-8 border-b border-slate-100">
           <DialogHeader>
-            <DialogTitle className="text-2xl font-serif tracking-tight text-primary leading-none">Manuscript Update</DialogTitle>
+            <DialogTitle className="text-2xl font-serif tracking-tight text-primary leading-none">Notes Update</DialogTitle>
             <DialogDescription className="text-muted-foreground text-xs uppercase tracking-[0.2em] font-bold mt-3 leading-none">
               v{currentVersion} <span className="mx-2 opacity-20">→</span> v{currentVersion + 1}
             </DialogDescription>
@@ -112,7 +112,7 @@ export function UploadPdfDialog({ moduleId, moduleTitle, currentVersion, open, o
                 </div>
                 <div className="space-y-1 px-4">
                   <p className="text-[11px] font-serif font-medium text-primary truncate max-w-[180px] mx-auto uppercase tracking-widest">{selectedFile.name}</p>
-                  <p className="text-[9px] text-muted-foreground font-bold uppercase tracking-[0.2em] mt-2">Verified manuscript</p>
+                  <p className="text-[9px] text-muted-foreground font-bold uppercase tracking-[0.2em] mt-2">Verified notes</p>
                 </div>
               </div>
             ) : (

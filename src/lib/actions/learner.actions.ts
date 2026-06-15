@@ -16,6 +16,8 @@ export interface LearnerModule {
   completed_at: string | null
   started_at: string | null
   version: number | null
+  parent_id: string | null
+  lessons?: LearnerModule[]
 }
 
 export interface LearnerDashboardData {
@@ -97,11 +99,23 @@ export async function getLearnerDashboardData(): Promise<ActionResult<LearnerDas
         completed_at: p?.completed_at ?? null,
         started_at: p?.started_at ?? null,
         version: currentVersion?.version ?? null,
+        parent_id: m.parent_id ?? null,
       }
     })
 
-    const completedCount = mappedModules.filter(m => m.status === 'completed').length
-    const totalCount = mappedModules.length
+    // Group lessons under curriculum modules
+    const curriculums = mappedModules.filter(m => !m.parent_id).sort((a, b) => a.module_order - b.module_order)
+    const lessons = mappedModules.filter(m => m.parent_id)
+
+    const nestedModules = curriculums.map(c => {
+      return {
+        ...c,
+        lessons: lessons.filter(l => l.parent_id === c.id).sort((a, b) => a.module_order - b.module_order)
+      }
+    })
+
+    const completedCount = mappedModules.filter(m => m.status === 'completed' && m.parent_id).length
+    const totalCount = mappedModules.filter(m => m.parent_id).length
     const overallProgress = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0
 
     return {
@@ -111,7 +125,7 @@ export async function getLearnerDashboardData(): Promise<ActionResult<LearnerDas
         completedModules: completedCount,
         totalModules: totalCount,
         teacher,
-        modules: mappedModules
+        modules: nestedModules
       }
     }
   } catch (err) {

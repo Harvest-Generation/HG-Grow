@@ -2,61 +2,91 @@
 
 import { useState, useTransition } from 'react'
 import { Button } from '@/components/ui/button'
+import { updateModule } from '@/lib/actions/modules'
+import { toast } from 'sonner'
+import { Input } from '@/components/ui/input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Loader2 } from 'lucide-react'
 
 interface ModuleFormProps {
   module: any
+  curriculums: any[]
 }
 
-export function ModuleForm({ module }: ModuleFormProps) {
+export function ModuleForm({ module, curriculums }: ModuleFormProps) {
   const [isPending, startTransition] = useTransition()
-  const [file, setFile] = useState<File | null>(null)
   
-  // Dummy submit handler - in reality this would hit a server action 
-  // to get a signed upload URL, then upload to Supabase storage.
+  const [title, setTitle] = useState(module.title || '')
+  const [description, setDescription] = useState(module.description || '')
+  const [parentId, setParentId] = useState<string>(module.parent_id || 'none')
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     startTransition(async () => {
-      // Logic to update module details & upload file
-      alert('Module updated and file uploaded! (Mocked for now)')
+      const payload = {
+        title,
+        description,
+        parent_id: parentId === 'none' ? null : parentId,
+      }
+      
+      const result = await updateModule(module.id, payload)
+      if (result.success) {
+        toast.success('Settings updated successfully.')
+      } else {
+        toast.error(result.error)
+      }
     })
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6 bg-white p-6 rounded-xl shadow-sm border border-slate-200 mt-6">
-      <h2 className="text-xl font-bold">Edit Module</h2>
+    <form onSubmit={handleSubmit} className="space-y-8 animate-in fade-in duration-500">
       
-      <div className="space-y-2">
-        <label className="text-sm font-semibold text-slate-700">Title</label>
-        <input 
+      <div className="space-y-3">
+        <label className="text-[10px] font-bold text-muted-foreground/60 uppercase tracking-[0.3em] block">Title</label>
+        <Input 
           type="text" 
-          defaultValue={module.title}
-          className="w-full border border-slate-300 rounded-lg p-3 outline-none focus:ring-2 focus:ring-indigo-500" 
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          className="rounded-none border-slate-100 focus:ring-0 border-x-0 border-t-0 px-0 shadow-none focus-visible:ring-0 focus-visible:border-primary transition-all h-10 text-xl font-serif text-primary" 
         />
       </div>
 
-      <div className="space-y-2">
-        <label className="text-sm font-semibold text-slate-700">Description</label>
+      <div className="space-y-3">
+        <label className="text-[10px] font-bold text-muted-foreground/60 uppercase tracking-[0.3em] block">Description</label>
         <textarea 
-          defaultValue={module.description}
-          className="w-full border border-slate-300 rounded-lg p-3 outline-none focus:ring-2 focus:ring-indigo-500" 
-          rows={4}
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          className="flex w-full border-b border-slate-50 bg-transparent px-0 py-2 text-base ring-offset-white placeholder:text-slate-100 focus-visible:outline-none focus-visible:border-primary disabled:cursor-not-allowed disabled:opacity-50 rounded-none resize-none font-serif italic text-muted-foreground leading-relaxed transition-all min-h-[100px]" 
         />
       </div>
 
-      <div className="space-y-2">
-        <label className="text-sm font-semibold text-slate-700">Upload New PDF</label>
-        <input 
-          type="file" 
-          accept="application/pdf"
-          onChange={(e) => setFile(e.target.files?.[0] || null)}
-          className="w-full border border-slate-300 rounded-lg p-2 text-slate-700" 
-        />
-        {file && <p className="text-xs text-slate-500 mt-1">Selected: {file.name}</p>}
+      <div className="space-y-3">
+        <label className="text-[10px] font-bold text-muted-foreground/60 uppercase tracking-[0.3em] block">Move to Curriculum</label>
+        <Select value={parentId} onValueChange={(val) => setParentId(val || 'none')}>
+          <SelectTrigger className="rounded-none border-slate-100 focus:ring-0 border-x-0 border-t-0 px-0 shadow-none focus:border-primary h-10 text-sm font-serif">
+            <SelectValue placeholder="Select curriculum..." />
+          </SelectTrigger>
+          <SelectContent className="rounded-none border-slate-100 shadow-premium">
+            <SelectItem value="none" className="font-serif italic text-slate-400">Independent Curriculum</SelectItem>
+            {curriculums.filter(c => c.id !== module.id).map(c => (
+              <SelectItem key={c.id} value={c.id} className="font-serif italic">{c.title}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <p className="text-xs text-muted-foreground font-serif italic">Nesting this module under a curriculum will classify it as a lesson.</p>
       </div>
 
-      <Button type="submit" disabled={isPending} className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-6 rounded-lg">
-        {isPending ? 'Saving...' : 'Save Changes'}
-      </Button>
+      <div className="pt-6">
+        <Button 
+          type="submit" 
+          disabled={isPending} 
+          className="bg-primary hover:opacity-90 text-primary-foreground font-medium h-12 px-10 rounded-none text-xs font-bold uppercase tracking-[0.2em] transition-all shadow-premium"
+        >
+          {isPending ? (
+            <><Loader2 className="w-4 h-4 animate-spin mr-3" /> Saving...</>
+          ) : 'Save Configuration'}
+        </Button>
+      </div>
     </form>
   )
 }

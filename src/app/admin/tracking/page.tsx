@@ -1,6 +1,6 @@
 import React from 'react'
 import { getTrackingData } from '@/lib/actions/tracking.actions'
-import { Users, AlertCircle, Clock, CheckCircle, Search, Bell } from 'lucide-react'
+import { AlertCircle, Clock, CheckCircle, Bell } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { MentorInsightButton } from '@/components/admin/MentorInsightButton'
 
@@ -9,7 +9,7 @@ export default async function TrackingPage() {
   
   if (!result.success) {
     return (
-      <div className="p-12 text-center border border-white/50 bg-white/30 backdrop-blur-md rounded-[2rem]">
+      <div className="p-12 text-center border bg-white rounded-xl">
         <p className="text-slate-500 font-medium">Failed to retrieve tracking data: {result.error}</p>
       </div>
     )
@@ -21,7 +21,7 @@ export default async function TrackingPage() {
 
   return (
     <div className="space-y-12 md:space-y-20 max-w-6xl mx-auto pb-20 animate-in fade-in duration-700">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b border-white/40 pb-10">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b pb-10">
         <div className="space-y-2 max-w-2xl">
           <h2 className="text-4xl md:text-5xl font-extrabold tracking-tight text-slate-800">
             Cohort Tracking
@@ -32,22 +32,31 @@ export default async function TrackingPage() {
         </div>
         
         <div className="flex gap-4">
-          <div className="bg-white/70 backdrop-blur-xl border border-white/80 p-4 px-6 rounded-[1.5rem] shadow-sm flex items-center gap-4">
+          <div className="bg-white border p-4 px-6 rounded-xl shadow-sm flex items-center gap-4">
+             <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600">
+                <Clock className="w-5 h-5" />
+             </div>
+             <div>
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest leading-none mb-1">Active</p>
+                <p className="text-2xl font-extrabold text-slate-800 leading-none">{activeCount}</p>
+             </div>
+          </div>
+          <div className="bg-white border p-4 px-6 rounded-xl shadow-sm flex items-center gap-4">
              <div className="w-10 h-10 rounded-full bg-rose-100 flex items-center justify-center text-rose-600">
                 <AlertCircle className="w-5 h-5" />
              </div>
              <div>
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest leading-none mb-1">Overdue Follow-ups</p>
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest leading-none mb-1">Overdue</p>
                 <p className="text-2xl font-extrabold text-slate-800 leading-none">{overdueCount}</p>
              </div>
           </div>
         </div>
       </div>
 
-      <div className="bg-white/70 backdrop-blur-xl border border-white/80 rounded-[2.5rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] overflow-hidden">
+      <div className="bg-white border rounded-xl shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left">
-            <thead className="border-b border-white/50 bg-white/40">
+            <thead className="border-b bg-slate-50">
               <tr>
                 <th className="px-8 py-5 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Learner</th>
                 <th className="px-8 py-5 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Assigned Teacher</th>
@@ -57,13 +66,13 @@ export default async function TrackingPage() {
                 <th className="px-8 py-5 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Insight</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/50">
+            <tbody className="divide-y">
               {entries.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-8 py-12 text-center text-slate-500 font-medium">No tracking data available.</td>
+                  <td colSpan={6} className="px-8 py-12 text-center text-slate-500 font-medium">No tracking data available.</td>
                 </tr>
               ) : entries.map((entry) => (
-                <tr key={entry.learnerId} className="hover:bg-white/50 transition-colors">
+                <tr key={entry.learnerId} className="hover:bg-slate-50 transition-colors">
                   <td className="px-8 py-5">
                     <span className="font-bold text-slate-800 block">{entry.learnerName}</span>
                     <span className="text-xs text-slate-500">{entry.learnerEmail}</span>

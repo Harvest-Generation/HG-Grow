@@ -90,7 +90,7 @@ export default async function LearnerModulePage({ params }: { params: Promise<{ 
         </div>
       </div>
 
-      <div className="bg-white/70 backdrop-blur-xl rounded-2xl sm:rounded-[2.5rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-white/80 p-2 sm:p-8 overflow-hidden">
+      <div className="bg-white rounded-2xl sm:rounded-xl shadow-sm border p-2 sm:p-8 overflow-hidden">
         {currentVersion ? (
           <PdfViewerWrapper path={currentVersion.storage_path} moduleId={moduleData.id} teachers={teachers} defaultTeacherId={assignedTeacherId} />
         ) : (

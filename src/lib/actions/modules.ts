@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { logEvent } from './activity.actions'
 import { z } from 'zod'
 import type { ActionResult } from '@/lib/types/app.types'
-import { SupabaseClient } from '@supabase/supabase-js'
+import { SupabaseClient, createClient as createAdminClient } from '@supabase/supabase-js'
 
 /**
  * Validation Schemas
@@ -17,6 +17,7 @@ const moduleSchema = z.object({
   category: z.string().min(1, 'Category is required'),
   estimated_minutes: z.coerce.number().int().positive().optional(),
   reminder_days: z.coerce.number().int().positive().optional(),
+  parent_id: z.string().uuid().optional().nullable(),
 })
 
 /**
@@ -57,6 +58,30 @@ export async function getModules() {
     .from('modules')
     .select('*, module_versions(*)')
     .is('deleted_at', null)
+    .is('parent_id', null)
+    .order('module_order', { ascending: true })
+  
+  return data || []
+}
+
+export async function getAllActiveModules() {
+  const supabase = await createServerClient()
+  const { data } = await supabase
+    .from('modules')
+    .select('*, module_versions(*)')
+    .is('deleted_at', null)
+    .order('module_order', { ascending: true })
+  
+  return data || []
+}
+
+export async function getLessons(parentId: string) {
+  const supabase = await createServerClient()
+  const { data } = await supabase
+    .from('modules')
+    .select('*, module_versions(*)')
+    .is('deleted_at', null)
+    .eq('parent_id', parentId)
     .order('module_order', { ascending: true })
   
   return data || []
@@ -68,11 +93,19 @@ export async function createModule(input: z.infer<typeof moduleSchema>): Promise
   const { supabase, userId } = auth
 
   try {
-    const { data: maxOrderData } = await supabase
+    let orderQuery = supabase
       .from('modules')
       .select('module_order')
       .order('module_order', { ascending: false })
       .limit(1)
+      
+    if (input.parent_id) {
+      orderQuery = orderQuery.eq('parent_id', input.parent_id)
+    } else {
+      orderQuery = orderQuery.is('parent_id', null)
+    }
+    
+    const { data: maxOrderData } = await orderQuery
     
     const nextOrder = (maxOrderData?.[0]?.module_order || 0) + 1
 
@@ -81,7 +114,7 @@ export async function createModule(input: z.infer<typeof moduleSchema>): Promise
       .insert({
         ...input,
         module_order: nextOrder,
-        is_published: false
+        is_published: input.parent_id ? false : true
       })
       .select()
       .single()
@@ -95,6 +128,30 @@ export async function createModule(input: z.infer<typeof moduleSchema>): Promise
   } catch (err: any) {
     console.error('[createModule]', err)
     return { success: false, error: 'Database transaction failed' }
+  }
+}
+
+export async function updateModule(id: string, input: Partial<z.infer<typeof moduleSchema>>): Promise<ActionResult<void>> {
+  const auth = await requireAdmin()
+  if (auth.error) return { success: false, error: auth.error }
+  const { supabase, userId } = auth
+
+  try {
+    const { error } = await supabase
+      .from('modules')
+      .update(input)
+      .eq('id', id)
+
+    if (error) throw error
+
+    await logEvent(userId, 'module_updated', 'modules', id)
+    revalidatePath('/admin/modules')
+    revalidatePath(`/admin/modules/${id}`)
+    
+    return { success: true, data: undefined }
+  } catch (err: any) {
+    console.error('[updateModule]', err)
+    return { success: false, error: 'Database update failed' }
   }
 }
 
@@ -123,18 +180,26 @@ export async function deleteModule(id: string): Promise<ActionResult<void>> {
 export async function reorderModules(moduleIds: string[]): Promise<ActionResult<void>> {
   const auth = await requireAdmin()
   if (auth.error) return { success: false, error: auth.error }
-  const { supabase, userId } = auth
+  const { userId } = auth
 
   try {
+    const adminSupabase = createAdminClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.SUPABASE_SERVICE_ROLE_KEY!
+    )
+
     for (let i = 0; i < moduleIds.length; i++) {
-      await supabase
+      const { error } = await adminSupabase
         .from('modules')
         .update({ module_order: i + 1 })
         .eq('id', moduleIds[i])
+      
+      if (error) throw error
     }
 
     await logEvent(userId, 'module_updated', 'modules', undefined, { action: 'reordered' })
     revalidatePath('/admin/modules')
+    revalidatePath('/learner/modules')
     return { success: true, data: undefined }
   } catch (err) {
     console.error('[reorderModules]', err)
@@ -143,7 +208,7 @@ export async function reorderModules(moduleIds: string[]): Promise<ActionResult<
 }
 
 /**
- * Manuscript (PDF) Management
+ * Notes (PDF) Management
  */
 export async function getPresignedUploadUrl(
   moduleId: string, 
@@ -200,7 +265,7 @@ export async function createModuleVersion(
 
     if (error) throw error
 
-    // 3. Auto-publish module on successful manuscript attachment
+    // 3. Auto-publish module on successful notes attachment
     await supabase.from('modules').update({ is_published: true }).eq('id', moduleId)
 
     await logEvent(userId, 'pdf_uploaded', 'modules', moduleId, { version, path: storagePath })
@@ -214,7 +279,7 @@ export async function createModuleVersion(
     return { success: true, data: undefined }
   } catch (err: any) {
     console.error('[createModuleVersion]', err)
-    return { success: false, error: err.message || 'Manuscript synchronization failed' }
+    return { success: false, error: err.message || 'Notes synchronization failed' }
   }
 }
 

@@ -14,14 +14,14 @@ export default async function AdminSettingsPage() {
 
   return (
     <div className="space-y-12 max-w-5xl mx-auto pb-20 animate-in fade-in duration-700">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b border-white/40 pb-10">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b pb-10">
         <div className="space-y-2">
           <h2 className="text-4xl md:text-5xl font-extrabold tracking-tight text-slate-800">Administrator Profile</h2>
           <p className="text-slate-500 text-lg max-w-lg">Manage your personal information and profile picture.</p>
         </div>
       </div>
 
-      <div className="bg-white/70 backdrop-blur-xl border border-white/80 rounded-[2.5rem] p-8 md:p-12 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
+      <div className="bg-white border rounded-[2.5rem] p-8 md:p-12 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
         <ProfileSettingsForm initialData={result.data} />
       </div>
     </div>

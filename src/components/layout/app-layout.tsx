@@ -15,8 +15,10 @@ import {
   Menu,
   Bell,
   Sparkles,
-  ChevronRight,
-  User
+  BarChart3,
+  GraduationCap,
+  BookMarked,
+  TrendingUp
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -44,16 +46,16 @@ const NAV_ITEMS = {
     { name: 'Summary', href: '/admin', icon: LayoutDashboard },
     { name: 'Curriculum', href: '/admin/modules', icon: BookOpen },
     { name: 'Members', href: '/admin/users', icon: Users },
-    { name: 'Tracking', href: '/admin/tracking', icon: Users },
+    { name: 'Tracking', href: '/admin/tracking', icon: BarChart3 },
     { name: 'Analytics', href: '/admin/analytics', icon: Sparkles },
     { name: 'Settings', href: '/admin/settings', icon: Settings },
   ],
   teacher: [
     { name: 'Summary', href: '/teacher', icon: LayoutDashboard },
-    { name: 'Assigned', href: '/teacher/learners', icon: Users },
-    { name: 'My Learning', href: '/learner', icon: LayoutDashboard },
+    { name: 'Assigned', href: '/teacher/learners', icon: GraduationCap },
+    { name: 'My Learning', href: '/learner', icon: BookMarked },
     { name: 'My Modules', href: '/learner/modules', icon: BookOpen },
-    { name: 'My Progress', href: '/learner/progress', icon: Sparkles },
+    { name: 'My Progress', href: '/learner/progress', icon: TrendingUp },
     { name: 'Settings', href: '/learner/settings', icon: Settings },
   ],
   learner: [
@@ -117,7 +119,7 @@ export function AppLayout({ children, user }: AppLayoutProps) {
                 href={item.href}
                 prefetch={true}
                 className={cn(
-                  "flex items-center justify-between px-4 py-3 text-[13px] transition-all duration-200 group",
+                  "flex items-center justify-between px-4 py-3 rounded-xl text-[13px] transition-all duration-200 group",
                   isActive 
                     ? "text-primary font-medium bg-secondary shadow-minimal" 
                     : "text-muted-foreground hover:text-primary hover:bg-slate-50"

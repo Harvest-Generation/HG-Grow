@@ -12,13 +12,19 @@ import { Button } from '@/components/ui/button'
 import { getLearnerDashboardData } from '@/lib/actions/learner.actions'
 import { cn } from '@/lib/utils'
 import Link from 'next/link'
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui/accordion'
 
 export default async function LearnerDashboard() {
   const result = await getLearnerDashboardData()
   
   if (!result.success) {
     return (
-      <div className="p-20 text-center border border-white/50 bg-white/30 backdrop-blur-md rounded-[2rem]">
+      <div className="p-20 text-center border bg-white rounded-xl">
         <p className="text-slate-500 font-medium">Session interrupted: {result.error}</p>
       </div>
     )
@@ -26,12 +32,27 @@ export default async function LearnerDashboard() {
 
   const { progress, completedModules, totalModules, teacher, modules } = result.data
 
-  const continueModule = modules.find(m => m.status === 'in_progress') || modules.find(m => m.status === 'not_started')
+  // Find the first module with an in-progress or not_started lesson
+  let continueLesson = null
+  for (const curr of modules) {
+    if (curr.lessons) {
+      continueLesson = curr.lessons.find(l => l.status === 'in_progress')
+      if (continueLesson) break
+    }
+  }
+  if (!continueLesson) {
+    for (const curr of modules) {
+      if (curr.lessons) {
+        continueLesson = curr.lessons.find(l => l.status === 'not_started')
+        if (continueLesson) break
+      }
+    }
+  }
 
   return (
     <div className="space-y-12 md:space-y-20 max-w-5xl mx-auto animate-in fade-in duration-700 pb-20">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-8 border-b border-white/40 pb-10">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-8 border-b pb-10">
         <div className="space-y-2 max-w-xl">
           <h2 className="text-4xl md:text-5xl font-extrabold tracking-tight text-slate-800">
             Welcome Back
@@ -70,11 +91,11 @@ export default async function LearnerDashboard() {
                     </div>
                  </div>
 
-                 {continueModule && (
+                 {continueLesson && (
                    <div className="pt-4">
-                      <Link href={`/learner/modules/${continueModule.id}`}>
+                      <Link href={`/learner/modules/${continueLesson.id}`}>
                          <Button className="rounded-full h-12 px-8 bg-white text-blue-600 hover:bg-slate-50 text-sm font-bold shadow-lg shadow-black/10 transition-all">
-                            {continueModule.status === 'in_progress' ? 'Resume Study' : 'Begin Next Module'} <ArrowRight className="w-4 h-4 ml-2" />
+                            {continueLesson.status === 'in_progress' ? 'Resume Study' : 'Begin Next Lesson'} <ArrowRight className="w-4 h-4 ml-2" />
                          </Button>
                       </Link>
                    </div>
@@ -85,7 +106,7 @@ export default async function LearnerDashboard() {
 
         {/* Breakdown Sidebar */}
         <div className="lg:col-span-4 h-full">
-           <div className="bg-white/70 backdrop-blur-xl border border-white/80 rounded-[2.5rem] p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] h-full flex flex-col justify-center">
+           <div className="bg-white border rounded-xl p-8 shadow-sm h-full flex flex-col justify-center">
               <div className="space-y-2 mb-8">
                  <h4 className="text-xs font-bold text-slate-400 uppercase tracking-widest">Snapshot</h4>
                  <p className="text-sm text-slate-500 font-medium">Your engagement metrics.</p>
@@ -128,65 +149,91 @@ export default async function LearnerDashboard() {
 
       {/* Curriculum Grid */}
       <div className="space-y-8">
-        <div className="flex items-center gap-4 bg-white/40 p-4 px-6 rounded-3xl border border-white/50 justify-between">
+        <div className="flex items-center gap-4 bg-slate-50 p-4 px-6 rounded-3xl border justify-between">
            <div className="flex items-center gap-4">
               <div className="p-3 bg-blue-100 text-blue-600 rounded-full"><BookOpen className="w-6 h-6" /></div>
               <h3 className="text-2xl font-bold text-slate-800 tracking-tight">Learning Path</h3>
            </div>
            <Link href="/learner/modules" className="text-xs font-bold text-blue-500 hover:text-blue-700 uppercase tracking-widest flex items-center gap-2">
-              All Modules <ChevronRight className="w-4 h-4" />
+              All Tracks <ChevronRight className="w-4 h-4" />
            </Link>
         </div>
 
-        <div className="grid gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-          {modules.map((module, idx) => (
-            <div key={module.id} className="bg-white/70 backdrop-blur-xl border border-white/80 p-8 rounded-[2rem] shadow-sm hover:shadow-md transition-all duration-300 flex flex-col h-full group">
-               <div className="flex justify-between items-start mb-8">
-                  <span className="text-xs font-bold uppercase tracking-widest text-slate-400 bg-slate-100 px-3 py-1 rounded-full">
-                    Part { (idx + 1).toString().padStart(2, '0') }
-                  </span>
-                  {module.status === 'completed' ? (
-                    <div className="w-8 h-8 bg-emerald-100 text-emerald-600 flex items-center justify-center rounded-full">
-                       <CheckCircle className="w-4 h-4" strokeWidth={3} />
-                    </div>
-                  ) : module.status === 'in_progress' ? (
-                    <div className="w-8 h-8 bg-blue-100 text-blue-600 flex items-center justify-center rounded-full animate-pulse">
-                       <Clock className="w-4 h-4" strokeWidth={3} />
-                    </div>
-                  ) : null}
-               </div>
-
-               <div className="space-y-3 mb-8">
-                  <h4 className="text-xl font-bold text-slate-800 group-hover:text-blue-600 transition-colors tracking-tight flex items-center gap-2 flex-wrap">
-                    {module.module_code && (
-                      <span className="text-sm bg-slate-100 text-slate-500 px-2 py-0.5 rounded-md font-sans tracking-widest">
-                        {module.module_code}
+        <div className="bg-white border shadow-sm rounded-xl overflow-hidden">
+          <Accordion className="w-full">
+            {modules.slice(0, 3).map((curriculum, idx) => (
+              <AccordionItem value={curriculum.id} key={curriculum.id} className="border-b border-slate-100 last:border-0 px-8">
+                <AccordionTrigger className="hover:no-underline py-8 group">
+                  <div className="flex flex-col text-left space-y-2">
+                    <div className="flex items-center gap-3 mb-2">
+                      <span className="text-[10px] font-bold uppercase tracking-[0.15em] text-blue-600 bg-blue-50 px-3 py-1 rounded-full border border-blue-100">
+                        {curriculum.category || 'Foundations'}
                       </span>
-                    )}
-                    {module.title}
-                  </h4>
-                  <div className="flex items-center gap-3">
-                     <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{module.category || 'Focus'}</span>
-                     <div className="w-1.5 h-1.5 rounded-full bg-slate-200" />
-                     <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest tabular-nums">{module.estimated_minutes} Min</span>
+                      <div className="text-xs font-bold text-slate-400 uppercase tracking-widest leading-none">Track {idx + 1}</div>
+                    </div>
+                    <h4 className="text-2xl font-bold text-slate-800 leading-snug group-hover:text-blue-600 transition-colors tracking-tight flex items-center gap-2 flex-wrap">
+                      {curriculum.module_code && (
+                        <span className="text-sm bg-slate-100 text-slate-500 px-2.5 py-1 rounded-md font-sans tracking-widest">
+                          {curriculum.module_code}
+                        </span>
+                      )}
+                      {curriculum.title}
+                    </h4>
+                    <p className="text-slate-500 text-sm font-medium line-clamp-2 leading-relaxed">
+                      {curriculum.description || 'No description provided for this study area.'}
+                    </p>
                   </div>
-               </div>
-
-               <div className="mt-auto">
-                  <Link href={`/learner/modules/${module.id}`} className="block">
-                    <Button className={cn(
-                       "w-full h-12 rounded-full text-sm font-bold transition-all",
-                       module.status === 'completed' 
-                        ? "bg-slate-100 text-slate-500 hover:bg-slate-200 shadow-none" 
-                        : "bg-blue-600 text-white hover:bg-blue-700 shadow-md shadow-blue-500/20"
-                    )}>
-                      {module.status === 'completed' ? 'Re-examine' : 
-                       module.status === 'in_progress' ? 'Resume Study' : 'Begin Module'}
-                    </Button>
-                  </Link>
-               </div>
-            </div>
-          ))}
+                </AccordionTrigger>
+                <AccordionContent className="pb-8">
+                  <div className="grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3 pt-4">
+                    {(curriculum.lessons || []).map((lesson, lIdx) => (
+                      <div key={lesson.id} className="bg-slate-50 border border-slate-100 p-6 rounded-[1.5rem] hover:shadow-md transition-all flex flex-col justify-between">
+                        <div className="mb-6 space-y-3">
+                          <div className="flex justify-between items-start">
+                             <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 bg-white px-2.5 py-1 border border-slate-100 rounded-full">
+                               Lesson {lIdx + 1}
+                             </span>
+                             {lesson.status === 'completed' ? (
+                              <div className="w-6 h-6 bg-emerald-100 flex items-center justify-center text-emerald-600 rounded-full shadow-inner">
+                                 <CheckCircle className="w-3 h-3" strokeWidth={3} />
+                              </div>
+                             ) : lesson.status === 'in_progress' ? (
+                              <div className="w-6 h-6 bg-blue-100 flex items-center justify-center text-blue-600 rounded-full animate-pulse">
+                                 <Clock className="w-3 h-3" strokeWidth={3} />
+                              </div>
+                             ) : null}
+                          </div>
+                          <h5 className="font-bold text-slate-800 text-lg leading-tight tracking-tight">
+                             {lesson.module_code && <span className="mr-2 text-slate-500 text-xs font-sans bg-slate-200/50 px-1.5 py-0.5 rounded">{lesson.module_code}</span>}
+                             {lesson.title}
+                          </h5>
+                          <p className="text-xs text-slate-500 font-medium line-clamp-2">{lesson.description}</p>
+                        </div>
+                        <Link href={`/learner/modules/${lesson.id}`} className="block mt-auto">
+                          <Button 
+                            className={cn(
+                              "w-full h-10 rounded-xl text-xs font-bold transition-all shadow-sm",
+                              lesson.status === 'completed' 
+                                ? "bg-white border border-slate-200 text-slate-600 hover:bg-slate-100" 
+                                : "bg-blue-600 hover:bg-blue-700 text-white"
+                            )}
+                          >
+                            {lesson.status === 'completed' ? 'Re-examine' : 
+                             lesson.status === 'in_progress' ? 'Resume Study' : 'Begin Study'}
+                          </Button>
+                        </Link>
+                      </div>
+                    ))}
+                    {(!curriculum.lessons || curriculum.lessons.length === 0) && (
+                      <div className="col-span-full py-10 text-center text-slate-400 font-serif italic text-sm border border-dashed border-slate-200 rounded-[1.5rem]">
+                        No lessons published in this curriculum yet.
+                      </div>
+                    )}
+                  </div>
+                </AccordionContent>
+              </AccordionItem>
+            ))}
+          </Accordion>
         </div>
       </div>
     </div>

@@ -111,6 +111,19 @@ export function PdfViewer({ path, moduleId, teachers = [], defaultTeacherId = ''
     })
   }
 
+  function processAdminDownload() {
+    if (!url) return
+    
+    // Trigger download synchronously IMMEDIATELY to bypass iOS Safari popup blockers
+    const link = document.createElement('a')
+    link.href = url
+    link.target = '_blank'
+    link.download = 'true'
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+  }
+
   if (error) {
     return (
       <div className="p-12 text-center border border-dashed border-red-100 bg-red-50/30 flex flex-col items-center gap-4">
@@ -126,12 +139,12 @@ export function PdfViewer({ path, moduleId, teachers = [], defaultTeacherId = ''
   return (
     <div id="pdf-container" className="flex flex-col space-y-8 animate-in fade-in duration-700">
       {/* Header / Actions */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-50 pb-4 md:pb-6 min-h-[60px]">
-        <div className="flex items-center gap-2">
-           <div className="bg-slate-900 text-white px-3 py-1 text-[10px] font-bold uppercase tracking-widest leading-none">
-             Notes
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-4 md:pb-6 min-h-[60px]">
+        <div className="flex items-center gap-3">
+           <div className="bg-primary/10 text-primary px-3 py-1 rounded-full text-xs font-medium">
+             PDF Document
            </div>
-           <span className={cn("text-[10px] font-bold text-slate-400 uppercase tracking-widest transition-opacity", numPages ? "opacity-100" : "opacity-0")}>
+           <span className={cn("text-sm text-muted-foreground font-medium transition-opacity", numPages ? "opacity-100" : "opacity-0")}>
              Page {pageNumber} of {numPages || 1}
            </span>
         </div>
@@ -158,14 +171,22 @@ export function PdfViewer({ path, moduleId, teachers = [], defaultTeacherId = ''
             </Button>
           </div>
 
-          {defaultTeacherId ? (
+          {allowDownload ? (
+            <Button 
+              variant="outline" 
+              onClick={processAdminDownload}
+              className={cn("h-9 px-4 transition-all", !url && "opacity-0 pointer-events-none hidden sm:inline-flex")}
+            >
+              <Download className="w-4 h-4 mr-2" /> Download PDF
+            </Button>
+          ) : defaultTeacherId ? (
             <Button 
               variant="outline" 
               onClick={() => processDownload(defaultTeacherId)}
               disabled={isDownloading}
-              className={cn("h-9 px-4 text-[11px] font-bold uppercase tracking-widest text-slate-500 hover:text-slate-900 bg-slate-50 border-slate-100 transition-all hover:bg-slate-100", (!url || isDownloading) && "opacity-0 pointer-events-none hidden sm:inline-flex")}
+              className={cn("h-9 px-4 transition-all", (!url || isDownloading) && "opacity-0 pointer-events-none hidden sm:inline-flex")}
             >
-              {isDownloading ? <Loader2 className="w-3.5 h-3.5 mr-2 animate-spin" /> : <Download className="w-3.5 h-3.5 mr-2" />} 
+              {isDownloading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Download className="w-4 h-4 mr-2" />} 
               {isDownloading ? 'Downloading...' : 'Download PDF'}
             </Button>
           ) : (
@@ -173,9 +194,9 @@ export function PdfViewer({ path, moduleId, teachers = [], defaultTeacherId = ''
               <DialogTrigger render={
                 <Button 
                   variant="outline" 
-                  className={cn("h-9 px-4 text-[11px] font-bold uppercase tracking-widest text-slate-500 hover:text-slate-900 bg-slate-50 border-slate-100 transition-all hover:bg-slate-100", !url && "opacity-0 pointer-events-none hidden sm:inline-flex")}
+                  className={cn("h-9 px-4 transition-all", !url && "opacity-0 pointer-events-none hidden sm:inline-flex")}
                 >
-                  <Download className="w-3.5 h-3.5 mr-2" /> Download PDF
+                  <Download className="w-4 h-4 mr-2" /> Download PDF
                 </Button>
               } />
               <DialogContent className="sm:max-w-[425px]">
@@ -213,8 +234,8 @@ export function PdfViewer({ path, moduleId, teachers = [], defaultTeacherId = ''
       <div id="pdf-viewport" className="relative flex flex-col items-center bg-slate-50/50 p-4 md:p-8 border border-slate-100 shadow-inner group min-h-[400px] w-full overflow-hidden rounded-xl md:rounded-2xl">
         {loadingUrl ? (
           <div className="p-20 text-center flex flex-col items-center justify-center space-y-4 my-auto h-full">
-            <Loader2 className="w-8 h-8 text-slate-400 animate-spin" />
-            <p className="text-slate-400 italic text-sm">Preparing study notes...</p>
+            <Loader2 className="w-8 h-8 text-muted-foreground animate-spin" />
+            <p className="text-muted-foreground text-sm">Preparing study notes...</p>
           </div>
         ) : url ? (
           <Document
@@ -222,8 +243,8 @@ export function PdfViewer({ path, moduleId, teachers = [], defaultTeacherId = ''
             onLoadSuccess={onDocumentLoadSuccess}
             loading={
               <div className="p-20 flex flex-col items-center gap-4">
-                <Loader2 className="w-6 h-6 text-slate-300 animate-spin" />
-                <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Rendering document...</p>
+                <Loader2 className="w-6 h-6 text-muted-foreground animate-spin" />
+                <p className="text-sm text-muted-foreground">Rendering document...</p>
               </div>
             }
             className="flex flex-col items-center gap-8 w-full max-w-full"
@@ -245,9 +266,8 @@ export function PdfViewer({ path, moduleId, teachers = [], defaultTeacherId = ''
       </div>
 
       {/* Footer hint */}
-      <div className="flex justify-center items-center gap-2 py-6 border-t border-slate-50">
-         <span className="w-1.5 h-1.5 rounded-full bg-emerald-500/50" />
-         <p className="text-[10px] font-bold text-slate-300 uppercase tracking-[0.2em] italic">Harvest Generation Document Viewer</p>
+      <div className="flex justify-center items-center gap-2 py-6 border-t">
+         <p className="text-xs text-muted-foreground font-medium">Harvest Generation Document Viewer</p>
       </div>
     </div>
   )
