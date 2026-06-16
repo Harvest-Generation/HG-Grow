@@ -71,7 +71,7 @@ export default function LoginPage() {
           <div className="text-center mb-8">
             <div className="flex justify-center mb-5">
               <div className="relative w-16 h-16 drop-shadow-md">
-                <Image src="/hg-logo.png" alt="Harvest Generation" fill className="object-cover rounded-2xl" />
+                <Image src="/hg-logo.png" alt="Harvest Generation" fill sizes="64px" className="object-cover rounded-2xl" />
               </div>
             </div>
             <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 bg-clip-text text-transparent bg-gradient-to-br from-slate-900 to-slate-600">
