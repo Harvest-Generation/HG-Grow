@@ -355,3 +355,31 @@ export async function verifyAuthOTP(input: VerifyOtpInput): Promise<ActionResult
     return { success: false, error: 'Operation failed. Please try again.' }
   }
 }
+
+export async function updateProfileName(fullName: string): Promise<ActionResult<void>> {
+  try {
+    if (!fullName || fullName.trim().length < 2) {
+      return { success: false, error: 'Name must be at least 2 characters long.' }
+    }
+
+    const supabase = await createServerClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    
+    if (!user) {
+      return { success: false, error: 'Unauthenticated' }
+    }
+
+    const { error } = await supabase
+      .from('users')
+      .update({ full_name: fullName.trim() })
+      .eq('id', user.id)
+
+    if (error) throw error
+
+    revalidatePath('/', 'layout')
+    return { success: true, data: undefined }
+  } catch (err) {
+    console.error('[updateProfileName]', err)
+    return { success: false, error: 'Failed to update name. Please try again.' }
+  }
+}

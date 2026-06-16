@@ -139,6 +139,7 @@ export default function LoginPage() {
                     value={code}
                     onChange={e => setCode(e.target.value.replace(/\D/g, ''))}
                     placeholder="000000"
+                    autoComplete="one-time-code"
                     autoFocus
                     disabled={isPending}
                     className="h-14 text-center text-2xl tracking-[0.5em] font-bold rounded-xl border-slate-200/60 bg-slate-50 focus-visible:ring-blue-500/50 shadow-inner"
@@ -170,6 +171,16 @@ export default function LoginPage() {
             )}
           </div>
         </div>
+      </div>
+      
+      {/* Admin Access Link */}
+      <div className="mt-6 text-center">
+        <a 
+          href="/admin/login" 
+          className="text-xs font-medium text-slate-400 hover:text-slate-600 transition-colors uppercase tracking-widest"
+        >
+          System Administrator
+        </a>
       </div>
     </div>
   )
