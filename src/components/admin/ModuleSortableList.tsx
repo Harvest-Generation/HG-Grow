@@ -95,23 +95,23 @@ export function ModuleSortableList({ initialModules }: ModuleSortableListProps) 
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row items-center gap-4">
         <div className="relative flex-1 group w-full">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 group-focus-within:text-blue-500 transition-colors" />
           <Input 
             placeholder="Search curriculum..." 
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 h-10 w-full lg:w-[400px]" 
+            className="pl-11 h-12 w-full lg:w-[450px] rounded-md text-base shadow-sm border-slate-200 focus-visible:ring-blue-500 transition-all" 
           />
         </div>
-        <div className="w-full md:w-[200px]">
+        <div className="w-full md:w-[220px]">
           <Select value={categoryFilter} onValueChange={(val) => setCategoryFilter(val || 'all')}>
-            <SelectTrigger className="h-10">
+            <SelectTrigger className="h-12 px-4 rounded-md text-base font-medium shadow-sm border-slate-200 bg-white hover:bg-slate-50 transition-colors focus:ring-blue-500 capitalize">
               <SelectValue placeholder="Filter category" />
             </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Categories</SelectItem>
+            <SelectContent className="rounded-md border-slate-200 shadow-lg">
+              <SelectItem value="all" className="py-2.5 cursor-pointer hover:bg-slate-50">All Categories</SelectItem>
               {categories.map((c: any) => (
-                <SelectItem key={c} value={c}>{c}</SelectItem>
+                <SelectItem key={c} value={c} className="py-2.5 cursor-pointer hover:bg-slate-50 capitalize">{c}</SelectItem>
               ))}
             </SelectContent>
           </Select>

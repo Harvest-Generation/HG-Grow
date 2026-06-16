@@ -46,16 +46,27 @@ export default async function LearnerModulePage({ params }: { params: Promise<{ 
   const { createAdminClient } = await import('@/lib/supabase/admin')
   const adminClient = createAdminClient()
 
-  // Get assigned teacher for default
-  const { data: assignment } = await adminClient
-    .from('teacher_assignments')
-    .select('teacher_id, teacher:users!teacher_assignments_teacher_id_fkey(full_name)')
+  // Get assigned teacher specifically for this module
+  const { data: moduleProgress } = await adminClient
+    .from('learner_progress')
+    .select('teacher_id, teacher:users!learner_progress_teacher_id_fkey(full_name)')
     .eq('learner_id', user.id)
-    .eq('is_active', true)
+    .eq('module_id', id)
     .maybeSingle()
 
-  const teacherData = assignment?.teacher as any
-  const assignedTeacherId = assignment?.teacher_id || ''
+  let assignedTeacherId = moduleProgress?.teacher_id
+
+  // Fallback to legacy assignment if no module-specific teacher is found
+  if (!assignedTeacherId) {
+    const { data: assignment } = await adminClient
+      .from('teacher_assignments')
+      .select('teacher_id, teacher:users!teacher_assignments_teacher_id_fkey(full_name)')
+      .eq('learner_id', user.id)
+      .eq('is_active', true)
+      .maybeSingle()
+      
+    assignedTeacherId = assignment?.teacher_id
+  }
 
   const { getTeachersList } = await import('@/lib/actions/teacher.actions')
   const result = await getTeachersList()
@@ -63,7 +74,7 @@ export default async function LearnerModulePage({ params }: { params: Promise<{ 
 
   return (
     <div className="max-w-4xl mx-auto py-12 px-6 sm:px-8">
-      <TeacherPromptDialog teachers={teachers} defaultOpen={!assignedTeacherId} />
+      <TeacherPromptDialog teachers={teachers} defaultOpen={!assignedTeacherId} moduleId={moduleData.id} />
       <div className="mb-10 text-center flex flex-col items-center">
         <h1 className="text-4xl font-extrabold text-slate-800 tracking-tight mb-4 flex items-center justify-center gap-3 flex-wrap">
           {moduleData.module_code && (
@@ -98,7 +109,7 @@ export default async function LearnerModulePage({ params }: { params: Promise<{ 
 
       <div className="bg-white rounded-2xl sm:rounded-xl shadow-sm border p-2 sm:p-8 overflow-hidden">
         {(enVersion || zhVersion) ? (
-          <PdfViewerWrapper enPath={enVersion?.storage_path} zhPath={zhVersion?.storage_path} moduleId={moduleData.id} teachers={teachers} defaultTeacherId={assignedTeacherId} />
+          <PdfViewerWrapper enPath={enVersion?.storage_path} zhPath={zhVersion?.storage_path} moduleId={moduleData.id} teachers={teachers} defaultTeacherId={assignedTeacherId || ''} />
         ) : (
             <div className="text-center py-20 flex flex-col items-center">
               <h3 className="text-xl font-bold text-slate-800">No content available</h3>

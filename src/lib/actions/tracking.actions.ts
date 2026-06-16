@@ -13,6 +13,7 @@ export interface TrackingEntry {
   daysSinceActivity: number
   status: 'not_started' | 'in_progress' | 'completed' | 'overdue'
   reminderDays: number | null
+  cohortLabel: string | null
 }
 
 export async function getTrackingData(): Promise<ActionResult<TrackingEntry[]>> {
@@ -53,6 +54,7 @@ export async function getTrackingData(): Promise<ActionResult<TrackingEntry[]>> 
         learner_id,
         status,
         updated_at,
+        cohort_label,
         modules(id, title, reminder_days)
       `)
       .order('updated_at', { ascending: false })
@@ -74,8 +76,10 @@ export async function getTrackingData(): Promise<ActionResult<TrackingEntry[]>> 
       let latestModuleTitle = null
       let latestModuleId = null
       let reminderDays = null
+      let cohortLabel = null
 
       if (learnerProgress) {
+        cohortLabel = learnerProgress.cohort_label
         const lastUpdated = new Date(learnerProgress.updated_at)
         daysSinceActivity = Math.floor((now.getTime() - lastUpdated.getTime()) / (1000 * 60 * 60 * 24))
         computedStatus = learnerProgress.status as 'in_progress' | 'completed' | 'not_started'
@@ -103,7 +107,8 @@ export async function getTrackingData(): Promise<ActionResult<TrackingEntry[]>> 
         latestModuleId,
         daysSinceActivity,
         status: computedStatus,
-        reminderDays
+        reminderDays,
+        cohortLabel
       })
     }
 

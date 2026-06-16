@@ -177,7 +177,7 @@ export async function getTeachersList(): Promise<ActionResult<{ id: string; full
   }
 }
 
-export async function autoAssignTeacher(teacherId: string): Promise<ActionResult> {
+export async function autoAssignTeacher(teacherId: string, moduleId?: string): Promise<ActionResult> {
   try {
     const supabase = await createServerClient()
     const { data: { user }, error: userError } = await supabase.auth.getUser()
@@ -188,29 +188,56 @@ export async function autoAssignTeacher(teacherId: string): Promise<ActionResult
     const { createAdminClient } = await import('@/lib/supabase/admin')
     const adminClient = createAdminClient()
 
+    // Ensure the teacher-learner relationship is active in teacher_assignments
     const { data: existing } = await adminClient
       .from('teacher_assignments')
-      .select('id')
+      .select('id, is_active')
       .eq('learner_id', user.id)
       .eq('teacher_id', teacherId)
       .single()
 
-    if (existing) return { success: true, data: undefined }
+    if (!existing) {
+      const { error } = await adminClient
+        .from('teacher_assignments')
+        .insert({
+          teacher_id: teacherId,
+          learner_id: user.id,
+          is_active: true
+        })
+      if (error) throw error
+    } else if (!existing.is_active) {
+      await adminClient
+        .from('teacher_assignments')
+        .update({ is_active: true })
+        .eq('id', existing.id)
+    }
 
-    await adminClient
-      .from('teacher_assignments')
-      .update({ is_active: false })
-      .eq('learner_id', user.id)
-
-    const { error } = await adminClient
-      .from('teacher_assignments')
-      .insert({
-        teacher_id: teacherId,
-        learner_id: user.id,
-        is_active: true
-      })
-
-    if (error) throw error
+    // If moduleId is provided, link this specific module to the chosen teacher
+    if (moduleId) {
+      // Create or update progress for this module to include the teacher_id
+      const { data: existingProgress } = await adminClient
+        .from('learner_progress')
+        .select('id')
+        .eq('learner_id', user.id)
+        .eq('module_id', moduleId)
+        .single()
+        
+      if (existingProgress) {
+        await adminClient
+          .from('learner_progress')
+          .update({ teacher_id: teacherId })
+          .eq('id', existingProgress.id)
+      } else {
+        await adminClient
+          .from('learner_progress')
+          .insert({
+            learner_id: user.id,
+            module_id: moduleId,
+            status: 'in_progress',
+            teacher_id: teacherId
+          })
+      }
+    }
 
     // Upgrade role if necessary
     const { data: targetUser } = await adminClient

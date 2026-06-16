@@ -67,3 +67,32 @@ export async function updateProfile(input: ProfileInput): Promise<ActionResult> 
     return { success: false, error: 'Failed to update profile' }
   }
 }
+
+export async function updateCohort(userId: string, cohortLabel: string): Promise<ActionResult> {
+  try {
+    const supabase = await createServerClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return { success: false, error: 'Unauthenticated' }
+
+    const { data: caller } = await supabase.from('users').select('role').eq('id', user.id).single()
+    if (caller?.role !== 'admin') return { success: false, error: 'Unauthorized' }
+
+    const { createAdminClient } = await import('@/lib/supabase/admin')
+    const adminClient = createAdminClient()
+
+    // Upsert learner profile
+    const { error } = await adminClient
+      .from('learner_profiles')
+      .upsert({ user_id: userId, cohort_label: cohortLabel || null })
+
+    if (error) throw error
+
+    revalidatePath(`/admin/users/${userId}`)
+    revalidatePath('/admin/users')
+    
+    return { success: true, data: undefined }
+  } catch (err: any) {
+    console.error('[updateCohort]', err)
+    return { success: false, error: 'Failed to update cohort' }
+  }
+}

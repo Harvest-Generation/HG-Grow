@@ -46,15 +46,15 @@ export function UserManagementTable({ initialUsers }: UserManagementTableProps) 
             placeholder="Search by Name or Email..." 
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-11 h-12 w-full lg:w-[450px] rounded-xl text-base shadow-sm border-slate-200 focus-visible:ring-blue-500 transition-all" 
+            className="pl-11 h-12 w-full lg:w-[450px] rounded-md text-base shadow-sm border-slate-200 focus-visible:ring-blue-500 transition-all" 
           />
         </div>
         <div className="w-full md:w-[220px]">
           <Select value={roleFilter} onValueChange={(val) => setRoleFilter(val || 'all')}>
-            <SelectTrigger className="h-12 px-4 rounded-xl text-base font-medium shadow-sm border-slate-200 bg-white hover:bg-slate-50 transition-colors focus:ring-blue-500 capitalize">
+            <SelectTrigger className="h-12 px-4 rounded-md text-base font-medium shadow-sm border-slate-200 bg-white hover:bg-slate-50 transition-colors focus:ring-blue-500 capitalize">
               <SelectValue placeholder="Filter by Role" />
             </SelectTrigger>
-            <SelectContent className="rounded-xl border-slate-200 shadow-lg">
+            <SelectContent className="rounded-md border-slate-200 shadow-lg">
               <SelectItem value="all" className="py-2.5 cursor-pointer hover:bg-slate-50">All Roles</SelectItem>
               <SelectItem value="admin" className="py-2.5 cursor-pointer hover:bg-slate-50">Admin</SelectItem>
               <SelectItem value="teacher" className="py-2.5 cursor-pointer hover:bg-slate-50">Teacher</SelectItem>

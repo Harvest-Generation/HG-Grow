@@ -12,9 +12,10 @@ import { toast } from 'sonner'
 interface TeacherPromptDialogProps {
   teachers: { id: string; full_name: string | null }[]
   defaultOpen: boolean
+  moduleId?: string
 }
 
-export function TeacherPromptDialog({ teachers, defaultOpen }: TeacherPromptDialogProps) {
+export function TeacherPromptDialog({ teachers, defaultOpen, moduleId }: TeacherPromptDialogProps) {
   const [open, setOpen] = useState(defaultOpen)
   const [teacherId, setTeacherId] = useState('')
   const [isPending, startTransition] = useTransition()
@@ -29,7 +30,7 @@ export function TeacherPromptDialog({ teachers, defaultOpen }: TeacherPromptDial
     }
 
     startTransition(async () => {
-      const result = await autoAssignTeacher(teacherId)
+      const result = await autoAssignTeacher(teacherId, moduleId)
       if (!result.success) {
         toast.error(result.error)
         return

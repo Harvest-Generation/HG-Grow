@@ -102,8 +102,14 @@ export function PdfViewer({ enPath, zhPath, moduleId, teachers = [], defaultTeac
   function processDownload(selectedTeacherId: string) {
     if (!url) return
     
-    // Trigger download synchronously IMMEDIATELY to bypass iOS Safari popup blockers
-    window.open(url, '_blank')
+    // Trigger download using an anchor tag to ensure new tab/download behavior
+    const a = document.createElement('a')
+    a.href = url
+    a.target = '_blank'
+    a.download = ''
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
 
     // Log the download asynchronously (fire-and-forget)
     setIsDownloading(true)
@@ -115,8 +121,14 @@ export function PdfViewer({ enPath, zhPath, moduleId, teachers = [], defaultTeac
   function processAdminDownload() {
     if (!url) return
     
-    // Trigger download synchronously IMMEDIATELY to bypass iOS Safari popup blockers
-    window.open(url, '_blank')
+    // Trigger download using an anchor tag to ensure new tab/download behavior
+    const a = document.createElement('a')
+    a.href = url
+    a.target = '_blank'
+    a.download = ''
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
   }
 
   if (error) {

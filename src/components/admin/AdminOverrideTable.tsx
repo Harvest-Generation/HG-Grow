@@ -5,6 +5,7 @@ import { MarkCompleteButton } from '@/components/modules/MarkCompleteButton'
 import { Sparkles, CheckSquare, Square } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { markModuleComplete } from '@/lib/actions/progress.actions'
+import { ModuleCohortEditor } from '@/components/admin/ModuleCohortEditor'
 import { toast } from 'sonner'
 
 interface AdminOverrideTableProps {
@@ -95,6 +96,7 @@ export function AdminOverrideTable({ learnerId, allModules }: AdminOverrideTable
               <th className="w-16 px-8 py-5"></th>
               <th className="px-8 py-5 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Module</th>
               <th className="px-8 py-5 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Status</th>
+              <th className="px-8 py-5 text-[10px] font-bold text-slate-400 uppercase tracking-widest text-right">Event Cohort</th>
               <th className="px-8 py-5 text-[10px] font-bold text-slate-400 uppercase tracking-widest text-right">Admin Action</th>
             </tr>
           </thead>
@@ -124,13 +126,16 @@ export function AdminOverrideTable({ learnerId, allModules }: AdminOverrideTable
                   </span>
                 </td>
                 <td className="px-8 py-6 text-right">
+                  <ModuleCohortEditor learnerId={learnerId} moduleId={m.id} currentCohort={m.cohort_label} />
+                </td>
+                <td className="px-8 py-6 text-right">
                   <MarkCompleteButton learnerId={learnerId} moduleId={m.id} currentStatus={m.status} />
                 </td>
               </tr>
             ))}
             {(!allModules || allModules.length === 0) && (
               <tr>
-                <td colSpan={4} className="px-8 py-20 text-slate-400 text-center italic">
+                <td colSpan={5} className="px-8 py-20 text-slate-400 text-center italic">
                   <div className="flex flex-col items-center justify-center space-y-3">
                     <Sparkles className="w-6 h-6 text-slate-300" />
                     <span>No modules available to track.</span>

@@ -46,23 +46,23 @@ export function TeacherLearnersTable({ initialLearners }: { initialLearners: Lea
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row items-center gap-4">
         <div className="relative flex-1 group w-full">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 group-focus-within:text-blue-500 transition-colors" />
           <Input 
             placeholder="Search by name or email..." 
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 h-10 w-full lg:w-[400px]" 
+            className="pl-11 h-12 w-full lg:w-[450px] rounded-md text-base shadow-sm border-slate-200 focus-visible:ring-blue-500 transition-all" 
           />
         </div>
-        <div className="w-full md:w-[180px]">
+        <div className="w-full md:w-[220px]">
           <Select value={statusFilter} onValueChange={(val) => setStatusFilter(val || 'all')}>
-            <SelectTrigger className="h-10">
+            <SelectTrigger className="h-12 px-4 rounded-md text-base font-medium shadow-sm border-slate-200 bg-white hover:bg-slate-50 transition-colors focus:ring-blue-500 capitalize">
               <SelectValue placeholder="Filter Status" />
             </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Statuses</SelectItem>
-              <SelectItem value="active">Active</SelectItem>
-              <SelectItem value="inactive">Inactive</SelectItem>
+            <SelectContent className="rounded-md border-slate-200 shadow-lg">
+              <SelectItem value="all" className="py-2.5 cursor-pointer hover:bg-slate-50">All Statuses</SelectItem>
+              <SelectItem value="active" className="py-2.5 cursor-pointer hover:bg-slate-50">Active</SelectItem>
+              <SelectItem value="inactive" className="py-2.5 cursor-pointer hover:bg-slate-50">Inactive</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -135,12 +135,19 @@ export function TeacherLearnersTable({ initialLearners }: { initialLearners: Lea
                     <TableCell className="text-xs text-muted-foreground py-4">
                       {learner.lastActive ? formatDistanceToNow(new Date(learner.lastActive), { addSuffix: true }) : 'Never'}
                     </TableCell>
-                    <TableCell className="text-right py-4 px-6">
-                      <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-primary" asChild>
-                        <Link href={`/teacher/learners/${learner.id}`}>
+                    <TableCell className="text-right py-4 px-6 align-middle">
+                      <div className="flex justify-end items-center">
+                        <Link 
+                          href={`/teacher/learners/${learner.id}`}
+                          className={cn(
+                            "inline-flex items-center justify-center whitespace-nowrap",
+                            "h-7 px-2.5 rounded-[min(var(--radius-md),12px)] text-[0.8rem] font-medium",
+                            "text-muted-foreground hover:bg-muted hover:text-primary transition-colors"
+                          )}
+                        >
                           Manage <ChevronRight className="w-4 h-4 ml-1" />
                         </Link>
-                      </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))

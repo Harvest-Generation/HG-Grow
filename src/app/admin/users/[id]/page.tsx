@@ -46,7 +46,8 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
       id: m.id,
       title: m.title,
       parent_id: m.parent_id,
-      status: p?.status || 'not_started'
+      status: p?.status || 'not_started',
+      cohort_label: p?.cohort_label || ''
     }
   }).filter(m => m.parent_id) // Only show lessons, not parent curriculum categories
 

@@ -142,12 +142,20 @@ export default async function TeacherDashboard() {
                             {learner.status}
                           </span>
                         </td>
-                        <td className="py-5 text-right pr-8">
-                          <Button variant="outline" size="sm" className="rounded-full text-xs font-bold text-slate-500 hover:text-blue-600 hover:bg-blue-50 border-slate-200 shadow-sm transition-all" asChild>
-                            <Link href={`/teacher/learners/${learner.id}`}>
+                        <td className="py-5 text-right pr-8 align-middle">
+                          <div className="flex justify-end items-center h-full mt-1">
+                            <Link 
+                              href={`/teacher/learners/${learner.id}`}
+                              className={cn(
+                                "inline-flex items-center justify-center whitespace-nowrap",
+                                "h-7 px-2.5 rounded-full text-xs font-bold text-slate-500",
+                                "hover:text-blue-600 hover:bg-blue-50 border border-slate-200",
+                                "shadow-sm transition-all bg-white"
+                              )}
+                            >
                                Manage
                             </Link>
-                          </Button>
+                          </div>
                         </td>
                       </tr>
                     ))

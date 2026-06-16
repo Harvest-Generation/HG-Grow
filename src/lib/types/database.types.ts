@@ -128,6 +128,8 @@ export type Database = {
           started_at: string | null
           status: string
           updated_at: string
+          teacher_id: string | null
+          cohort_label: string | null
         }
         Insert: {
           completed_at?: string | null
@@ -140,6 +142,8 @@ export type Database = {
           started_at?: string | null
           status?: string
           updated_at?: string
+          teacher_id?: string | null
+          cohort_label?: string | null
         }
         Update: {
           completed_at?: string | null
@@ -152,8 +156,17 @@ export type Database = {
           started_at?: string | null
           status?: string
           updated_at?: string
+          teacher_id?: string | null
+          cohort_label?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "learner_progress_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "learner_progress_learner_id_fkey"
             columns: ["learner_id"]

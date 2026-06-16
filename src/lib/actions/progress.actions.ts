@@ -124,3 +124,50 @@ export async function saveModuleReflection(moduleId: string, reflection: string)
     return { success: false, error: 'Failed to save reflection.' }
   }
 }
+
+export async function updateModuleCohort(learnerId: string, moduleId: string, cohortLabel: string): Promise<ActionResult> {
+  try {
+    const supabase = await createServerClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return { success: false, error: 'Unauthenticated' }
+
+    const { data: caller } = await supabase.from('users').select('role').eq('id', user.id).single()
+    if (caller?.role !== 'admin') return { success: false, error: 'Unauthorized' }
+
+    const { createAdminClient } = await import('@/lib/supabase/admin')
+    const adminClient = createAdminClient()
+
+    // check if progress exists
+    const { data: existing } = await adminClient
+      .from('learner_progress')
+      .select('id')
+      .eq('learner_id', learnerId)
+      .eq('module_id', moduleId)
+      .maybeSingle()
+
+    if (existing) {
+      const { error } = await adminClient
+        .from('learner_progress')
+        .update({ cohort_label: cohortLabel || null })
+        .eq('id', existing.id)
+      if (error) throw error
+    } else {
+      const { error } = await adminClient
+        .from('learner_progress')
+        .insert({
+          learner_id: learnerId,
+          module_id: moduleId,
+          status: 'not_started',
+          cohort_label: cohortLabel || null
+        })
+      if (error) throw error
+    }
+
+    revalidatePath(`/admin/users/${learnerId}`)
+    revalidatePath('/admin/tracking')
+    return { success: true, data: undefined }
+  } catch (err: any) {
+    console.error('[updateModuleCohort]', err)
+    return { success: false, error: 'Failed to update cohort' }
+  }
+}
