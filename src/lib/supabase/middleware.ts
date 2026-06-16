@@ -31,7 +31,7 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser()
 
-  const isAuthPage = request.nextUrl.pathname.startsWith('/login') || request.nextUrl.pathname.startsWith('/register') || request.nextUrl.pathname.startsWith('/auth')
+  const isAuthPage = (request.nextUrl.pathname.startsWith('/login') || request.nextUrl.pathname.startsWith('/register') || request.nextUrl.pathname.startsWith('/auth')) && !request.nextUrl.pathname.startsWith('/auth/callback')
   const isPublicPage = request.nextUrl.pathname === '/'
   
   if (!user && !isAuthPage && !isPublicPage) {
@@ -42,13 +42,6 @@ export async function updateSession(request: NextRequest) {
   }
   
   if (user) {
-    if (isAuthPage) {
-       // redirect authenticated users away from /login and /register
-       const url = request.nextUrl.clone()
-       url.pathname = '/learner' // default, but role-based might redirect further
-       return NextResponse.redirect(url)
-    }
-
     // Role-based path enforcement
     const { data: profile } = await supabase
       .from('users')
@@ -57,6 +50,15 @@ export async function updateSession(request: NextRequest) {
       .single()
 
     const role = profile?.role || 'learner'
+
+    if (isAuthPage) {
+       // redirect authenticated users away from /login and /register
+       const url = request.nextUrl.clone()
+       url.pathname = `/${role}`
+       return NextResponse.redirect(url)
+    }
+
+
     const isAdminPath = request.nextUrl.pathname.startsWith('/admin')
     const isTeacherPath = request.nextUrl.pathname.startsWith('/teacher')
 

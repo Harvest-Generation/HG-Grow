@@ -1,20 +1,28 @@
-import { NextResponse } from 'next/server'
 import { createServerClient } from '@/lib/supabase/server'
+import { NextResponse } from 'next/server'
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url)
   const code = searchParams.get('code')
-  // if "next" is in param, use it as the redirect URL
-  const next = searchParams.get('next') ?? '/'
 
   if (code) {
     const supabase = await createServerClient()
-    const { error } = await supabase.auth.exchangeCodeForSession(code)
-    if (!error) {
-      return NextResponse.redirect(`${origin}${next}`)
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code)
+    
+    if (!error && data?.session) {
+      // Fetch role from users table to redirect correctly
+      const { data: userRow } = await supabase
+        .from('users')
+        .select('role')
+        .eq('id', data.session.user.id)
+        .single()
+        
+      const role = userRow?.role ?? 'learner'
+      
+      return NextResponse.redirect(`${origin}/${role}`)
     }
   }
 
-  // return the user to an error page with instructions
-  return NextResponse.redirect(`${origin}/login?error=Invalid+or+expired+token`)
+  // return the user to an error page or login with an error
+  return NextResponse.redirect(`${origin}/login?error=Could not authenticate`)
 }

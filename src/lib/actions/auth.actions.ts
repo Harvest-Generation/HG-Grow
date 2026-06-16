@@ -10,7 +10,8 @@ import { requestResetSchema, updatePasswordSchema } from '@/lib/schemas/auth.sch
 import type { ActionResult, SessionUser, UserRole } from '@/lib/types/app.types'
 import type { CreateUserInput, UpdateUserRoleInput } from '@/lib/schemas/user.schema'
 import type { RequestResetInput, UpdatePasswordInput, SignUpInput } from '@/lib/schemas/auth.schemas'
-import { signUpSchema } from '@/lib/schemas/auth.schemas'
+import { signUpSchema, verifyOtpSchema, loginOtpSchema } from '@/lib/schemas/auth.schemas'
+import type { VerifyOtpInput, LoginOtpInput } from '@/lib/schemas/auth.schemas'
 
 export async function getSessionUser(): Promise<ActionResult<SessionUser>> {
   try {
@@ -281,6 +282,76 @@ export async function updatePassword(input: UpdatePasswordInput): Promise<Action
     return { success: true, data: undefined }
   } catch (err) {
     console.error('[updatePassword]', err)
+    return { success: false, error: 'Operation failed. Please try again.' }
+  }
+}
+
+export async function sendAuthOTP(email: string, type: 'magiclink' | 'otp'): Promise<ActionResult<void>> {
+  try {
+    const parsed = loginOtpSchema.safeParse({ email })
+    if (!parsed.success) return { success: false, error: parsed.error.issues[0].message }
+
+    const supabase = await createServerClient()
+    
+    if (type === 'magiclink') {
+      const { error } = await supabase.auth.signInWithOtp({
+        email: parsed.data.email,
+        options: {
+          shouldCreateUser: true,
+          emailRedirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback`,
+        },
+      })
+      if (error) throw error
+    } else {
+      const { error } = await supabase.auth.signInWithOtp({
+        email: parsed.data.email,
+        options: {
+          shouldCreateUser: true,
+        },
+      })
+      if (error) throw error
+    }
+
+    return { success: true, data: undefined }
+  } catch (err) {
+    console.error('[sendAuthOTP]', err)
+    return { success: false, error: 'Failed to send verification code. Please try again.' }
+  }
+}
+
+export async function verifyAuthOTP(input: VerifyOtpInput): Promise<ActionResult<{ role: string }>> {
+  try {
+    const parsed = verifyOtpSchema.safeParse(input)
+    if (!parsed.success) return { success: false, error: parsed.error.issues[0].message }
+
+    const supabase = await createServerClient()
+    const { data, error } = await supabase.auth.verifyOtp({
+      email: parsed.data.email,
+      token: parsed.data.code,
+      type: 'email',
+    })
+
+    if (error) {
+      return { success: false, error: 'Invalid or expired verification code.' }
+    }
+
+    if (!data.user) {
+      return { success: false, error: 'Verification failed. Please try again.' }
+    }
+
+    // Fetch role from users table
+    const { data: userRow } = await supabase
+      .from('users')
+      .select('role')
+      .eq('id', data.user.id)
+      .single()
+
+    const role = userRow?.role ?? 'learner'
+
+    revalidatePath('/', 'layout')
+    return { success: true, data: { role } }
+  } catch (err) {
+    console.error('[verifyAuthOTP]', err)
     return { success: false, error: 'Operation failed. Please try again.' }
   }
 }
