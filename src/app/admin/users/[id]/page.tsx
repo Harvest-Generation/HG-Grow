@@ -9,10 +9,9 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
   const { id } = await params
   const supabase = await createServerClient()
   
-  // Verify Admin
-  const { data: { session } } = await supabase.auth.getSession()
-  if (!session) return notFound()
-  const { data: caller } = await supabase.from('users').select('role').eq('id', session.user.id).single()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return notFound()
+  const { data: caller } = await supabase.from('users').select('role').eq('id', user.id).single()
   if (caller?.role !== 'admin') return notFound()
 
   // Get Learner

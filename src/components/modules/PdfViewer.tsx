@@ -60,7 +60,8 @@ export function PdfViewer({ enPath, zhPath, moduleId, teachers = [], defaultTeac
         setUrl(data.url)
         setPageNumber(1)
       } catch (err: any) {
-        setError(err.message)
+        if (err instanceof Error) setError(err.message)
+        else setError('Unknown error occurred')
       } finally {
         setLoadingUrl(false)
       }

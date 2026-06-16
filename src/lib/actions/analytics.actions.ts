@@ -22,14 +22,14 @@ export interface AnalyticsData {
 export async function getAdminAnalytics(): Promise<ActionResult<AnalyticsData>> {
   try {
     const supabase = await createServerClient()
-    const { data: { session } } = await supabase.auth.getSession()
-    if (!session) return { success: false, error: 'Unauthenticated' }
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return { success: false, error: 'Unauthenticated' }
 
     // Authorize caller
     const { data: caller } = await supabase
       .from('users')
       .select('role')
-      .eq('id', session.user.id)
+      .eq('id', user.id)
       .single()
     
     if (!caller || caller.role !== 'admin') {

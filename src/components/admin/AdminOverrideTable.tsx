@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { MarkCompleteButton } from '@/components/modules/MarkCompleteButton'
-import { Sparkles, CheckSquare, Square } from 'lucide-react'
+import { Sparkles, CheckSquare, Square, Clock, CheckCircle, Bell } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { markModuleComplete } from '@/lib/actions/progress.actions'
 import { ModuleCohortEditor } from '@/components/admin/ModuleCohortEditor'
@@ -96,7 +96,7 @@ export function AdminOverrideTable({ learnerId, allModules }: AdminOverrideTable
               <th className="w-16 px-8 py-5"></th>
               <th className="px-8 py-5 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Module</th>
               <th className="px-8 py-5 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Status</th>
-              <th className="px-8 py-5 text-[10px] font-bold text-slate-400 uppercase tracking-widest text-right">Event Cohort</th>
+              <th className="px-8 py-5 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Event Cohort</th>
               <th className="px-8 py-5 text-[10px] font-bold text-slate-400 uppercase tracking-widest text-right">Admin Action</th>
             </tr>
           </thead>
@@ -117,15 +117,32 @@ export function AdminOverrideTable({ learnerId, allModules }: AdminOverrideTable
                 </td>
                 <td className="px-8 py-6 font-bold text-slate-800">{m.title}</td>
                 <td className="px-8 py-6">
-                  <span className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest border ${
-                    m.status === 'completed' ? 'bg-emerald-50 text-emerald-600 border-emerald-200' :
-                    m.status === 'in_progress' ? 'bg-amber-50 text-amber-600 border-amber-200' :
-                    'bg-slate-50 text-slate-600 border-slate-200'
-                  }`}>
-                    {m.status.replace('_', ' ')}
-                  </span>
+                    {m.status === 'overdue' && (
+                      <div className="inline-flex items-center gap-2 bg-rose-50 px-3 py-1 rounded-full border border-rose-100 text-rose-600">
+                        <Bell className="w-3.5 h-3.5" />
+                        <span className="text-[10px] font-bold uppercase tracking-widest">Overdue</span>
+                      </div>
+                    )}
+                    {m.status === 'in_progress' && (
+                      <div className="inline-flex items-center gap-2 bg-blue-50 px-3 py-1 rounded-full border border-blue-100 text-blue-600">
+                        <Clock className="w-3.5 h-3.5" />
+                        <span className="text-[10px] font-bold uppercase tracking-widest">In Progress</span>
+                      </div>
+                    )}
+                    {m.status === 'completed' && (
+                      <div className="inline-flex items-center gap-2 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-100 text-emerald-600">
+                        <CheckCircle className="w-3.5 h-3.5" />
+                        <span className="text-[10px] font-bold uppercase tracking-widest">Completed</span>
+                      </div>
+                    )}
+                    {m.status === 'not_started' && (
+                      <div className="inline-flex items-center gap-2 bg-slate-50 px-3 py-1 rounded-full border border-slate-200 text-slate-500">
+                        <span className="w-2 h-2 rounded-full bg-slate-300" />
+                        <span className="text-[10px] font-bold uppercase tracking-widest">Pending</span>
+                      </div>
+                    )}
                 </td>
-                <td className="px-8 py-6 text-right">
+                <td className="px-8 py-6">
                   <ModuleCohortEditor learnerId={learnerId} moduleId={m.id} currentCohort={m.cohort_label} />
                 </td>
                 <td className="px-8 py-6 text-right">

@@ -56,7 +56,7 @@ export default async function AdminDashboard() {
   }
 
   return (
-    <div className="space-y-12 md:space-y-20 max-w-7xl mx-auto animate-in fade-in duration-700 pb-20">
+    <div className="space-y-12 md:space-y-20 animate-in fade-in duration-700 pb-20">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b pb-10">
         <div className="space-y-2 max-w-2xl">

@@ -138,13 +138,13 @@ export async function createUser(input: CreateUserInput): Promise<ActionResult<{
   try {
     // 1. Authenticate + authorize (admin only)
     const supabase = await createServerClient()
-    const { data: { session } } = await supabase.auth.getSession()
-    if (!session) return { success: false, error: 'Unauthenticated' }
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return { success: false, error: 'Unauthenticated' }
 
     const { data: caller } = await supabase
       .from('users')
       .select('role')
-      .eq('id', session.user.id)
+      .eq('id', user.id)
       .single()
 
     if (!caller || caller.role !== 'admin') {
@@ -212,13 +212,13 @@ export async function createUser(input: CreateUserInput): Promise<ActionResult<{
 export async function updateUserRole(input: UpdateUserRoleInput): Promise<ActionResult<void>> {
   try {
     const supabase = await createServerClient()
-    const { data: { session } } = await supabase.auth.getSession()
-    if (!session) return { success: false, error: 'Unauthenticated' }
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return { success: false, error: 'Unauthenticated' }
 
     const { data: caller } = await supabase
       .from('users')
       .select('role')
-      .eq('id', session.user.id)
+      .eq('id', user.id)
       .single()
 
     if (!caller || caller.role !== 'admin') {

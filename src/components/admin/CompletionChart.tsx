@@ -33,8 +33,8 @@ export function CompletionChart({ data }: CompletionChartProps) {
   }
 
   return (
-    <div className="w-full h-full min-h-[300px] mt-4">
-      <ResponsiveContainer width="100%" height="100%">
+    <div className="w-full mt-4">
+      <ResponsiveContainer width="100%" height={300}>
         <BarChart 
           data={data} 
           margin={{ top: 10, right: 10, left: -20, bottom: 0 }}

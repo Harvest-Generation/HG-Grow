@@ -170,7 +170,7 @@ export function AppLayout({ children, user }: AppLayoutProps) {
   )
 
   return (
-    <div className="flex min-h-screen bg-background text-foreground font-sans selection:bg-primary/5">
+    <div className="flex min-h-screen w-full bg-background text-foreground font-sans selection:bg-primary/5 overflow-x-hidden">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:block w-72 fixed inset-y-0 z-20 h-screen">
         {renderSidebar()}
@@ -178,11 +178,11 @@ export function AppLayout({ children, user }: AppLayoutProps) {
 
       {/* Main Content */}
       <main className={cn(
-        "flex-1 relative z-10 min-h-screen flex flex-col transition-all duration-300",
+        "flex-1 relative z-10 min-h-screen flex flex-col transition-all duration-300 w-full overflow-x-hidden",
         "lg:pl-72"
       )}>
         {/* Mobile Header */}
-        <header className="lg:hidden flex items-center justify-between h-16 px-6 border-b border-slate-100 sticky top-0 bg-white/95 backdrop-blur-md z-30">
+        <header className="lg:hidden flex items-center justify-between h-16 px-4 md:px-6 border-b border-slate-100 sticky top-0 bg-white/95 backdrop-blur-md z-30">
           <Link href={`/${user.role}`} className="flex items-center gap-2 group">
             <div className="relative group-hover:scale-105 transition-transform duration-300">
               <Image src="/hg-logo.png" alt="Harvest Generation" width={28} height={28} className="object-cover drop-shadow-sm rounded-lg" />
@@ -190,13 +190,9 @@ export function AppLayout({ children, user }: AppLayoutProps) {
             <h1 className="text-lg font-extrabold tracking-tight group-hover:text-blue-600 transition-colors text-slate-800">Harvest Generation</h1>
           </Link>
           <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
-            <SheetTrigger
-              render={
-                <Button variant="ghost" size="icon" className="text-primary border-none shadow-none" aria-label="Open menu">
-                  <Menu className="w-6 h-6" />
-                </Button>
-              }
-            />
+            <SheetTrigger className="inline-flex items-center justify-center p-2 text-primary hover:bg-slate-50 hover:text-blue-600 rounded-md transition-colors" aria-label="Open menu">
+              <Menu className="w-6 h-6" />
+            </SheetTrigger>
             <SheetContent side="left" className="p-0 w-72 bg-white border-r border-slate-100">
               <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
               {renderSidebar()}
@@ -215,7 +211,7 @@ export function AppLayout({ children, user }: AppLayoutProps) {
         </header>
 
         {/* Page Container with Entrance Animation */}
-        <div key={pathname} className="p-8 md:p-16 lg:p-24 max-w-5xl mx-auto w-full flex-1 animate-in fade-in slide-in-from-bottom-2 duration-700 ease-out fill-mode-forwards">
+        <div key={pathname} className="p-4 py-8 md:p-8 lg:p-12 max-w-7xl mx-auto w-full flex-1 animate-in fade-in slide-in-from-bottom-2 duration-700 ease-out fill-mode-forwards overflow-x-hidden">
           {children}
         </div>
       </main>

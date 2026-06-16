@@ -263,7 +263,7 @@ export function CreateModuleDialog({ parentId }: { parentId?: string }) {
                 )}
                 onClick={() => fileInputRef.current?.click()}
               >
-                <input type="file" accept="application/pdf" className="hidden" ref={fileInputRef} onChange={handleFileChange} />
+                <input type="file" accept="application/pdf" className="hidden" ref={fileInputRef} onChange={handleFileChange} placeholder="Upload PDF" />
                 
                 {selectedFile ? (
                   <div className="space-y-4">

@@ -37,7 +37,7 @@ export default async function TeacherDashboard() {
   ]
 
   return (
-    <div className="space-y-8 max-w-6xl mx-auto px-4 sm:px-6 md:px-8 pb-24 animate-in fade-in duration-700">
+    <div className="space-y-8 animate-in fade-in duration-700 pb-24">
       
       {/* Header Section */}
       <div className="bg-white border rounded-[2.5rem] p-8 md:p-12 shadow-[0_8px_30px_rgb(0,0,0,0.04)] overflow-hidden relative">

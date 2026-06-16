@@ -19,10 +19,10 @@ export interface TrackingEntry {
 export async function getTrackingData(): Promise<ActionResult<TrackingEntry[]>> {
   try {
     const supabase = await createServerClient()
-    const { data: { session } } = await supabase.auth.getSession()
-    if (!session) return { success: false, error: 'Unauthenticated' }
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return { success: false, error: 'Unauthenticated' }
 
-    const { data: caller } = await supabase.from('users').select('role').eq('id', session.user.id).single()
+    const { data: caller } = await supabase.from('users').select('role').eq('id', user.id).single()
     if (!caller || caller.role !== 'admin') {
       return { success: false, error: 'Unauthorized' }
     }
