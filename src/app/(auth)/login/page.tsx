@@ -172,16 +172,6 @@ export default function LoginPage() {
           </div>
         </div>
       </div>
-      
-      {/* Admin Access Link */}
-      <div className="mt-6 text-center">
-        <a 
-          href="/admin/login" 
-          className="text-xs font-medium text-slate-400 hover:text-slate-600 transition-colors uppercase tracking-widest"
-        >
-          System Administrator
-        </a>
-      </div>
     </div>
   )
 }
