@@ -136,11 +136,11 @@ export function TeacherLearnersTable({ initialLearners }: { initialLearners: Lea
                       {learner.lastActive ? formatDistanceToNow(new Date(learner.lastActive), { addSuffix: true }) : 'Never'}
                     </TableCell>
                     <TableCell className="text-right py-4 px-6">
-                      <Link href={`/teacher/learners/${learner.id}`}>
-                        <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-primary">
+                      <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-primary" asChild>
+                        <Link href={`/teacher/learners/${learner.id}`}>
                           Manage <ChevronRight className="w-4 h-4 ml-1" />
-                        </Button>
-                      </Link>
+                        </Link>
+                      </Button>
                     </TableCell>
                   </TableRow>
                 ))

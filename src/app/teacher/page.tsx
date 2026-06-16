@@ -143,11 +143,11 @@ export default async function TeacherDashboard() {
                           </span>
                         </td>
                         <td className="py-5 text-right pr-8">
-                          <Link href={`/teacher/learners/${learner.id}`}>
-                            <Button variant="outline" size="sm" className="rounded-full text-xs font-bold text-slate-500 hover:text-blue-600 hover:bg-blue-50 border-slate-200 shadow-sm transition-all">
+                          <Button variant="outline" size="sm" className="rounded-full text-xs font-bold text-slate-500 hover:text-blue-600 hover:bg-blue-50 border-slate-200 shadow-sm transition-all" asChild>
+                            <Link href={`/teacher/learners/${learner.id}`}>
                                Manage
-                            </Button>
-                          </Link>
+                            </Link>
+                          </Button>
                         </td>
                       </tr>
                     ))
