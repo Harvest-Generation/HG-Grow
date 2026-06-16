@@ -35,7 +35,7 @@ export default async function AnalyticsDashboard() {
       label: 'Active This Week',
       value: data.activeLearnerCount,
       icon: Activity,
-      color: 'text-emerald-600',
+      color: 'text-emerald-700',
       bg: 'bg-emerald-50',
     },
   ]
@@ -63,7 +63,7 @@ export default async function AnalyticsDashboard() {
               <card.icon className={`w-7 h-7 ${card.color}`} />
             </div>
             <div>
-              <p className="text-xs font-bold tracking-widest text-slate-400 uppercase mb-1">
+              <p className="text-xs font-bold tracking-widest text-slate-500 uppercase mb-1">
                 {card.label}
               </p>
               <p className="text-4xl font-extrabold text-slate-800 tabular-nums">{card.value}</p>

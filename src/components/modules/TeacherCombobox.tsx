@@ -43,12 +43,12 @@ export function TeacherCombobox({ teachers, value, onChange, className, disabled
           {value
             ? selectedTeacher?.full_name || "Unknown Teacher"
             : "Select a teacher..."}
-          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50 text-slate-400" />
+          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50 text-slate-500" />
         </Button>
       } />
       <PopoverContent className="w-[350px] p-0 border-slate-200 bg-white shadow-md rounded-xl overflow-hidden" align="start">
         <div className="flex items-center border-b border-slate-100 px-3 py-2 bg-slate-50">
-          <Search className="mr-2 h-4 w-4 shrink-0 opacity-50 text-slate-400" />
+          <Search className="mr-2 h-4 w-4 shrink-0 opacity-50 text-slate-500" />
           <input
             className="flex h-9 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 text-slate-800 font-medium"
             placeholder="Search teachers..."
@@ -75,7 +75,7 @@ export function TeacherCombobox({ teachers, value, onChange, className, disabled
                 >
                   <Check
                     className={cn(
-                      "mr-3 h-4 w-4 text-emerald-600",
+                      "mr-3 h-4 w-4 text-emerald-700",
                       value === teacher.id ? "opacity-100" : "opacity-0"
                     )}
                   />

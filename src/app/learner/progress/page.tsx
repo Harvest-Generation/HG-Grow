@@ -11,7 +11,7 @@ export default async function LearnerProgressPage() {
   if (!result.success) {
     return (
       <div className="p-12 text-center border border-dashed border-slate-200 bg-slate-50/20">
-        <p className="text-slate-400 font-serif italic text-sm">Progress logs currently unavailable: {result.error}</p>
+        <p className="text-slate-500 font-serif italic text-sm">Progress logs currently unavailable: {result.error}</p>
       </div>
     )
   }
@@ -46,7 +46,7 @@ export default async function LearnerProgressPage() {
           <div className="absolute top-0 right-0 w-20 h-20 bg-emerald-100/50 rounded-full blur-xl -mr-5 -mt-5 group-hover:scale-105 transition-transform duration-700" />
           <div className="relative z-10 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest leading-none">Finished</h3>
+              <h3 className="text-xs font-bold text-slate-500 uppercase tracking-widest leading-none">Finished</h3>
               <CheckCircle className="w-5 h-5 text-emerald-500" strokeWidth={2} />
             </div>
             <div className="text-5xl font-extrabold text-slate-800 tracking-tighter tabular-nums">{completedModules}</div>
@@ -58,8 +58,8 @@ export default async function LearnerProgressPage() {
           <div className="absolute top-0 right-0 w-20 h-20 bg-blue-100/50 rounded-full blur-xl -mr-5 -mt-5 group-hover:scale-105 transition-transform duration-700" />
           <div className="relative z-10 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest leading-none">Active Focus</h3>
-              <Clock className="w-5 h-5 text-blue-500" strokeWidth={2} />
+              <h3 className="text-xs font-bold text-slate-500 uppercase tracking-widest leading-none">Active Focus</h3>
+              <Clock className="w-5 h-5 text-blue-600" strokeWidth={2} />
             </div>
             <div className="text-5xl font-extrabold text-slate-800 tracking-tighter tabular-nums">{inProgressList.length}</div>
             <p className="text-xs text-slate-500 font-medium">Currently Pursuing</p>
@@ -91,12 +91,12 @@ export default async function LearnerProgressPage() {
                          <Calendar className="w-4 h-4" /> 
                          {module.completed_at ? format(new Date(module.completed_at), 'd MMM yyyy') : 'Recent'}
                        </p>
-                       <Link href={`/learner/modules/${module.id}`} className="text-xs font-bold text-blue-500 hover:text-blue-700 transition-colors">
+                       <Link href={`/learner/modules/${module.id}`} className="text-xs font-bold text-blue-600 hover:text-blue-700 transition-colors">
                           Review
                        </Link>
                     </div>
                   </div>
-                  <div className="w-14 h-14 bg-emerald-100 text-emerald-600 flex items-center justify-center rounded-full shadow-inner group-hover:scale-105 transition-transform">
+                  <div className="w-14 h-14 bg-emerald-100 text-emerald-700 flex items-center justify-center rounded-full shadow-inner group-hover:scale-105 transition-transform">
                     <CheckCircle className="w-7 h-7" strokeWidth={2.5} />
                   </div>
                 </div>
@@ -126,7 +126,7 @@ export default async function LearnerProgressPage() {
                   <div className="flex justify-between items-start mb-6">
                     <div className="space-y-1">
                        <h4 className="font-bold text-slate-900 text-2xl tracking-tight">{module.title}</h4>
-                       <p className="text-xs font-semibold text-blue-500 uppercase tracking-widest">In Progress</p>
+                       <p className="text-xs font-semibold text-blue-600 uppercase tracking-widest">In Progress</p>
                     </div>
                   </div>
                   

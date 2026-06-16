@@ -30,7 +30,7 @@ export default async function LearnerDetailPage({ params }: { params: Promise<{ 
 
     return (
       <div className="max-w-5xl mx-auto space-y-12 pb-24 px-4 sm:px-6 md:px-8 animate-in fade-in duration-700">
-        <Link href="/teacher/learners" className="inline-flex items-center text-sm font-bold text-slate-400 hover:text-slate-800 transition-colors uppercase tracking-widest mt-8">
+        <Link href="/teacher/learners" className="inline-flex items-center text-sm font-bold text-slate-500 hover:text-slate-800 transition-colors uppercase tracking-widest mt-8">
           <ArrowLeft className="w-4 h-4 mr-2" /> Back to Learners
         </Link>
         
@@ -53,7 +53,7 @@ export default async function LearnerDetailPage({ params }: { params: Promise<{ 
 
         <div className="space-y-6">
           <div className="flex items-center gap-2">
-             <BookOpen className="w-5 h-5 text-blue-500" />
+             <BookOpen className="w-5 h-5 text-blue-600" />
              <h2 className="text-2xl font-bold tracking-tight text-slate-800">Module Progress</h2>
           </div>
           
@@ -62,9 +62,9 @@ export default async function LearnerDetailPage({ params }: { params: Promise<{ 
               <table className="w-full text-left">
                 <thead className="bg-slate-50 border-b">
                   <tr>
-                    <th className="px-8 py-5 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Module</th>
-                    <th className="px-8 py-5 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Status</th>
-                    <th className="px-8 py-5 text-[10px] font-bold text-slate-400 uppercase tracking-widest text-right">Action</th>
+                    <th className="px-8 py-5 text-[10px] font-bold text-slate-500 uppercase tracking-widest">Module</th>
+                    <th className="px-8 py-5 text-[10px] font-bold text-slate-500 uppercase tracking-widest">Status</th>
+                    <th className="px-8 py-5 text-[10px] font-bold text-slate-500 uppercase tracking-widest text-right">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y">
@@ -73,8 +73,8 @@ export default async function LearnerDetailPage({ params }: { params: Promise<{ 
                       <td className="px-8 py-6 font-bold text-slate-800">{p.modules?.title}</td>
                       <td className="px-8 py-6">
                         <span className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest border ${
-                          p.status === 'completed' ? 'bg-emerald-50 text-emerald-600 border-emerald-200' :
-                          p.status === 'in_progress' ? 'bg-amber-50 text-amber-600 border-amber-200' :
+                          p.status === 'completed' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
+                          p.status === 'in_progress' ? 'bg-amber-50 text-amber-700 border-amber-200' :
                           'bg-slate-50 text-slate-600 border-slate-200'
                         }`}>
                           {(p.status || 'not_started').replace('_', ' ')}
@@ -87,7 +87,7 @@ export default async function LearnerDetailPage({ params }: { params: Promise<{ 
                   ))}
                   {(!progress || progress.length === 0) && (
                     <tr>
-                      <td colSpan={3} className="px-8 py-20 text-slate-400 text-center italic">
+                      <td colSpan={3} className="px-8 py-20 text-slate-500 text-center italic">
                         <div className="flex flex-col items-center justify-center space-y-3">
                           <Sparkles className="w-6 h-6 text-slate-300" />
                           <span>No module progress recorded yet.</span>

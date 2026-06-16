@@ -57,7 +57,7 @@ export function ModuleRowActions({ moduleId, moduleTitle, currentVersion, onDele
         <Button 
           variant="ghost" 
           size="icon" 
-          className="h-8 w-8 text-slate-400 hover:text-primary"
+          className="h-8 w-8 text-slate-500 hover:text-primary"
           onClick={() => setIsUploadPdfOpen(true)}
           title="Upload PDF"
         >
@@ -68,7 +68,7 @@ export function ModuleRowActions({ moduleId, moduleTitle, currentVersion, onDele
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
-            <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-primary border-none shadow-none">
+            <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-500 hover:text-primary border-none shadow-none">
               <MoreHorizontal className="w-5 h-5" />
             </Button>
           }

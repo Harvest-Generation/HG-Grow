@@ -39,10 +39,10 @@ export function CohortEditor({ userId, currentCohort }: { userId: string, curren
             if (e.key === 'Escape') setIsEditing(false)
           }}
         />
-        <Button size="icon" variant="ghost" className="h-8 w-8 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50" onClick={handleSave} disabled={isPending}>
+        <Button size="icon" variant="ghost" className="h-8 w-8 text-emerald-700 hover:text-emerald-700 hover:bg-emerald-50" onClick={handleSave} disabled={isPending}>
           {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
         </Button>
-        <Button size="icon" variant="ghost" className="h-8 w-8 text-slate-400 hover:text-slate-600" onClick={() => setIsEditing(false)} disabled={isPending}>
+        <Button size="icon" variant="ghost" className="h-8 w-8 text-slate-500 hover:text-slate-600" onClick={() => setIsEditing(false)} disabled={isPending}>
           <X className="w-4 h-4" />
         </Button>
       </div>
@@ -52,7 +52,7 @@ export function CohortEditor({ userId, currentCohort }: { userId: string, curren
   return (
     <div className="flex items-center gap-2 group">
       <span className="text-sm font-medium text-slate-500 bg-slate-100 px-3 py-1 rounded-full">{currentCohort || 'No Cohort'}</span>
-      <Button size="icon" variant="ghost" className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity text-slate-400 hover:text-blue-600" onClick={() => setIsEditing(true)}>
+      <Button size="icon" variant="ghost" className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity text-slate-500 hover:text-blue-600" onClick={() => setIsEditing(true)}>
         <Edit2 className="w-3 h-3" />
       </Button>
     </div>

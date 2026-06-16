@@ -345,7 +345,7 @@ function TrackItem({
             <DragOverlay>
               {activeLesson ? (
                 <div className="bg-white border-2 border-blue-400 rounded-lg shadow-xl p-4 opacity-90 flex items-center gap-3">
-                  <GripVertical className="w-4 h-4 text-slate-400" />
+                  <GripVertical className="w-4 h-4 text-slate-500" />
                   <span className="font-medium text-sm text-slate-900">
                     {activeLesson.title}
                   </span>
@@ -406,7 +406,7 @@ function LessonItem({
         >
           <GripVertical className="w-4 h-4" />
         </button>
-        <span className="text-sm font-medium text-slate-400">{index}</span>
+        <span className="text-sm font-medium text-slate-500">{index}</span>
       </div>
 
       <div className="min-w-0">

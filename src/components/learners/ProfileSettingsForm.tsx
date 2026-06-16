@@ -70,7 +70,7 @@ export function ProfileSettingsForm({ initialData }: ProfileSettingsFormProps) {
             {avatarUrl ? (
               <img src={avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
             ) : (
-              <User className="w-10 h-10 text-slate-400" />
+              <User className="w-10 h-10 text-slate-500" />
             )}
           </div>
           <label className="absolute bottom-0 right-0 w-8 h-8 bg-blue-600 text-white rounded-full flex items-center justify-center shadow-md hover:bg-blue-700 transition-colors group-hover:scale-110 cursor-pointer">

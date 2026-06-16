@@ -95,7 +95,7 @@ export function ModuleSortableList({ initialModules }: ModuleSortableListProps) 
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row items-center gap-4">
         <div className="relative flex-1 group w-full">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 group-focus-within:text-blue-500 transition-colors" />
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500 group-focus-within:text-blue-600 transition-colors" />
           <Input 
             placeholder="Search curriculum..." 
             value={search}

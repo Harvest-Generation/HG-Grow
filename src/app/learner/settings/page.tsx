@@ -7,7 +7,7 @@ export default async function LearnerSettingsPage() {
   if (!result.success) {
     return (
       <div className="p-12 text-center border border-dashed border-slate-200 bg-slate-50/20">
-        <p className="text-slate-400 font-serif italic text-sm">Failed to load profile settings: {result.error}</p>
+        <p className="text-slate-500 font-serif italic text-sm">Failed to load profile settings: {result.error}</p>
       </div>
     )
   }

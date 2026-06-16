@@ -60,7 +60,7 @@ function LoginForm() {
       <div className="w-full relative z-10 mx-auto">
         <div className="glass-panel rounded-[2.5rem] p-8 md:p-12 text-center shadow-2xl">
           <div className="flex justify-center mb-6">
-            <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center animate-bounce">
+            <div className="w-16 h-16 bg-emerald-100 text-emerald-700 rounded-full flex items-center justify-center animate-bounce">
               <CheckCircle className="w-8 h-8" strokeWidth={3} />
             </div>
           </div>
@@ -115,7 +115,7 @@ function LoginForm() {
                   placeholder="John Doe"
                   disabled={isLoading}
                   autoComplete="name"
-                  className="w-full h-12 px-5 rounded-full border border-slate-200/60 bg-slate-50 text-slate-900 placeholder:text-slate-400 text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 focus:bg-white transition-all disabled:opacity-50 shadow-sm"
+                  className="w-full h-12 px-5 rounded-full border border-slate-200/60 bg-slate-50 text-slate-900 placeholder:text-slate-500 text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 focus:bg-white transition-all disabled:opacity-50 shadow-sm"
                 />
               </div>
             )}
@@ -130,7 +130,7 @@ function LoginForm() {
                 placeholder="you@example.com"
                 disabled={isLoading}
                 autoComplete="email"
-                className="w-full h-12 px-5 rounded-full border border-slate-200/60 bg-slate-50 text-slate-900 placeholder:text-slate-400 text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 focus:bg-white transition-all disabled:opacity-50 shadow-sm"
+                className="w-full h-12 px-5 rounded-full border border-slate-200/60 bg-slate-50 text-slate-900 placeholder:text-slate-500 text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 focus:bg-white transition-all disabled:opacity-50 shadow-sm"
               />
             </div>
 
@@ -146,13 +146,13 @@ function LoginForm() {
                   placeholder="••••••••"
                   disabled={isLoading}
                   autoComplete="current-password"
-                  className="w-full h-12 px-5 pr-11 rounded-full border border-slate-200/60 bg-slate-50 text-slate-900 placeholder:text-slate-400 text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 focus:bg-white transition-all disabled:opacity-50 shadow-sm"
+                  className="w-full h-12 px-5 pr-11 rounded-full border border-slate-200/60 bg-slate-50 text-slate-900 placeholder:text-slate-500 text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 focus:bg-white transition-all disabled:opacity-50 shadow-sm"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(v => !v)}
                   tabIndex={-1}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition"
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-600 transition"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -190,7 +190,7 @@ function LoginForm() {
                 setIsSignUp(!isSignUp)
                 setError('')
               }}
-              className="ml-2 font-bold text-blue-600 hover:text-blue-500 transition-colors"
+              className="ml-2 font-bold text-blue-600 hover:text-blue-600 transition-colors"
             >
               {isSignUp ? 'Sign In' : 'Sign Up'}
             </button>
@@ -203,7 +203,7 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <React.Suspense fallback={<div className="flex justify-center p-8"><Loader2 className="animate-spin text-slate-400" /></div>}>
+    <React.Suspense fallback={<div className="flex justify-center p-8"><Loader2 className="animate-spin text-slate-500" /></div>}>
       <LoginForm />
     </React.Suspense>
   )

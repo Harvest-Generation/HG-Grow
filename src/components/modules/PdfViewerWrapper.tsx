@@ -14,7 +14,7 @@ const DynamicPdfViewer = dynamic(
             <div className="bg-slate-900 text-white px-3 py-1 text-[10px] font-bold uppercase tracking-widest leading-none">
               Notes
             </div>
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest opacity-0">
+            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest opacity-0">
               Page 1 of 1
             </span>
           </div>
@@ -30,8 +30,8 @@ const DynamicPdfViewer = dynamic(
         </div>
         <div className="relative flex flex-col items-center bg-slate-50/50 p-0 md:p-8 border-y md:border border-slate-100 shadow-inner group min-h-[400px] overflow-y-auto max-h-[70vh] w-full overflow-x-hidden">
           <div className="p-20 text-center flex flex-col items-center justify-center space-y-4 my-auto h-full">
-            <Loader2 className="w-8 h-8 text-slate-400 animate-spin" />
-            <p className="text-slate-400 italic text-sm">Loading document viewer...</p>
+            <Loader2 className="w-8 h-8 text-slate-500 animate-spin" />
+            <p className="text-slate-500 italic text-sm">Loading document viewer...</p>
           </div>
         </div>
         <div className="flex justify-center items-center gap-2 py-6 border-t border-slate-50 opacity-0">

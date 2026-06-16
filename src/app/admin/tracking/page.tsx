@@ -36,16 +36,16 @@ export default async function TrackingPage() {
                 <Clock className="w-5 h-5" />
              </div>
              <div>
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest leading-none mb-1">Active</p>
+                <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest leading-none mb-1">Active</p>
                 <p className="text-2xl font-extrabold text-slate-800 leading-none">{activeCount}</p>
              </div>
           </div>
           <div className="bg-white border p-4 px-6 rounded-xl shadow-sm flex items-center gap-4">
-             <div className="w-10 h-10 rounded-full bg-rose-100 flex items-center justify-center text-rose-600">
+             <div className="w-10 h-10 rounded-full bg-rose-100 flex items-center justify-center text-rose-700">
                 <AlertCircle className="w-5 h-5" />
              </div>
              <div>
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest leading-none mb-1">Overdue</p>
+                <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest leading-none mb-1">Overdue</p>
                 <p className="text-2xl font-extrabold text-slate-800 leading-none">{overdueCount}</p>
              </div>
           </div>

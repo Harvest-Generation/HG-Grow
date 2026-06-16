@@ -52,7 +52,7 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
 
   return (
     <div className="max-w-5xl mx-auto space-y-12 pb-24 animate-in fade-in px-4 sm:px-6 md:px-8 duration-700">
-      <Link href="/admin/users" className="inline-flex items-center text-sm font-bold text-slate-400 hover:text-slate-800 transition-colors uppercase tracking-widest">
+      <Link href="/admin/users" className="inline-flex items-center text-sm font-bold text-slate-500 hover:text-slate-800 transition-colors uppercase tracking-widest">
         <ArrowLeft className="w-4 h-4 mr-2" /> Back to Users
       </Link>
       

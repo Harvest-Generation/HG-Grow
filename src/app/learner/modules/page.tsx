@@ -41,7 +41,7 @@ export default async function LearnerModulesPage() {
                     <span className="text-[10px] font-bold uppercase tracking-[0.15em] text-blue-600 bg-blue-50 px-3 py-1 rounded-full border border-blue-100">
                       {curriculum.category || 'Foundations'}
                     </span>
-                    <div className="text-xs font-bold text-slate-400 uppercase tracking-widest leading-none">Track {idx + 1}</div>
+                    <div className="text-xs font-bold text-slate-500 uppercase tracking-widest leading-none">Track {idx + 1}</div>
                   </div>
                   <h4 className="text-2xl font-bold text-slate-800 leading-snug group-hover:text-blue-600 transition-colors tracking-tight flex items-center gap-2 flex-wrap">
                     {curriculum.module_code && (
@@ -62,11 +62,11 @@ export default async function LearnerModulesPage() {
                     <div key={lesson.id} className="bg-slate-50 border border-slate-100 p-6 rounded-[1.5rem] hover:shadow-md transition-all flex flex-col justify-between">
                       <div className="mb-6 space-y-3">
                         <div className="flex justify-between items-start">
-                           <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 bg-white px-2.5 py-1 border border-slate-100 rounded-full">
+                           <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500 bg-white px-2.5 py-1 border border-slate-100 rounded-full">
                              Module {lIdx + 1}
                            </span>
                            {lesson.status === 'completed' ? (
-                            <div className="w-6 h-6 bg-emerald-100 flex items-center justify-center text-emerald-600 rounded-full shadow-inner">
+                            <div className="w-6 h-6 bg-emerald-100 flex items-center justify-center text-emerald-700 rounded-full shadow-inner">
                                <CheckCircle className="w-3 h-3" strokeWidth={3} />
                             </div>
                            ) : lesson.status === 'in_progress' ? (
@@ -97,7 +97,7 @@ export default async function LearnerModulesPage() {
                     </div>
                   ))}
                   {(!curriculum.lessons || curriculum.lessons.length === 0) && (
-                    <div className="col-span-full py-10 text-center text-slate-400 font-serif italic text-sm border border-dashed border-slate-200 rounded-[1.5rem]">
+                    <div className="col-span-full py-10 text-center text-slate-500 font-serif italic text-sm border border-dashed border-slate-200 rounded-[1.5rem]">
                       No modules published in this track yet.
                     </div>
                   )}

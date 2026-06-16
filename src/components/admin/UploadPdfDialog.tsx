@@ -134,13 +134,13 @@ export function UploadPdfDialog({ moduleId, moduleTitle, currentVersion, open, o
           <div className="flex gap-2 w-full pt-2">
             <button
               onClick={() => setLanguage('en')}
-              className={cn("flex-1 h-10 text-xs font-bold uppercase tracking-widest border transition-colors rounded-none", language === 'en' ? 'bg-primary text-primary-foreground border-primary' : 'bg-transparent text-slate-400 border-slate-200 hover:border-slate-300')}
+              className={cn("flex-1 h-10 text-xs font-bold uppercase tracking-widest border transition-colors rounded-none", language === 'en' ? 'bg-primary text-primary-foreground border-primary' : 'bg-transparent text-slate-500 border-slate-200 hover:border-slate-300')}
             >
               English
             </button>
             <button
               onClick={() => setLanguage('zh')}
-              className={cn("flex-1 h-10 text-xs font-bold uppercase tracking-widest border transition-colors rounded-none", language === 'zh' ? 'bg-primary text-primary-foreground border-primary' : 'bg-transparent text-slate-400 border-slate-200 hover:border-slate-300')}
+              className={cn("flex-1 h-10 text-xs font-bold uppercase tracking-widest border transition-colors rounded-none", language === 'zh' ? 'bg-primary text-primary-foreground border-primary' : 'bg-transparent text-slate-500 border-slate-200 hover:border-slate-300')}
             >
               Chinese
             </button>

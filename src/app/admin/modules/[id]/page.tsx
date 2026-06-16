@@ -57,7 +57,7 @@ export default async function ModuleDetailPage({ params }: { params: Promise<{ i
            <div className="flex items-center gap-3">
               <span className="text-sm font-medium text-muted-foreground">Module Details</span>
               <div className="w-1 h-1 rounded-full bg-slate-300" />
-              <span className="text-sm font-medium text-emerald-600">{module.is_published ? 'Live' : 'Draft'}</span>
+              <span className="text-sm font-medium text-emerald-700">{module.is_published ? 'Live' : 'Draft'}</span>
            </div>
            <h1 className="text-4xl font-bold tracking-tight text-slate-900">{module.title}</h1>
            <p className="text-muted-foreground text-sm">Manage module details and study material.</p>

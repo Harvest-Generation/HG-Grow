@@ -21,13 +21,13 @@ export default function AuthLayout({
         </Link>
       </div>
 
-      <div className="w-full max-w-md relative z-10">
+      <main className="w-full max-w-md relative z-10">
         <div className="mb-8 text-center flex flex-col items-center">
           <h1 className="text-4xl font-extrabold tracking-tight text-slate-900">Harvest Generation</h1>
           <p className="text-slate-500 mt-2 font-medium">Portal Login</p>
         </div>
         {children}
-      </div>
+      </main>
     </div>
   )
 }

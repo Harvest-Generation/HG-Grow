@@ -77,7 +77,7 @@ export function ModuleEnrollmentsTable({ moduleId, learners }: ModuleEnrollments
     <div className="bg-white border rounded-xl shadow-sm overflow-hidden flex flex-col">
       <div className="p-6 border-b flex flex-col md:flex-row items-center justify-between gap-4">
         <div className="relative flex-1 max-w-md w-full group">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 group-focus-within:text-blue-500 transition-colors" />
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500 group-focus-within:text-blue-600 transition-colors" />
           <Input 
             placeholder="Search learners by name or email..." 
             value={search}
@@ -92,7 +92,7 @@ export function ModuleEnrollmentsTable({ moduleId, learners }: ModuleEnrollments
         <div className="flex items-center gap-4">
           <button 
             onClick={toggleAll}
-            className="flex items-center justify-center text-slate-400 hover:text-slate-600 transition-colors"
+            className="flex items-center justify-center text-slate-500 hover:text-slate-600 transition-colors"
           >
             {selectedIds.size === filteredLearners.length && filteredLearners.length > 0 ? (
               <CheckSquare className="w-5 h-5 text-indigo-600" />
@@ -119,9 +119,9 @@ export function ModuleEnrollmentsTable({ moduleId, learners }: ModuleEnrollments
           <thead className="border-b bg-slate-50">
             <tr>
               <th className="w-16 px-8 py-5"></th>
-              <th className="px-8 py-5 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Learner</th>
-              <th className="px-8 py-5 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Status</th>
-              <th className="px-8 py-5 text-[10px] font-bold text-slate-400 uppercase tracking-widest text-right">Admin Action</th>
+              <th className="px-8 py-5 text-[10px] font-bold text-slate-500 uppercase tracking-widest">Learner</th>
+              <th className="px-8 py-5 text-[10px] font-bold text-slate-500 uppercase tracking-widest">Status</th>
+              <th className="px-8 py-5 text-[10px] font-bold text-slate-500 uppercase tracking-widest text-right">Admin Action</th>
             </tr>
           </thead>
           <tbody className="divide-y">
@@ -130,7 +130,7 @@ export function ModuleEnrollmentsTable({ moduleId, learners }: ModuleEnrollments
                 <td className="px-8 py-6">
                   <button 
                     onClick={() => toggleSelection(l.id)}
-                    className="flex items-center justify-center text-slate-400 hover:text-slate-600 transition-colors"
+                    className="flex items-center justify-center text-slate-500 hover:text-slate-600 transition-colors"
                   >
                     {selectedIds.has(l.id) ? (
                       <CheckSquare className="w-5 h-5 text-indigo-600" />
@@ -145,8 +145,8 @@ export function ModuleEnrollmentsTable({ moduleId, learners }: ModuleEnrollments
                 </td>
                 <td className="px-8 py-6">
                   <span className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest border ${
-                    l.status === 'completed' ? 'bg-emerald-50 text-emerald-600 border-emerald-200' :
-                    l.status === 'in_progress' ? 'bg-amber-50 text-amber-600 border-amber-200' :
+                    l.status === 'completed' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
+                    l.status === 'in_progress' ? 'bg-amber-50 text-amber-700 border-amber-200' :
                     'bg-slate-50 text-slate-600 border-slate-200'
                   }`}>
                     {l.status.replace('_', ' ')}
@@ -159,7 +159,7 @@ export function ModuleEnrollmentsTable({ moduleId, learners }: ModuleEnrollments
             ))}
             {filteredLearners.length === 0 && (
               <tr>
-                <td colSpan={4} className="px-8 py-20 text-slate-400 text-center italic">
+                <td colSpan={4} className="px-8 py-20 text-slate-500 text-center italic">
                   <div className="flex flex-col items-center justify-center space-y-3">
                     <Sparkles className="w-6 h-6 text-slate-300" />
                     <span>No learners found.</span>

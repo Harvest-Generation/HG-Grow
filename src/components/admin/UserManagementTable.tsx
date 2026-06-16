@@ -41,7 +41,7 @@ export function UserManagementTable({ initialUsers }: UserManagementTableProps) 
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row items-center gap-4">
         <div className="relative flex-1 group w-full">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 group-focus-within:text-blue-500 transition-colors" />
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500 group-focus-within:text-blue-600 transition-colors" />
           <Input 
             placeholder="Search by Name or Email..." 
             value={search}
@@ -67,7 +67,7 @@ export function UserManagementTable({ initialUsers }: UserManagementTableProps) 
       {!filteredUsers || filteredUsers.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 bg-white border rounded-xl shadow-sm">
           <div className="p-4 bg-slate-50 rounded-full mb-4">
-            <Users className="w-8 h-8 text-slate-400" />
+            <Users className="w-8 h-8 text-slate-500" />
           </div>
           <p className="text-lg font-medium text-slate-700">No users found</p>
           <p className="text-sm text-slate-500 mt-1">Try adjusting your search or filters.</p>

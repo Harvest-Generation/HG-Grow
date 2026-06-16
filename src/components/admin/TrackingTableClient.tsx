@@ -37,12 +37,12 @@ export function TrackingTableClient({ entries }: { entries: any[] }) {
           <table className="w-full text-left">
             <thead className="border-b bg-slate-50">
               <tr>
-                <th className="px-8 py-5 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Learner</th>
-                <th className="px-8 py-5 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Event Cohort</th>
-                <th className="px-8 py-5 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Assigned Teacher</th>
-                <th className="px-8 py-5 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Current Module</th>
-                <th className="px-8 py-5 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Time Elapsed</th>
-                <th className="px-8 py-5 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Status</th>
+                <th className="px-8 py-5 text-[10px] font-bold text-slate-500 uppercase tracking-widest">Learner</th>
+                <th className="px-8 py-5 text-[10px] font-bold text-slate-500 uppercase tracking-widest">Event Cohort</th>
+                <th className="px-8 py-5 text-[10px] font-bold text-slate-500 uppercase tracking-widest">Assigned Teacher</th>
+                <th className="px-8 py-5 text-[10px] font-bold text-slate-500 uppercase tracking-widest">Current Module</th>
+                <th className="px-8 py-5 text-[10px] font-bold text-slate-500 uppercase tracking-widest">Time Elapsed</th>
+                <th className="px-8 py-5 text-[10px] font-bold text-slate-500 uppercase tracking-widest">Status</th>
               </tr>
             </thead>
             <tbody className="divide-y">
@@ -60,30 +60,30 @@ export function TrackingTableClient({ entries }: { entries: any[] }) {
                     {entry.cohortLabel ? (
                       <span className="text-xs font-bold text-slate-600 bg-slate-100 px-2 py-1 rounded-full">{entry.cohortLabel}</span>
                     ) : (
-                      <span className="text-xs text-slate-400">—</span>
+                      <span className="text-xs text-slate-500">—</span>
                     )}
                   </td>
                   <td className="px-8 py-5">
                     <span className={cn(
                       "font-bold text-sm",
-                      entry.teacherName === 'Unassigned' ? "text-slate-400" : "text-slate-800"
+                      entry.teacherName === 'Unassigned' ? "text-slate-500" : "text-slate-800"
                     )}>{entry.teacherName}</span>
                   </td>
                   <td className="px-8 py-5">
                     <span className="text-sm font-medium text-slate-600 block">{entry.latestModuleTitle || 'Not started'}</span>
                     {entry.reminderDays && entry.status === 'in_progress' && (
-                       <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Reminder set: {entry.reminderDays}d</span>
+                       <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mt-1">Reminder set: {entry.reminderDays}d</span>
                     )}
                   </td>
                   <td className="px-8 py-5">
                     <div className="flex items-center gap-2">
-                      <Clock className="w-4 h-4 text-slate-400" />
+                      <Clock className="w-4 h-4 text-slate-500" />
                       <span className="font-bold text-slate-800 text-sm">{entry.daysSinceActivity} Days</span>
                     </div>
                   </td>
                   <td className="px-8 py-5">
                     {entry.status === 'overdue' && (
-                      <div className="inline-flex items-center gap-2 bg-rose-50 px-3 py-1 rounded-full border border-rose-100 text-rose-600">
+                      <div className="inline-flex items-center gap-2 bg-rose-50 px-3 py-1 rounded-full border border-rose-100 text-rose-700">
                         <Bell className="w-3.5 h-3.5" />
                         <span className="text-xs font-bold uppercase tracking-widest">Overdue</span>
                       </div>
@@ -95,7 +95,7 @@ export function TrackingTableClient({ entries }: { entries: any[] }) {
                       </div>
                     )}
                     {entry.status === 'completed' && (
-                      <div className="inline-flex items-center gap-2 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-100 text-emerald-600">
+                      <div className="inline-flex items-center gap-2 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-100 text-emerald-700">
                         <CheckCircle className="w-3.5 h-3.5" />
                         <span className="text-xs font-bold uppercase tracking-widest">Completed</span>
                       </div>

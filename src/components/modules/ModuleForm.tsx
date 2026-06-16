@@ -69,7 +69,7 @@ export function ModuleForm({ module, curriculums }: ModuleFormProps) {
             </SelectValue>
           </SelectTrigger>
           <SelectContent className="rounded-none border-slate-100 shadow-premium">
-            <SelectItem value="none" className="font-serif italic text-slate-400">Independent Curriculum</SelectItem>
+            <SelectItem value="none" className="font-serif italic text-slate-500">Independent Curriculum</SelectItem>
             {curriculums.filter(c => c.id !== module.id).map(c => (
               <SelectItem key={c.id} value={c.id} className="font-serif italic">{c.title}</SelectItem>
             ))}

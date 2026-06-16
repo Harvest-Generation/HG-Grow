@@ -28,7 +28,7 @@ export default async function AdminDashboard() {
       value: stats?.activeLearners ?? '—',
       description: 'Active in last 7 days',
       icon: Activity,
-      color: 'text-emerald-600',
+      color: 'text-emerald-700',
       bg: 'bg-emerald-100'
     },
     {
@@ -36,7 +36,7 @@ export default async function AdminDashboard() {
       value: stats ? `${stats.completionRate}%` : '—',
       description: 'Average progression',
       icon: TrendingUp,
-      color: 'text-amber-600',
+      color: 'text-amber-700',
       bg: 'bg-amber-100'
     },
     {
@@ -44,7 +44,7 @@ export default async function AdminDashboard() {
       value: stats?.inactiveLearners ?? '—',
       description: 'Require follow-up',
       icon: AlertCircle,
-      color: 'text-rose-600',
+      color: 'text-rose-700',
       bg: 'bg-rose-100'
     },
   ]
@@ -76,7 +76,7 @@ export default async function AdminDashboard() {
             <div className={`absolute top-0 right-0 w-24 h-24 ${stat.bg} rounded-full blur-2xl -mr-8 -mt-8 opacity-50 group-hover:scale-105 transition-transform duration-700`} />
             <div className="relative z-10 space-y-4">
               <div className="flex items-center justify-between">
-                <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">{stat.name}</p>
+                <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">{stat.name}</p>
                 <div className={`w-8 h-8 rounded-full ${stat.bg} ${stat.color} flex items-center justify-center`}>
                    <stat.icon className="w-4 h-4" />
                 </div>
@@ -96,7 +96,7 @@ export default async function AdminDashboard() {
                <div className="p-3 bg-blue-100 text-blue-600 rounded-full"><TrendingUp className="w-6 h-6" /></div>
                <h3 className="text-2xl font-bold text-slate-800 tracking-tight">Growth Velocity</h3>
             </div>
-            <span className="text-xs font-bold uppercase tracking-widest text-slate-400 bg-slate-50 px-3 py-1 rounded-full">Metric</span>
+            <span className="text-xs font-bold uppercase tracking-widest text-slate-500 bg-slate-50 px-3 py-1 rounded-full">Metric</span>
           </div>
           
           <div className="bg-white border p-8 rounded-xl shadow-sm h-[400px] flex flex-col">
@@ -131,7 +131,7 @@ export default async function AdminDashboard() {
                         <span className="font-bold">{activity.userFullName || 'User'}</span>{' '}
                         <span className="text-slate-500">{friendlyEvent(activity.event)}</span>
                       </p>
-                      <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">
+                      <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">
                         {formatDistanceToNow(new Date(activity.createdAt), { addSuffix: true })}
                       </p>
                     </div>
@@ -147,10 +147,10 @@ export default async function AdminDashboard() {
       <div className="space-y-8">
         <div className="flex items-center gap-4 bg-slate-50 p-4 px-6 rounded-3xl border justify-between">
            <div className="flex items-center gap-4">
-              <div className="p-3 bg-amber-100 text-amber-600 rounded-full"><Users className="w-6 h-6" /></div>
+              <div className="p-3 bg-amber-100 text-amber-700 rounded-full"><Users className="w-6 h-6" /></div>
               <h3 className="text-2xl font-bold text-slate-800 tracking-tight">Leadership Impact</h3>
            </div>
-           <Link href="/admin/users" className="text-xs font-bold text-blue-500 hover:text-blue-700 uppercase tracking-widest flex items-center gap-2">
+           <Link href="/admin/users" className="text-xs font-bold text-blue-600 hover:text-blue-700 uppercase tracking-widest flex items-center gap-2">
               Directory <ArrowRight className="w-4 h-4" />
            </Link>
         </div>

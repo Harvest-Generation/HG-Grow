@@ -46,7 +46,7 @@ export function TeacherLearnersTable({ initialLearners }: { initialLearners: Lea
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row items-center gap-4">
         <div className="relative flex-1 group w-full">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 group-focus-within:text-blue-500 transition-colors" />
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500 group-focus-within:text-blue-600 transition-colors" />
           <Input 
             placeholder="Search by name or email..." 
             value={search}
@@ -87,7 +87,7 @@ export function TeacherLearnersTable({ initialLearners }: { initialLearners: Lea
                   <TableCell colSpan={6} className="py-20 text-center text-muted-foreground">
                     <div className="flex flex-col items-center justify-center space-y-4">
                       <div className="p-4 bg-slate-50 rounded-full">
-                        <Users className="w-8 h-8 text-slate-400" />
+                        <Users className="w-8 h-8 text-slate-500" />
                       </div>
                       <p>No learners found.</p>
                     </div>

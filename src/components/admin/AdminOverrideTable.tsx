@@ -67,7 +67,7 @@ export function AdminOverrideTable({ learnerId, allModules }: AdminOverrideTable
         <div className="flex items-center gap-4">
           <button 
             onClick={toggleAll}
-            className="flex items-center justify-center text-slate-400 hover:text-slate-600 transition-colors"
+            className="flex items-center justify-center text-slate-500 hover:text-slate-600 transition-colors"
           >
             {selectedIds.size === allModules.length && allModules.length > 0 ? (
               <CheckSquare className="w-5 h-5 text-indigo-600" />
@@ -94,10 +94,10 @@ export function AdminOverrideTable({ learnerId, allModules }: AdminOverrideTable
           <thead className="border-b">
             <tr>
               <th className="w-16 px-8 py-5"></th>
-              <th className="px-8 py-5 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Module</th>
-              <th className="px-8 py-5 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Status</th>
-              <th className="px-8 py-5 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Event Cohort</th>
-              <th className="px-8 py-5 text-[10px] font-bold text-slate-400 uppercase tracking-widest text-right">Admin Action</th>
+              <th className="px-8 py-5 text-[10px] font-bold text-slate-500 uppercase tracking-widest">Module</th>
+              <th className="px-8 py-5 text-[10px] font-bold text-slate-500 uppercase tracking-widest">Status</th>
+              <th className="px-8 py-5 text-[10px] font-bold text-slate-500 uppercase tracking-widest">Event Cohort</th>
+              <th className="px-8 py-5 text-[10px] font-bold text-slate-500 uppercase tracking-widest text-right">Admin Action</th>
             </tr>
           </thead>
           <tbody className="divide-y">
@@ -106,7 +106,7 @@ export function AdminOverrideTable({ learnerId, allModules }: AdminOverrideTable
                 <td className="px-8 py-6">
                   <button 
                     onClick={() => toggleSelection(m.id)}
-                    className="flex items-center justify-center text-slate-400 hover:text-slate-600 transition-colors"
+                    className="flex items-center justify-center text-slate-500 hover:text-slate-600 transition-colors"
                   >
                     {selectedIds.has(m.id) ? (
                       <CheckSquare className="w-5 h-5 text-indigo-600" />
@@ -118,7 +118,7 @@ export function AdminOverrideTable({ learnerId, allModules }: AdminOverrideTable
                 <td className="px-8 py-6 font-bold text-slate-800">{m.title}</td>
                 <td className="px-8 py-6">
                     {m.status === 'overdue' && (
-                      <div className="inline-flex items-center gap-2 bg-rose-50 px-3 py-1 rounded-full border border-rose-100 text-rose-600">
+                      <div className="inline-flex items-center gap-2 bg-rose-50 px-3 py-1 rounded-full border border-rose-100 text-rose-700">
                         <Bell className="w-3.5 h-3.5" />
                         <span className="text-[10px] font-bold uppercase tracking-widest">Overdue</span>
                       </div>
@@ -130,7 +130,7 @@ export function AdminOverrideTable({ learnerId, allModules }: AdminOverrideTable
                       </div>
                     )}
                     {m.status === 'completed' && (
-                      <div className="inline-flex items-center gap-2 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-100 text-emerald-600">
+                      <div className="inline-flex items-center gap-2 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-100 text-emerald-700">
                         <CheckCircle className="w-3.5 h-3.5" />
                         <span className="text-[10px] font-bold uppercase tracking-widest">Completed</span>
                       </div>
@@ -152,7 +152,7 @@ export function AdminOverrideTable({ learnerId, allModules }: AdminOverrideTable
             ))}
             {(!allModules || allModules.length === 0) && (
               <tr>
-                <td colSpan={5} className="px-8 py-20 text-slate-400 text-center italic">
+                <td colSpan={5} className="px-8 py-20 text-slate-500 text-center italic">
                   <div className="flex flex-col items-center justify-center space-y-3">
                     <Sparkles className="w-6 h-6 text-slate-300" />
                     <span>No modules available to track.</span>

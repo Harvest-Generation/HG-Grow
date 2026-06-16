@@ -161,14 +161,14 @@ export function PdfViewer({ enPath, zhPath, moduleId, teachers = [], defaultTeac
                <button
                  onClick={() => setLanguage('en')}
                  disabled={!enPath}
-                 className={cn("px-3 py-1 text-xs font-bold uppercase tracking-widest rounded-md transition-colors", language === 'en' ? 'bg-white text-primary shadow-sm' : 'text-slate-400 hover:text-slate-600', !enPath && 'opacity-30 cursor-not-allowed')}
+                 className={cn("px-3 py-1 text-xs font-bold uppercase tracking-widest rounded-md transition-colors", language === 'en' ? 'bg-white text-primary shadow-sm' : 'text-slate-500 hover:text-slate-600', !enPath && 'opacity-30 cursor-not-allowed')}
                >
                  EN
                </button>
                <button
                  onClick={() => setLanguage('zh')}
                  disabled={!zhPath}
-                 className={cn("px-3 py-1 text-xs font-bold uppercase tracking-widest rounded-md transition-colors", language === 'zh' ? 'bg-white text-primary shadow-sm' : 'text-slate-400 hover:text-slate-600', !zhPath && 'opacity-30 cursor-not-allowed')}
+                 className={cn("px-3 py-1 text-xs font-bold uppercase tracking-widest rounded-md transition-colors", language === 'zh' ? 'bg-white text-primary shadow-sm' : 'text-slate-500 hover:text-slate-600', !zhPath && 'opacity-30 cursor-not-allowed')}
                >
                  中文
                </button>
