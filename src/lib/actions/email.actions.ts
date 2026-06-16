@@ -79,7 +79,7 @@ export async function sendModuleEmail(learnerId: string, moduleId: string): Prom
 
     // 6. Log activity
     await logEvent(learnerId, 'pdf_downloaded', 'module_versions', currentVersion.id, {
-      distributed_by: session.user.id,
+      distributed_by: user.id,
       module_id: moduleId,
       method: 'email',
     })

@@ -77,7 +77,7 @@ export async function distributeNoteToLearner(learnerId: string, moduleId: strin
       'pdf_downloaded',
       'module_versions',
       currentVersion.id,
-      { distributed_by: session.user.id, module_id: moduleId }
+      { distributed_by: user.id, module_id: moduleId }
     )
 
     // 8. Return success

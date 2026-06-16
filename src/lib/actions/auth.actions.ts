@@ -196,7 +196,7 @@ export async function createUser(input: CreateUserInput): Promise<ActionResult<{
     }
 
     // 6. Log + revalidate
-    await logEvent(session.user.id, 'user_login', 'users', authData.user.id, {
+    await logEvent(user.id, 'user_login', 'users', authData.user.id, {
       action: 'admin_created',
       created_role: role,
     })
