@@ -307,6 +307,7 @@ export async function sendAuthOTP(email: string, type: 'magiclink' | 'otp'): Pro
         email: parsed.data.email,
         options: {
           shouldCreateUser: true,
+          emailRedirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback`,
         },
       })
       if (error) throw error
