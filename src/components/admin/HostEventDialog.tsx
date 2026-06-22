@@ -24,6 +24,7 @@ export function HostEventDialog({ moduleId, moduleTitle, allModules = [], open, 
   const [selectedParentId, setSelectedParentId] = useState('')
   const [selectedModuleId, setSelectedModuleId] = useState(moduleId || '')
   const [teachers, setTeachers] = useState<{id: string, full_name: string | null}[]>([])
+  const [isAdmin, setIsAdmin] = useState(false)
   const [selectedTeacherId, setSelectedTeacherId] = useState('')
   const [isPending, startTransition] = useTransition()
   const [generatedLink, setGeneratedLink] = useState<string | null>(null)
@@ -31,7 +32,8 @@ export function HostEventDialog({ moduleId, moduleTitle, allModules = [], open, 
   useEffect(() => {
     if (open) {
       getTeachersForEvent().then(data => {
-        setTeachers(data)
+        setIsAdmin(data.isAdmin)
+        setTeachers(data.teachers)
       })
     }
   }, [open])
@@ -39,7 +41,7 @@ export function HostEventDialog({ moduleId, moduleTitle, allModules = [], open, 
   function handleCreate(e: React.FormEvent) {
     e.preventDefault()
     if (!eventName.trim() || !selectedModuleId) return
-    if (teachers.length > 0 && !selectedTeacherId) {
+    if (isAdmin && !selectedTeacherId) {
       toast.error('Please assign a teacher for this event.')
       return
     }
@@ -148,7 +150,7 @@ export function HostEventDialog({ moduleId, moduleTitle, allModules = [], open, 
                 </div>
               )}
 
-              {teachers.length > 0 && (
+              {isAdmin && (
                 <div className="space-y-2">
                   <label className="text-sm font-semibold tracking-tight text-slate-700 ml-1">Assign Teacher</label>
                   <Select 
@@ -169,6 +171,11 @@ export function HostEventDialog({ moduleId, moduleTitle, allModules = [], open, 
                           {t.full_name || 'Anonymous Teacher'}
                         </SelectItem>
                       ))}
+                      {teachers.length === 0 && (
+                         <SelectItem value="none" disabled>
+                           No active teachers/admins found
+                         </SelectItem>
+                      )}
                     </SelectContent>
                   </Select>
                 </div>
@@ -189,7 +196,7 @@ export function HostEventDialog({ moduleId, moduleTitle, allModules = [], open, 
                 <Button type="button" variant="ghost" onClick={handleClose} disabled={isPending} className="rounded-full">
                   Cancel
                 </Button>
-                <Button type="submit" disabled={isPending || !eventName.trim() || !selectedModuleId || (teachers.length > 0 && !selectedTeacherId)} className="rounded-full bg-slate-900 hover:bg-slate-800 text-white font-bold px-8">
+                <Button type="submit" disabled={isPending || !eventName.trim() || !selectedModuleId || (isAdmin && !selectedTeacherId)} className="rounded-full bg-slate-900 hover:bg-slate-800 text-white font-bold px-8">
                   {isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
                   Generate Link
                 </Button>

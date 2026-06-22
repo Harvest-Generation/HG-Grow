@@ -9,23 +9,23 @@ export async function getTeachersForEvent() {
   try {
     const supabase = await createServerClient()
     const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return []
+    if (!user) return { isAdmin: false, teachers: [] }
 
     const { data: caller } = await supabase.from('users').select('role').eq('id', user.id).single()
-    if (!caller || caller.role !== 'admin') return []
+    if (!caller || caller.role !== 'admin') return { isAdmin: false, teachers: [] }
 
     const { data, error } = await supabase
       .from('users')
       .select('id, full_name')
-      .eq('role', 'teacher')
+      .in('role', ['teacher', 'admin'])
       .eq('is_active', true)
       .order('full_name', { ascending: true })
 
     if (error) throw error
-    return data || []
+    return { isAdmin: true, teachers: data || [] }
   } catch (err) {
     console.error('[getTeachersForEvent]', err)
-    return []
+    return { isAdmin: false, teachers: [] }
   }
 }
 
@@ -107,15 +107,15 @@ export async function enrollInEvent(eventId: string): Promise<ActionResult<{ mod
         cohort_label: event.name
       }, { onConflict: 'user_id' })
 
-    // 4. Auto-assign teacher if unassigned
-    const { data: currentAssignment } = await adminClient
+    // 4. Assign teacher to learner globally (if not already assigned to this teacher)
+    const { data: existingAssignment } = await adminClient
       .from('teacher_assignments')
-      .select('id')
+      .select('id, is_active')
       .eq('learner_id', user.id)
-      .eq('is_active', true)
+      .eq('teacher_id', event.created_by)
       .maybeSingle()
 
-    if (!currentAssignment) {
+    if (!existingAssignment) {
       await adminClient
         .from('teacher_assignments')
         .insert({
@@ -123,9 +123,14 @@ export async function enrollInEvent(eventId: string): Promise<ActionResult<{ mod
           learner_id: user.id,
           is_active: true
         })
+    } else if (!existingAssignment.is_active) {
+      await adminClient
+        .from('teacher_assignments')
+        .update({ is_active: true })
+        .eq('id', existingAssignment.id)
     }
 
-    // 5. Create learner_progress for this module if it doesn't exist
+    // 5. Create or update learner_progress for this module to set the teacher_id
     const { data: currentProgress } = await adminClient
       .from('learner_progress')
       .select('id')
@@ -140,8 +145,14 @@ export async function enrollInEvent(eventId: string): Promise<ActionResult<{ mod
           learner_id: user.id,
           module_id: event.module_id,
           status: 'in_progress',
+          teacher_id: event.created_by,
           started_at: new Date().toISOString()
         })
+    } else {
+      await adminClient
+        .from('learner_progress')
+        .update({ teacher_id: event.created_by })
+        .eq('id', currentProgress.id)
     }
 
     revalidatePath('/learner/modules')

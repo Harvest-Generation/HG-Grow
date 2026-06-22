@@ -66,12 +66,13 @@ export async function getLearnerDashboardData(): Promise<ActionResult<LearnerDas
     const { createAdminClient } = await import('@/lib/supabase/admin')
     const adminClient = createAdminClient()
 
-    // 3. Get assigned teacher
+    // 3. Get assigned teacher (use limit 1 in case they have multiple)
     const { data: assignment, error: assignmentError } = await adminClient
       .from('teacher_assignments')
       .select('teacher:users!teacher_assignments_teacher_id_fkey(full_name, avatar_url)')
       .eq('learner_id', userId)
       .eq('is_active', true)
+      .limit(1)
       .maybeSingle()
 
     if (assignmentError) {
