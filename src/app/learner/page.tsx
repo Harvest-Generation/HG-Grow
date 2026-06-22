@@ -54,8 +54,8 @@ export default async function LearnerDashboard() {
     <div className="space-y-12 md:space-y-20 animate-in fade-in duration-700 pb-20">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-8 border-b pb-10">
-        <div className="space-y-2 max-w-xl">
-          <div className="flex items-center justify-between gap-4">
+        <div className="space-y-4 max-w-xl w-full">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-start sm:justify-between gap-4 w-full">
             <h2 className="text-4xl md:text-5xl font-extrabold tracking-tight text-slate-800">
               Welcome Back
             </h2>

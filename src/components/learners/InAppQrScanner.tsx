@@ -54,23 +54,20 @@ export function InAppQrScanner() {
             </DialogHeader>
           </div>
 
-          <div className="p-6 relative bg-black aspect-square flex items-center justify-center">
+          <div className="relative bg-black w-full overflow-hidden flex items-center justify-center aspect-square md:aspect-[4/3]">
             {isProcessing ? (
               <div className="flex flex-col items-center gap-4 text-white z-10">
                 <Loader2 className="w-10 h-10 animate-spin text-indigo-400" />
                 <p className="font-bold tracking-tight">Joining session...</p>
               </div>
             ) : (
-              <div className="w-full h-full rounded-xl overflow-hidden relative">
+              <div className="w-full h-full relative">
                 <Scanner
                   onScan={(result) => handleScan(result[0].rawValue)}
                   allowMultiple={true}
                   scanDelay={500}
+                  styles={{ container: { width: '100%', height: '100%' } }}
                 />
-                {/* Target reticle overlay */}
-                <div className="absolute inset-0 pointer-events-none border-[40px] border-black/40">
-                  <div className="w-full h-full border-2 border-dashed border-white/50 rounded-2xl" />
-                </div>
               </div>
             )}
           </div>

@@ -22,7 +22,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      className="h-full antialiased"
+      className="h-full antialiased scroll-smooth"
       style={{
         '--font-sans': helveticaFamily,
         '--font-heading': helveticaFamily,
