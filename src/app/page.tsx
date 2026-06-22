@@ -72,16 +72,16 @@ export default function LandingPage() {
             </div>
             
             <div className="grid gap-6 md:grid-cols-2 max-w-5xl mx-auto">
-              <div className="animate-fade-in-up opacity-0 delay-200">
+              <div className="animate-fade-in-up opacity-0 delay-200 h-full">
                 <FeatureCard 
-                  icon={<FileText className="h-8 w-8 text-slate-900" />}
+                  icon={<FileText className="h-8 w-8" />}
                   title="Study Notes"
                   desc="Download PDF study materials for your enrolled modules."
                 />
               </div>
-              <div className="animate-fade-in-up opacity-0 delay-300">
+              <div className="animate-fade-in-up opacity-0 delay-300 h-full">
                 <FeatureCard 
-                  icon={<BarChart3 className="h-8 w-8 text-slate-900" />}
+                  icon={<BarChart3 className="h-8 w-8" />}
                   title="Track Progress"
                   desc="Track your completed modules and progression."
                 />
@@ -174,8 +174,8 @@ export default function LandingPage() {
 
 function FeatureCard({ title, desc, icon }: { title: string, desc: string, icon: React.ReactNode }) {
   return (
-    <div className="p-10 rounded-[32px] bg-white border border-slate-100 shadow-sm hover:shadow-xl hover:shadow-slate-200/50 hover:-translate-y-2 transition-all duration-500 group flex flex-col">
-      <div className="h-16 w-16 rounded-2xl bg-slate-50 flex items-center justify-center mb-8 group-hover:bg-slate-900 group-hover:text-white transition-colors duration-500">
+    <div className="p-10 rounded-[32px] bg-white border border-slate-100 shadow-sm hover:shadow-xl hover:shadow-slate-200/50 hover:-translate-y-2 transition-all duration-500 group flex flex-col h-full">
+      <div className="h-16 w-16 rounded-2xl bg-slate-50 text-slate-900 flex items-center justify-center mb-8 group-hover:bg-slate-900 group-hover:text-white transition-colors duration-500">
         <div className="group-hover:scale-110 transition-all duration-500">
           {icon}
         </div>
