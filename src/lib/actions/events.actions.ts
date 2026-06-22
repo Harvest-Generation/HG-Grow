@@ -1,6 +1,7 @@
 'use server'
 
 import { createServerClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { revalidatePath } from 'next/cache'
 import type { ActionResult } from '@/lib/types/app.types'
 
@@ -53,11 +54,11 @@ export async function enrollInEvent(eventId: string): Promise<ActionResult<{ mod
 
     if (eventError || !event) return { success: false, error: 'Event not found or invalid' }
 
-    // Use admin client for upserts/cross-user updates to bypass RLS restrictions if necessary
-    // or just rely on RLS if policies permit. The policy allows learners to insert their own attendance.
+    // Use admin client for upserts/cross-user updates to bypass RLS restrictions
+    const adminClient = createAdminClient()
     
     // 2. Add to event_attendances
-    const { error: attendanceError } = await supabase
+    const { error: attendanceError } = await adminClient
       .from('event_attendances')
       .upsert({
         event_id: event.id,
@@ -66,12 +67,7 @@ export async function enrollInEvent(eventId: string): Promise<ActionResult<{ mod
 
     if (attendanceError) {
       console.error('[enrollInEvent] attendanceError', attendanceError)
-      // Keep going, they might already be enrolled.
     }
-
-    // Use admin client for the rest to ensure it goes through
-    const { createAdminClient } = await import('@/lib/supabase/admin')
-    const adminClient = createAdminClient()
 
     // 3. Update learner cohort
     await adminClient
@@ -124,7 +120,7 @@ export async function enrollInEvent(eventId: string): Promise<ActionResult<{ mod
     return { success: true, data: { moduleId: event.module_id } }
   } catch (err: any) {
     console.error('[enrollInEvent]', err)
-    return { success: false, error: 'Failed to enroll in event' }
+    return { success: false, error: err?.message || 'Failed to enroll in event' }
   }
 }
 
