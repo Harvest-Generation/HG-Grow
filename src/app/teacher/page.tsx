@@ -40,7 +40,7 @@ export default async function TeacherDashboard() {
     <div className="space-y-8 animate-in fade-in duration-700 pb-24">
       
       {/* Header Section */}
-      <div className="bg-white border rounded-[2.5rem] p-8 md:p-12 shadow-[0_8px_30px_rgb(0,0,0,0.04)] overflow-hidden relative">
+      <div className="glass-panel rounded-[2.5rem] p-8 md:p-12 shadow-[0_8px_30px_rgb(0,0,0,0.04)] overflow-hidden relative">
         <div className="absolute top-0 right-0 p-12 opacity-10 pointer-events-none">
           <Users className="w-64 h-64 text-blue-600" />
         </div>
@@ -63,7 +63,7 @@ export default async function TeacherDashboard() {
       {/* Stats Grid */}
       <div className="grid gap-6 grid-cols-1 md:grid-cols-3">
         {statCards.map((stat) => (
-          <div key={stat.name} className="bg-white border rounded-xl p-8 shadow-sm hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)] transition-all duration-300 group">
+          <div key={stat.name} className="glass-panel rounded-2xl p-8 shadow-sm hover:shadow-bespoke hover:-translate-y-1 transition-all duration-300 group">
             <div className="flex justify-between items-start mb-6">
                <div className={`w-12 h-12 rounded-full flex items-center justify-center bg-${stat.color}-100 text-${stat.color}-600 group-hover:scale-110 transition-transform duration-300`}>
                  <stat.icon className="w-6 h-6" />
@@ -94,7 +94,7 @@ export default async function TeacherDashboard() {
              </Link>
           </div>
           
-          <div className="bg-white border rounded-xl shadow-sm overflow-hidden">
+          <div className="glass-panel rounded-2xl shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left">
                 <thead className="bg-slate-50 border-b">
@@ -175,7 +175,7 @@ export default async function TeacherDashboard() {
              </div>
           </div>
 
-          <div className="bg-white border rounded-xl p-8 shadow-sm">
+          <div className="glass-panel rounded-2xl p-8 shadow-sm">
             <div className="space-y-8 max-h-[400px] overflow-y-auto pr-2 scrollbar-thin">
               {recentActivity.length === 0 ? (
                 <div className="py-12 text-center text-slate-500 italic">

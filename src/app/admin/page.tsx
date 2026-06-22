@@ -32,9 +32,9 @@ export default async function AdminDashboard() {
       bg: 'bg-emerald-100'
     },
     {
-      name: 'Mastery Level',
+      name: 'Learning the Word',
       value: stats ? `${stats.completionRate}%` : '—',
-      description: 'Average progression',
+      description: 'Learners actively engaged',
       icon: TrendingUp,
       color: 'text-amber-700',
       bg: 'bg-amber-100'
@@ -72,7 +72,7 @@ export default async function AdminDashboard() {
       {/* Modern Grid Stats */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         {statCards.map((stat) => (
-          <div key={stat.name} className="bg-white border p-8 rounded-xl shadow-sm hover:shadow-lg transition-all duration-300 relative overflow-hidden group">
+          <div key={stat.name} className="glass-panel p-8 rounded-2xl shadow-sm hover:shadow-bespoke hover:-translate-y-1 transition-all duration-300 relative overflow-hidden group">
             <div className={`absolute top-0 right-0 w-24 h-24 ${stat.bg} rounded-full blur-2xl -mr-8 -mt-8 opacity-50 group-hover:scale-105 transition-transform duration-700`} />
             <div className="relative z-10 space-y-4">
               <div className="flex items-center justify-between">
@@ -99,7 +99,7 @@ export default async function AdminDashboard() {
             <span className="text-xs font-bold uppercase tracking-widest text-slate-500 bg-slate-50 px-3 py-1 rounded-full">Metric</span>
           </div>
           
-          <div className="bg-white border p-8 rounded-xl shadow-sm h-[400px] flex flex-col">
+          <div className="glass-panel p-8 rounded-2xl shadow-sm h-[400px] flex flex-col">
              {stats?.moduleAnalytics && stats.moduleAnalytics.length > 0 ? (
                <div className="-ml-4 flex-1 overflow-hidden"><CompletionChart data={stats.moduleAnalytics} /></div>
              ) : (
@@ -116,7 +116,7 @@ export default async function AdminDashboard() {
              <h3 className="text-2xl font-bold text-slate-800 tracking-tight">Recent Ledger</h3>
           </div>
           
-          <div className="bg-white border p-8 rounded-xl shadow-sm h-[400px] overflow-hidden flex flex-col">
+          <div className="glass-panel p-8 rounded-2xl shadow-sm h-[400px] overflow-hidden flex flex-col">
             <div className="space-y-6 overflow-y-auto pr-4 flex-1">
               {!stats || stats.recentActivity.length === 0 ? (
                 <div className="h-full flex items-center justify-center">
@@ -162,7 +162,7 @@ export default async function AdminDashboard() {
             </div>
           ) : (
             stats.teacherSummaries.map((teacher) => (
-              <div key={teacher.teacherName} className="bg-white border p-8 rounded-[2rem] shadow-sm hover:shadow-md transition-all duration-300 group">
+              <div key={teacher.teacherName} className="glass-panel p-8 rounded-[2rem] shadow-sm hover:shadow-bespoke hover:-translate-y-1 transition-all duration-300 group">
                 <div className="space-y-4">
                   <h4 className="text-xl font-bold text-slate-800 group-hover:text-blue-600 transition-colors">{teacher.teacherName}</h4>
                   <div className="flex justify-between items-center text-xs text-slate-500 uppercase tracking-widest font-bold">

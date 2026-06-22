@@ -49,33 +49,61 @@
 }
 
 :root {
-  /* Vibrant Clean Palette */
-  --background: oklch(0.99 0.01 260); /* Very light slate-indigo */
-  --foreground: oklch(0.2 0.02 260); /* Dark slate */
+  /* High Contrast Professional Palette */
+  --background: oklch(0.98 0.005 260);
+  --foreground: oklch(0.15 0.01 260); /* Darker text for readability */
   
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.2 0.02 260);
+  --card-foreground: oklch(0.15 0.01 260);
   
-  --popover: oklch(1 0 0 / 0.95);
-  --popover-foreground: oklch(0.2 0.02 260);
+  --popover: oklch(1 0 0 / 0.98);
+  --popover-foreground: oklch(0.15 0.01 260);
   
-  --primary: oklch(0.45 0.2 260); /* Vibrant Indigo */
+  --primary: oklch(0.4 0.2 260); /* Deeper, richer Indigo */
   --primary-foreground: oklch(0.99 0.01 260);
   
-  --secondary: oklch(0.95 0.03 260); /* Light slate-indigo */
-  --secondary-foreground: oklch(0.3 0.05 260);
+  --secondary: oklch(0.96 0.01 260);
+  --secondary-foreground: oklch(0.25 0.02 260);
   
-  --muted: oklch(0.95 0.02 260);
-  --muted-foreground: oklch(0.5 0.02 260);
+  --muted: oklch(0.96 0.01 260);
+  --muted-foreground: oklch(0.45 0.01 260); /* Darker muted text */
   
-  --accent: oklch(0.95 0.03 260);
-  --accent-foreground: oklch(0.3 0.05 260);
+  --accent: oklch(0.96 0.01 260);
+  --accent-foreground: oklch(0.25 0.02 260);
   
-  --destructive: oklch(0.6 0.2 25);
+  --destructive: oklch(0.55 0.2 25);
   --border: oklch(0.95 0.01 260);
   --input: oklch(0.95 0.01 260);
   --ring: oklch(0.45 0.2 260 / 0.15);
   --radius: 1.5rem; /* Extremely soft, pill-like rounded corners */
+}
+
+.dark {
+  --background: oklch(0.15 0.02 260);
+  --foreground: oklch(0.98 0.01 260);
+  
+  --card: oklch(0.18 0.02 260);
+  --card-foreground: oklch(0.98 0.01 260);
+  
+  --popover: oklch(0.18 0.02 260 / 0.95);
+  --popover-foreground: oklch(0.98 0.01 260);
+  
+  --primary: oklch(0.6 0.2 260); 
+  --primary-foreground: oklch(0.1 0.02 260);
+  
+  --secondary: oklch(0.22 0.03 260);
+  --secondary-foreground: oklch(0.9 0.02 260);
+  
+  --muted: oklch(0.22 0.02 260);
+  --muted-foreground: oklch(0.7 0.02 260);
+  
+  --accent: oklch(0.22 0.03 260);
+  --accent-foreground: oklch(0.9 0.02 260);
+  
+  --destructive: oklch(0.5 0.2 25);
+  --border: oklch(0.25 0.02 260);
+  --input: oklch(0.25 0.02 260);
+  --ring: oklch(0.6 0.2 260 / 0.2);
 }
 
 @layer base {
@@ -104,3 +132,50 @@
   box-shadow: 0 10px 40px -10px oklch(0.45 0.2 260 / 0.15);
 }
 
+@layer utilities {
+  .glass {
+    @apply bg-white/60 dark:bg-black/30 backdrop-blur-xl border border-white/20 dark:border-white/10 shadow-glass;
+  }
+  .glass-panel {
+    @apply bg-white/95 dark:bg-black/80 backdrop-blur-3xl border border-slate-200/60 dark:border-white/10 shadow-premium;
+  }
+  .animate-gradient {
+    background-size: 300% 300%;
+    animation: gradient-shift 8s ease infinite;
+  }
+  .animate-fade-in-up {
+    animation: fade-in-up 1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  .animate-float {
+    animation: float 6s ease-in-out infinite;
+  }
+  .animate-pulse-glow {
+    animation: pulse-glow 8s ease-in-out infinite;
+  }
+  .delay-100 { animation-delay: 100ms; }
+  .delay-200 { animation-delay: 200ms; }
+  .delay-300 { animation-delay: 300ms; }
+  .delay-400 { animation-delay: 400ms; }
+  .delay-500 { animation-delay: 500ms; }
+}
+
+@keyframes gradient-shift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes fade-in-up {
+  0% { opacity: 0; transform: translateY(40px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-15px); }
+}
+
+@keyframes pulse-glow {
+  0%, 100% { opacity: 0.4; transform: scale(1); }
+  50% { opacity: 0.7; transform: scale(1.05); }
+}

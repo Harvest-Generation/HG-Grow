@@ -96,3 +96,49 @@ export async function updateCohort(userId: string, cohortLabel: string): Promise
     return { success: false, error: 'Failed to update cohort' }
   }
 }
+
+export async function getUserProfileDetails(userId: string): Promise<ActionResult<any>> {
+  try {
+    const supabase = await createServerClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return { success: false, error: 'Unauthenticated' }
+
+    // Using admin client to fetch user data as we might be querying other users (if admin)
+    const { createAdminClient } = await import('@/lib/supabase/admin')
+    const adminClient = createAdminClient()
+
+    const { data: userData, error: userError } = await adminClient
+      .from('users')
+      .select('id, email, full_name, phone, role, created_at')
+      .eq('id', userId)
+      .single()
+
+    if (userError || !userData) return { success: false, error: 'User not found' }
+
+    // Fetch cohort and teacher assignment
+    const { data: profile } = await adminClient
+      .from('learner_profiles')
+      .select('cohort_label')
+      .eq('user_id', userId)
+      .single()
+
+    const { data: assignment } = await adminClient
+      .from('teacher_assignments')
+      .select('teacher:users!teacher_assignments_teacher_id_fkey(full_name)')
+      .eq('learner_id', userId)
+      .eq('is_active', true)
+      .single()
+
+    return {
+      success: true,
+      data: {
+        ...userData,
+        cohort_label: profile?.cohort_label,
+        teacher_name: (assignment?.teacher as any)?.full_name
+      }
+    }
+  } catch (err: any) {
+    console.error('[getUserProfileDetails]', err)
+    return { success: false, error: 'Failed to load user profile' }
+  }
+}

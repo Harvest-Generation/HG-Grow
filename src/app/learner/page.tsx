@@ -106,7 +106,7 @@ export default async function LearnerDashboard() {
 
         {/* Breakdown Sidebar */}
         <div className="lg:col-span-4 h-full">
-           <div className="bg-white border rounded-xl p-8 shadow-sm h-full flex flex-col justify-center">
+           <div className="glass-panel rounded-2xl p-8 shadow-sm h-full flex flex-col justify-center hover:shadow-bespoke transition-all duration-300">
               <div className="space-y-2 mb-8">
                  <h4 className="text-xs font-bold text-slate-500 uppercase tracking-widest">Snapshot</h4>
                  <p className="text-sm text-slate-500 font-medium">Your engagement metrics.</p>
@@ -159,7 +159,7 @@ export default async function LearnerDashboard() {
            </Link>
         </div>
 
-        <div className="bg-white border shadow-sm rounded-xl overflow-hidden">
+        <div className="glass-panel shadow-sm rounded-2xl overflow-hidden">
           <Accordion className="w-full">
             {modules.slice(0, 3).map((curriculum, idx) => (
               <AccordionItem value={curriculum.id} key={curriculum.id} className="border-b border-slate-100 last:border-0 px-8">
@@ -187,7 +187,7 @@ export default async function LearnerDashboard() {
                 <AccordionContent className="pb-8">
                   <div className="grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3 pt-4">
                     {(curriculum.lessons || []).map((lesson, lIdx) => (
-                      <div key={lesson.id} className="bg-slate-50 border border-slate-100 p-6 rounded-[1.5rem] hover:shadow-md transition-all flex flex-col justify-between">
+                      <div key={lesson.id} className="bg-white border border-slate-100 p-6 rounded-[1.5rem] hover:shadow-bespoke hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between group">
                         <div className="mb-6 space-y-3">
                           <div className="flex justify-between items-start">
                              <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500 bg-white px-2.5 py-1 border border-slate-100 rounded-full">

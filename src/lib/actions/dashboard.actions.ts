@@ -71,13 +71,14 @@ export async function getDashboardStats(): Promise<ActionResult<DashboardStats>>
     const activeLearners = uniqueActiveIds.size
     const inactiveLearners = Math.max(0, total - activeLearners)
 
-    // 3. Overall completion rate
-    const { count: learnersWithCompletion } = await supabase
+    // 3. Percentage of people actively learning the word (Community Engagement)
+    const { data: progressLearners } = await supabase
       .from('learner_progress')
-      .select('learner_id', { count: 'exact', head: true })
-      .eq('status', 'completed')
+      .select('learner_id')
+      .in('status', ['in_progress', 'completed'])
 
-    const overallCompletionRate = total > 0 ? Math.round(((learnersWithCompletion ?? 0) / total) * 100) : 0
+    const uniqueEngagedLearners = new Set(progressLearners?.map(p => p.learner_id) || [])
+    const overallCompletionRate = total > 0 ? Math.round((uniqueEngagedLearners.size / total) * 100) : 0
 
     // 4. Module Analytics
     const { data: modules } = await supabase
@@ -135,6 +136,8 @@ export async function getDashboardStats(): Promise<ActionResult<DashboardStats>>
       .select('teacher_id, learner_id')
       .eq('is_active', true)
 
+    const activeModuleCount = modules?.length || 1
+
     const teacherSummaries: TeacherSummary[] = []
     for (const t of teachers ?? []) {
       const assignedIds = allAssignments
@@ -144,7 +147,7 @@ export async function getDashboardStats(): Promise<ActionResult<DashboardStats>>
       if (assignedIds.length > 0) {
         const prog = allProgressData?.filter(p => assignedIds.includes(p.learner_id)) || []
         const completed = prog.filter(p => p.status === 'completed').length
-        const avgProgress = Math.round((completed / (assignedIds.length * 5)) * 100) // Assuming 5 modules
+        const avgProgress = Math.round((completed / (assignedIds.length * activeModuleCount)) * 100)
 
         teacherSummaries.push({
           teacherName: t.full_name || 'Anonymous',

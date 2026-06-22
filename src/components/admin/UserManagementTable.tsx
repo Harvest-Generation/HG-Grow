@@ -51,14 +51,14 @@ export function UserManagementTable({ initialUsers }: UserManagementTableProps) 
         </div>
         <div className="w-full md:w-[220px]">
           <Select value={roleFilter} onValueChange={(val) => setRoleFilter(val || 'all')}>
-            <SelectTrigger className="h-12 px-4 rounded-md text-base font-medium shadow-sm border-slate-200 bg-white hover:bg-slate-50 transition-colors focus:ring-blue-500 capitalize">
+            <SelectTrigger className="glass-panel h-12 px-4 rounded-xl text-base font-medium shadow-sm border-slate-200 hover:shadow-md transition-all focus:ring-blue-500 capitalize w-full">
               <SelectValue placeholder="Filter by Role" />
             </SelectTrigger>
-            <SelectContent className="rounded-md border-slate-200 shadow-lg">
-              <SelectItem value="all" className="py-2.5 cursor-pointer hover:bg-slate-50">All Roles</SelectItem>
-              <SelectItem value="admin" className="py-2.5 cursor-pointer hover:bg-slate-50">Admin</SelectItem>
-              <SelectItem value="teacher" className="py-2.5 cursor-pointer hover:bg-slate-50">Teacher</SelectItem>
-              <SelectItem value="learner" className="py-2.5 cursor-pointer hover:bg-slate-50">Learner</SelectItem>
+            <SelectContent className="rounded-xl border-slate-200 shadow-premium p-1.5">
+              <SelectItem value="all" className="cursor-pointer">All Roles</SelectItem>
+              <SelectItem value="admin" className="cursor-pointer">Admin</SelectItem>
+              <SelectItem value="teacher" className="cursor-pointer">Teacher</SelectItem>
+              <SelectItem value="learner" className="cursor-pointer">Learner</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -78,12 +78,12 @@ export function UserManagementTable({ initialUsers }: UserManagementTableProps) 
             <table className="w-full text-left">
               <thead className="bg-slate-50 border-b">
                 <tr>
-                  <th className="px-6 py-4 text-xs font-semibold text-muted-foreground">Name</th>
-                  <th className="px-6 py-4 text-xs font-semibold text-muted-foreground">Email</th>
-                  <th className="px-6 py-4 text-xs font-semibold text-muted-foreground">Role</th>
-                  <th className="px-6 py-4 text-xs font-semibold text-muted-foreground">Teacher</th>
-                  <th className="px-6 py-4 text-xs font-semibold text-muted-foreground">Status</th>
-                  <th className="px-6 py-4 text-xs font-semibold text-muted-foreground">Joined</th>
+                  <th className="px-6 py-5 text-xs font-semibold text-slate-600 uppercase tracking-wider">Name</th>
+                  <th className="px-6 py-5 text-xs font-semibold text-slate-600 uppercase tracking-wider">Email</th>
+                  <th className="px-6 py-5 text-xs font-semibold text-slate-600 uppercase tracking-wider">Role</th>
+                  <th className="px-6 py-5 text-xs font-semibold text-slate-600 uppercase tracking-wider">Teacher</th>
+                  <th className="px-6 py-5 text-xs font-semibold text-slate-600 uppercase tracking-wider">Status</th>
+                  <th className="px-6 py-5 text-xs font-semibold text-slate-600 uppercase tracking-wider">Joined</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -92,26 +92,29 @@ export function UserManagementTable({ initialUsers }: UserManagementTableProps) 
                   const teacherName = activeAssignment?.teacher?.full_name
 
                   return (
-                    <tr key={user.id} className="hover:bg-slate-50/50 transition-colors">
-                      <td className="px-6 py-4">
-                        <Link href={`/admin/users/${user.id}`} className="font-medium text-slate-900 hover:text-blue-600 transition-colors">
+                    <tr key={user.id} className="hover:bg-slate-50 transition-colors">
+                      <td className="px-6 py-5">
+                        <Link 
+                          href={`/admin/users/${user.id}`} 
+                          className="font-semibold text-slate-900 text-sm hover:text-blue-600 hover:underline transition-colors block text-left"
+                        >
                           {user.full_name || '—'}
                         </Link>
                       </td>
-                      <td className="px-6 py-4 text-sm text-slate-500">{user.email}</td>
-                      <td className="px-6 py-4">
+                      <td className="px-6 py-5 text-sm text-slate-500">{user.email}</td>
+                      <td className="px-6 py-5">
                         <RoleSelector userId={user.id} currentRole={user.role as UserRole} />
                       </td>
-                      <td className="px-6 py-4 text-sm text-slate-500">
-                        {user.role === 'learner' ? (teacherName || 'None') : '—'}
+                      <td className="px-6 py-5 text-sm font-medium text-slate-700">
+                        {user.role === 'learner' ? (teacherName || <span className="text-slate-400 italic font-normal">None</span>) : '—'}
                       </td>
-                      <td className="px-6 py-4">
-                        <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full border bg-white">
-                          <span className={`w-1.5 h-1.5 rounded-full ${user.is_active ? 'bg-emerald-500' : 'bg-slate-300'}`} />
-                          <span className="text-[11px] font-medium text-slate-600">{user.is_active ? 'Active' : 'Inactive'}</span>
+                      <td className="px-6 py-5">
+                        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border bg-white shadow-sm">
+                          <span className={`w-2 h-2 rounded-full ${user.is_active ? 'bg-emerald-500' : 'bg-slate-400'}`} />
+                          <span className="text-xs font-semibold text-slate-700">{user.is_active ? 'Active' : 'Inactive'}</span>
                         </div>
                       </td>
-                      <td className="px-6 py-4 text-sm text-slate-500">
+                      <td className="px-6 py-5 text-sm font-medium text-slate-600">
                         {format(new Date(user.created_at), 'd MMM yyyy')}
                       </td>
                     </tr>
