@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { getLearnerDashboardData } from '@/lib/actions/learner.actions'
 import { cn } from '@/lib/utils'
 import Link from 'next/link'
+import { InAppQrScanner } from '@/components/learners/InAppQrScanner'
 import {
   Accordion,
   AccordionContent,
@@ -54,9 +55,12 @@ export default async function LearnerDashboard() {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-8 border-b pb-10">
         <div className="space-y-2 max-w-xl">
-          <h2 className="text-4xl md:text-5xl font-extrabold tracking-tight text-slate-800">
-            Welcome Back
-          </h2>
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="text-4xl md:text-5xl font-extrabold tracking-tight text-slate-800">
+              Welcome Back
+            </h2>
+            <InAppQrScanner />
+          </div>
           <p className="text-slate-500 text-lg">
             Your discipleship journey continues. Keep up the great momentum!
           </p>

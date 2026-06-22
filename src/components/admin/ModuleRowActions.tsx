@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState, useTransition } from 'react'
-import { MoreHorizontal, Trash2, Edit, FileDown, UploadCloud, Eye, ChevronRight } from 'lucide-react'
+import { MoreHorizontal, Trash2, Eye, UploadCloud, QrCode } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -20,6 +20,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { UploadPdfDialog } from './UploadPdfDialog'
+import { HostEventDialog } from './HostEventDialog'
 import { deleteModule } from '@/lib/actions/modules'
 import { toast } from 'sonner'
 import Link from 'next/link'
@@ -35,6 +36,7 @@ interface ModuleRowActionsProps {
 
 export function ModuleRowActions({ moduleId, moduleTitle, currentVersion, onDeleted, isTrack }: ModuleRowActionsProps) {
   const [isUploadPdfOpen, setIsUploadPdfOpen] = useState(false)
+  const [isHostEventOpen, setIsHostEventOpen] = useState(false)
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
   const [isPending, startTransition] = useTransition()
 
@@ -88,13 +90,22 @@ export function ModuleRowActions({ moduleId, moduleTitle, currentVersion, onDele
             </DropdownMenuItem>
 
             {!isTrack && (
-              <DropdownMenuItem 
-                className="cursor-pointer"
-                onClick={() => setIsUploadPdfOpen(true)}
-              >
-                <UploadCloud className="w-4 h-4 mr-2" />
-                Upload PDF
-              </DropdownMenuItem>
+              <>
+                <DropdownMenuItem 
+                  className="cursor-pointer"
+                  onClick={() => setIsUploadPdfOpen(true)}
+                >
+                  <UploadCloud className="w-4 h-4 mr-2" />
+                  Upload PDF
+                </DropdownMenuItem>
+                <DropdownMenuItem 
+                  className="cursor-pointer"
+                  onClick={() => setIsHostEventOpen(true)}
+                >
+                  <QrCode className="w-4 h-4 mr-2 text-indigo-600" />
+                  Host Event
+                </DropdownMenuItem>
+              </>
             )}
 
             <DropdownMenuSeparator />
@@ -128,13 +139,21 @@ export function ModuleRowActions({ moduleId, moduleTitle, currentVersion, onDele
       </Dialog>
 
       {!isTrack && (
-        <UploadPdfDialog
-          moduleId={moduleId}
-          moduleTitle={moduleTitle}
-          currentVersion={currentVersion}
-          open={isUploadPdfOpen}
-          onOpenChange={setIsUploadPdfOpen}
-        />
+        <>
+          <UploadPdfDialog
+            moduleId={moduleId}
+            moduleTitle={moduleTitle}
+            currentVersion={currentVersion}
+            open={isUploadPdfOpen}
+            onOpenChange={setIsUploadPdfOpen}
+          />
+          <HostEventDialog
+            moduleId={moduleId}
+            moduleTitle={moduleTitle}
+            open={isHostEventOpen}
+            onOpenChange={setIsHostEventOpen}
+          />
+        </>
       )}
     </div>
   )

@@ -72,6 +72,84 @@ export type Database = {
           },
         ]
       }
+      events: {
+        Row: {
+          id: string
+          name: string
+          module_id: string
+          created_by: string
+          created_at: string
+          deleted_at: string | null
+        }
+        Insert: {
+          id?: string
+          name: string
+          module_id: string
+          created_by: string
+          created_at?: string
+          deleted_at?: string | null
+        }
+        Update: {
+          id?: string
+          name?: string
+          module_id?: string
+          created_by?: string
+          created_at?: string
+          deleted_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "events_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "events_module_id_fkey"
+            columns: ["module_id"]
+            isOneToOne: false
+            referencedRelation: "modules"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      event_attendances: {
+        Row: {
+          id: string
+          event_id: string
+          learner_id: string
+          joined_at: string
+        }
+        Insert: {
+          id?: string
+          event_id: string
+          learner_id: string
+          joined_at?: string
+        }
+        Update: {
+          id?: string
+          event_id?: string
+          learner_id?: string
+          joined_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_attendances_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_attendances_learner_id_fkey"
+            columns: ["learner_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
       learner_profiles: {
         Row: {
           assigned_teacher_name: string | null

@@ -18,7 +18,8 @@ import {
   BarChart3,
   GraduationCap,
   BookMarked,
-  TrendingUp
+  TrendingUp,
+  Calendar
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -45,6 +46,7 @@ const NAV_ITEMS = {
   admin: [
     { name: 'Summary', href: '/admin', icon: LayoutDashboard },
     { name: 'Curriculum', href: '/admin/modules', icon: BookOpen },
+    { name: 'Events', href: '/admin/events', icon: Calendar },
     { name: 'Members', href: '/admin/users', icon: Users },
     { name: 'Tracking', href: '/admin/tracking', icon: BarChart3 },
     { name: 'Analytics', href: '/admin/analytics', icon: Sparkles },
@@ -53,6 +55,7 @@ const NAV_ITEMS = {
   teacher: [
     { name: 'Summary', href: '/teacher', icon: LayoutDashboard },
     { name: 'Assigned', href: '/teacher/learners', icon: GraduationCap },
+    { name: 'Events', href: '/teacher/events', icon: Calendar },
     { name: 'My Learning', href: '/learner', icon: BookMarked },
     { name: 'My Modules', href: '/learner/modules', icon: BookOpen },
     { name: 'My Progress', href: '/learner/progress', icon: TrendingUp },
