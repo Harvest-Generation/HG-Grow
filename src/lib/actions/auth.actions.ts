@@ -244,6 +244,41 @@ export async function updateUserRole(input: UpdateUserRoleInput): Promise<Action
   }
 }
 
+export async function deleteUser(userId: string): Promise<ActionResult<void>> {
+  try {
+    const supabase = await createServerClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return { success: false, error: 'Unauthenticated' }
+
+    const { data: caller } = await supabase
+      .from('users')
+      .select('role')
+      .eq('id', user.id)
+      .single()
+
+    if (!caller || caller.role !== 'admin') {
+      return { success: false, error: 'Unauthorized' }
+    }
+
+    if (user.id === userId) {
+      return { success: false, error: 'Cannot delete your own account' }
+    }
+
+    const { error } = await supabase
+      .from('users')
+      .update({ deleted_at: new Date().toISOString(), is_active: false })
+      .eq('id', userId)
+
+    if (error) throw error
+
+    revalidatePath('/admin/users')
+    return { success: true, data: undefined }
+  } catch (err) {
+    console.error('[deleteUser]', err)
+    return { success: false, error: 'Failed to delete user. Please try again.' }
+  }
+}
+
 export async function requestPasswordReset(input: RequestResetInput): Promise<ActionResult<void>> {
   try {
     const parsed = requestResetSchema.safeParse(input)

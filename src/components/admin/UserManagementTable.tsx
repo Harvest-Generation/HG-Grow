@@ -5,6 +5,7 @@ import { format } from 'date-fns'
 import { Search, Users } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { RoleSelector } from '@/components/admin/RoleSelector'
+import { DeleteUserButton } from '@/components/admin/DeleteUserButton'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { UserRole } from '@/lib/types/app.types'
 import Link from 'next/link'
@@ -84,6 +85,7 @@ export function UserManagementTable({ initialUsers }: UserManagementTableProps) 
                   <th className="px-6 py-5 text-xs font-semibold text-slate-600 uppercase tracking-wider">Teacher</th>
                   <th className="px-6 py-5 text-xs font-semibold text-slate-600 uppercase tracking-wider">Status</th>
                   <th className="px-6 py-5 text-xs font-semibold text-slate-600 uppercase tracking-wider">Joined</th>
+                  <th className="px-6 py-5 text-xs font-semibold text-slate-600 uppercase tracking-wider text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -116,6 +118,9 @@ export function UserManagementTable({ initialUsers }: UserManagementTableProps) 
                       </td>
                       <td className="px-6 py-5 text-sm font-medium text-slate-600">
                         {format(new Date(user.created_at), 'd MMM yyyy')}
+                      </td>
+                      <td className="px-6 py-5 text-right">
+                        <DeleteUserButton userId={user.id} userName={user.full_name || user.email} />
                       </td>
                     </tr>
                   )
