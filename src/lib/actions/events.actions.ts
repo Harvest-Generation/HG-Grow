@@ -5,7 +5,31 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { revalidatePath } from 'next/cache'
 import type { ActionResult } from '@/lib/types/app.types'
 
-export async function createEvent(moduleId: string, name: string): Promise<ActionResult<{ eventId: string }>> {
+export async function getTeachersForEvent() {
+  try {
+    const supabase = await createServerClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return []
+
+    const { data: caller } = await supabase.from('users').select('role').eq('id', user.id).single()
+    if (!caller || caller.role !== 'admin') return []
+
+    const { data, error } = await supabase
+      .from('users')
+      .select('id, full_name')
+      .eq('role', 'teacher')
+      .eq('is_active', true)
+      .order('full_name', { ascending: true })
+
+    if (error) throw error
+    return data || []
+  } catch (err) {
+    console.error('[getTeachersForEvent]', err)
+    return []
+  }
+}
+
+export async function createEvent(moduleId: string, name: string, assignedTeacherId?: string): Promise<ActionResult<{ eventId: string }>> {
   try {
     const supabase = await createServerClient()
     const { data: { user } } = await supabase.auth.getUser()
@@ -17,12 +41,18 @@ export async function createEvent(moduleId: string, name: string): Promise<Actio
       return { success: false, error: 'Unauthorized to create events' }
     }
 
+    const teacherId = caller.role === 'teacher' ? user.id : assignedTeacherId
+
+    if (caller.role === 'admin' && !teacherId) {
+      return { success: false, error: 'Admins must assign a teacher for the event.' }
+    }
+
     const { data: event, error } = await supabase
       .from('events')
       .insert({
         name,
         module_id: moduleId,
-        created_by: user.id
+        created_by: teacherId as string
       })
       .select('id')
       .single()

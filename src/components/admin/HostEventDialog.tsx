@@ -1,10 +1,10 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useState, useTransition, useEffect } from 'react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { createEvent } from '@/lib/actions/events.actions'
+import { createEvent, getTeachersForEvent } from '@/lib/actions/events.actions'
 import { toast } from 'sonner'
 import { Loader2, QrCode } from 'lucide-react'
 import { EventQrPoster } from '@/components/admin/EventQrPoster'
@@ -23,15 +23,29 @@ export function HostEventDialog({ moduleId, moduleTitle, allModules = [], open, 
   const [eventName, setEventName] = useState('')
   const [selectedParentId, setSelectedParentId] = useState('')
   const [selectedModuleId, setSelectedModuleId] = useState(moduleId || '')
+  const [teachers, setTeachers] = useState<{id: string, full_name: string | null}[]>([])
+  const [selectedTeacherId, setSelectedTeacherId] = useState('')
   const [isPending, startTransition] = useTransition()
   const [generatedLink, setGeneratedLink] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (open) {
+      getTeachersForEvent().then(data => {
+        setTeachers(data)
+      })
+    }
+  }, [open])
 
   function handleCreate(e: React.FormEvent) {
     e.preventDefault()
     if (!eventName.trim() || !selectedModuleId) return
+    if (teachers.length > 0 && !selectedTeacherId) {
+      toast.error('Please assign a teacher for this event.')
+      return
+    }
 
     startTransition(async () => {
-      const result = await createEvent(selectedModuleId, eventName.trim())
+      const result = await createEvent(selectedModuleId, eventName.trim(), selectedTeacherId || undefined)
       if (!result.success) {
         toast.error(result.error)
         return
@@ -51,6 +65,7 @@ export function HostEventDialog({ moduleId, moduleTitle, allModules = [], open, 
         setSelectedParentId('')
         setSelectedModuleId('') // reset if not locked
       }
+      setSelectedTeacherId('')
       setGeneratedLink(null)
     }, 300)
   }
@@ -133,6 +148,32 @@ export function HostEventDialog({ moduleId, moduleTitle, allModules = [], open, 
                 </div>
               )}
 
+              {teachers.length > 0 && (
+                <div className="space-y-2">
+                  <label className="text-sm font-semibold tracking-tight text-slate-700 ml-1">Assign Teacher</label>
+                  <Select 
+                    value={selectedTeacherId} 
+                    onValueChange={(val) => setSelectedTeacherId(val || '')} 
+                    required 
+                  >
+                    <SelectTrigger className="h-12 w-full px-4 rounded-xl border-slate-200 bg-slate-50 text-slate-900 font-normal text-sm focus-visible:ring-indigo-500/30 shadow-none">
+                      <span data-slot="select-value" className={cn("flex flex-1 text-left truncate", !selectedTeacherId && "text-slate-500")}>
+                        {selectedTeacherId 
+                          ? teachers.find(t => t.id === selectedTeacherId)?.full_name || '-- Select Teacher --'
+                          : '-- Select Teacher --'}
+                      </span>
+                    </SelectTrigger>
+                    <SelectContent className="max-h-[300px]">
+                      {teachers.map((t) => (
+                        <SelectItem key={t.id} value={t.id}>
+                          {t.full_name || 'Anonymous Teacher'}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+
               <div className="space-y-2">
                 <label className="text-sm font-semibold tracking-tight text-slate-700 ml-1">Event / Cohort Name</label>
                 <Input
@@ -148,7 +189,7 @@ export function HostEventDialog({ moduleId, moduleTitle, allModules = [], open, 
                 <Button type="button" variant="ghost" onClick={handleClose} disabled={isPending} className="rounded-full">
                   Cancel
                 </Button>
-                <Button type="submit" disabled={isPending || !eventName.trim() || !selectedModuleId} className="rounded-full bg-slate-900 hover:bg-slate-800 text-white font-bold px-8">
+                <Button type="submit" disabled={isPending || !eventName.trim() || !selectedModuleId || (teachers.length > 0 && !selectedTeacherId)} className="rounded-full bg-slate-900 hover:bg-slate-800 text-white font-bold px-8">
                   {isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
                   Generate Link
                 </Button>
