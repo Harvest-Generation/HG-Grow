@@ -39,7 +39,6 @@ const moduleSchema = z.object({
   title: z.string().min(1, 'Title is required'),
   module_code: z.string().optional(),
   description: z.string().optional(),
-  category: z.string().min(1, 'Category is required'),
   estimated_minutes: z.preprocess((val) => (val === '' ? undefined : Number(val)), z.number().int().positive().optional()),
   reminder_days: z.preprocess((val) => (val === '' ? undefined : Number(val)), z.number().int().positive().optional()),
 })
@@ -56,7 +55,6 @@ export function CreateModuleDialog({ parentId }: { parentId?: string }) {
       title: '',
       module_code: '',
       description: '',
-      category: 'Foundations',
       estimated_minutes: 30,
       reminder_days: 30,
     },
@@ -179,20 +177,7 @@ export function CreateModuleDialog({ parentId }: { parentId?: string }) {
                   />
                 </div>
                 
-                <div className="grid grid-cols-3 gap-6">
-                  <FormField
-                    control={form.control}
-                    name="category"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Category</FormLabel>
-                        <FormControl>
-                          <Input placeholder="Enter category..." {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                <div className="grid grid-cols-2 gap-6">
                   <FormField
                     control={form.control}
                     name="estimated_minutes"

@@ -123,7 +123,7 @@ export default async function LearnerDashboard() {
                     </div>
                     <div>
                        <p className="text-3xl font-extrabold tabular-nums tracking-tight text-slate-800">{completedModules}</p>
-                       <span className="text-xs font-bold text-slate-500 uppercase tracking-widest">Mastered</span>
+                       <span className="text-xs font-bold text-slate-500 uppercase tracking-widest">Completed</span>
                     </div>
                  </div>
                  

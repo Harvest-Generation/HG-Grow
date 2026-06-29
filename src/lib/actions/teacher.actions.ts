@@ -114,13 +114,13 @@ export async function getTeacherDashboardData(): Promise<ActionResult<TeacherDas
       let color = 'bg-slate-900'
 
       if (act.event === 'module_completed') {
-        action = 'mastered a curriculum area'
+        action = 'completed a module'
         color = 'bg-emerald-400'
       } else if (act.event === 'module_started') {
-        action = 'began a new study'
+        action = 'started a module'
         color = 'bg-primary'
       } else if (act.event === 'pdf_downloaded') {
-        action = 'retrieved study material'
+        action = 'downloaded a PDF'
         color = 'bg-slate-400'
       }
 
