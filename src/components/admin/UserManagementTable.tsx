@@ -108,7 +108,7 @@ export function UserManagementTable({ initialUsers }: UserManagementTableProps) 
                         <RoleSelector userId={user.id} currentRole={user.role as UserRole} />
                       </td>
                       <td className="px-6 py-5 text-sm font-medium text-slate-700">
-                        {user.role === 'learner' ? (teacherName || <span className="text-slate-400 italic font-normal">None</span>) : '—'}
+                        {(user.role === 'learner' || user.role === 'teacher') ? (teacherName || <span className="text-slate-400 italic font-normal">None</span>) : '—'}
                       </td>
                       <td className="px-6 py-5">
                         <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border bg-white shadow-sm">

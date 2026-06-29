@@ -38,7 +38,7 @@ export async function getAdminAnalytics(): Promise<ActionResult<AnalyticsData>> 
 
     // 1. Basic Counts — modules counts only leaf modules (with parent_id), not tracks
     const [{ count: learnersCount }, { count: modulesCount }, { count: activeLearnerCount }] = await Promise.all([
-      supabase.from('users').select('*', { count: 'exact', head: true }).eq('role', 'learner').eq('is_active', true).is('deleted_at', null),
+      supabase.from('users').select('*', { count: 'exact', head: true }).in('role', ['learner', 'teacher']).eq('is_active', true).is('deleted_at', null),
       supabase.from('modules').select('*', { count: 'exact', head: true }).eq('is_published', true).not('parent_id', 'is', null).is('deleted_at', null),
       supabase.from('activity_logs').select('user_id', { count: 'exact', head: false }).gte('created_at', new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString())
     ])

@@ -55,7 +55,7 @@ export async function getDashboardStats(): Promise<ActionResult<DashboardStats>>
     const { count: totalLearners } = await supabase
       .from('users')
       .select('id', { count: 'exact', head: true })
-      .eq('role', 'learner')
+      .in('role', ['learner', 'teacher'])
       .eq('is_active', true)
       .is('deleted_at', null)
 

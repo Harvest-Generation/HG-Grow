@@ -189,8 +189,8 @@ export async function createUser(input: CreateUserInput): Promise<ActionResult<{
       // The admin can fix the role manually
     }
 
-    // 5. If learner, create learner_profile row
-    if (role === 'learner') {
+    // 5. If learner or teacher, create learner_profile row
+    if (role === 'learner' || role === 'teacher') {
       await supabase
         .from('learner_profiles')
         .insert({ user_id: authData.user.id, whatsapp_opt_in: false })

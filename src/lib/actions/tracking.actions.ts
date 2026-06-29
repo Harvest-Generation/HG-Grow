@@ -42,7 +42,7 @@ export async function getTrackingData(): Promise<ActionResult<TrackingEntry[]>> 
           teacher:users!teacher_assignments_teacher_id_fkey(full_name)
         )
       `)
-      .eq('role', 'learner')
+      .in('role', ['learner', 'teacher'])
       .is('deleted_at', null)
 
     if (learnersError) throw learnersError
