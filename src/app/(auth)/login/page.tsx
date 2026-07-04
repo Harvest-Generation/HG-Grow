@@ -34,7 +34,7 @@ function LoginContent() {
     }
     
     startTransition(async () => {
-      const result = await sendAuthOTP(email, 'otp')
+      const result = await sendAuthOTP(email, 'otp', returnTo || undefined)
       if (!result.success) {
         setError(result.error)
         toast.error(result.error)

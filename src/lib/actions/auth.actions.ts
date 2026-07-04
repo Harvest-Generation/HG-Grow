@@ -321,19 +321,24 @@ export async function updatePassword(input: UpdatePasswordInput): Promise<Action
   }
 }
 
-export async function sendAuthOTP(email: string, type: 'magiclink' | 'otp'): Promise<ActionResult<void>> {
+export async function sendAuthOTP(email: string, type: 'magiclink' | 'otp', returnTo?: string): Promise<ActionResult<void>> {
   try {
     const parsed = loginOtpSchema.safeParse({ email })
     if (!parsed.success) return { success: false, error: parsed.error.issues[0].message }
 
     const supabase = await createServerClient()
     
+    let redirectUrl = `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback`
+    if (returnTo) {
+      redirectUrl += `?returnTo=${encodeURIComponent(returnTo)}`
+    }
+    
     if (type === 'magiclink') {
       const { error } = await supabase.auth.signInWithOtp({
         email: parsed.data.email,
         options: {
           shouldCreateUser: true,
-          emailRedirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback`,
+          emailRedirectTo: redirectUrl,
         },
       })
       if (error) throw error
@@ -342,7 +347,7 @@ export async function sendAuthOTP(email: string, type: 'magiclink' | 'otp'): Pro
         email: parsed.data.email,
         options: {
           shouldCreateUser: true,
-          emailRedirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback`,
+          emailRedirectTo: redirectUrl,
         },
       })
       if (error) throw error

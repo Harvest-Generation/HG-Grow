@@ -41,7 +41,9 @@ export async function updateSession(request: NextRequest) {
   if (!user && !isAuthPage && !isPublicPage && !isCallbackPage) {
     // no user, potentially respond by redirecting the user to the login page
     const url = request.nextUrl.clone()
+    const returnTo = request.nextUrl.pathname + request.nextUrl.search
     url.pathname = '/login'
+    url.searchParams.set('returnTo', returnTo)
     return NextResponse.redirect(url)
   }
   

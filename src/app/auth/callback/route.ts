@@ -19,6 +19,11 @@ export async function GET(request: Request) {
         
       const role = userRow?.role ?? 'learner'
       
+      const returnTo = searchParams.get('returnTo')
+      if (returnTo) {
+        return NextResponse.redirect(`${origin}${returnTo}`)
+      }
+      
       return NextResponse.redirect(`${origin}/${role}`)
     }
   }
