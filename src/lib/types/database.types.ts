@@ -208,6 +208,7 @@ export type Database = {
           updated_at: string
           teacher_id: string | null
           cohort_label: string | null
+          last_reminded_at: string | null
         }
         Insert: {
           completed_at?: string | null
@@ -222,6 +223,7 @@ export type Database = {
           updated_at?: string
           teacher_id?: string | null
           cohort_label?: string | null
+          last_reminded_at?: string | null
         }
         Update: {
           completed_at?: string | null
@@ -236,6 +238,7 @@ export type Database = {
           updated_at?: string
           teacher_id?: string | null
           cohort_label?: string | null
+          last_reminded_at?: string | null
         }
         Relationships: [
           {

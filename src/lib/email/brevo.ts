@@ -91,3 +91,27 @@ export async function sendWelcomeEmail(to: string, learnerName: string): Promise
     throw err
   }
 }
+
+export async function sendReminderEmail(to: string, learnerName: string, moduleTitle: string): Promise<void> {
+  try {
+    const payload: BrevoPayload = {
+      sender: { name: 'Harvest Generation', email: 'hello@harvestgeneration.church' },
+      to: [{ email: to, name: learnerName }],
+      subject: `Reminder: You have pending study notes for ${moduleTitle}`,
+      htmlContent: `
+        <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
+          <h2>Hi ${learnerName},</h2>
+          <p>Just a gentle reminder that you are currently studying <strong>${moduleTitle}</strong>.</p>
+          <p>We noticed you haven't had any recent activity. Take some time this week to review your notes!</p>
+          <br/>
+          <p>Blessings,<br/>The Harvest Generation Team</p>
+        </div>
+      `,
+    }
+
+    await sendBrevoEmail(payload)
+  } catch (err) {
+    console.error('[brevo]', err)
+    throw err
+  }
+}
