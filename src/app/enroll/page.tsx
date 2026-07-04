@@ -20,7 +20,7 @@ function EnrollContent() {
     enrollInEvent(eventId).then((result) => {
       if (!result.success) {
         if (result.error.includes('Unauthenticated')) {
-          router.push(`/login?returnTo=/enroll?eventId=${eventId}`)
+          router.push(`/login?returnTo=${encodeURIComponent(`/enroll?eventId=${eventId}`)}`)
         } else {
           setError(result.error)
         }

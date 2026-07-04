@@ -1,19 +1,26 @@
 'use client'
 
-import React, { useState, useTransition } from 'react'
+import React, { useState, useTransition, Suspense } from 'react'
 import { toast } from 'sonner'
 import Image from 'next/image'
-import { Loader2, KeyRound, ArrowRight, ChevronLeft } from 'lucide-react'
-import { sendAuthOTP, verifyAuthOTP } from '@/lib/actions/auth.actions'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { Loader2, KeyRound, ArrowRight, ChevronLeft, UserCircle } from 'lucide-react'
+import { sendAuthOTP, verifyAuthOTP, updateProfileName } from '@/lib/actions/auth.actions'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 
-type LoginStep = 'email' | 'verify'
+type LoginStep = 'email' | 'verify' | 'name'
 
-export default function LoginPage() {
+function LoginContent() {
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const returnTo = searchParams.get('returnTo')
+  
   const [step, setStep] = useState<LoginStep>('email')
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
+  const [name, setName] = useState('')
+  const [userRole, setUserRole] = useState('learner')
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState('')
 
@@ -56,7 +63,35 @@ export default function LoginPage() {
       }
 
       toast.success('Signed in successfully!')
-      window.location.href = `/${result.data?.role ?? ''}`
+      setUserRole(result.data?.role ?? 'learner')
+      
+      if (result.data?.needsName) {
+        setStep('name')
+      } else {
+        window.location.href = returnTo || `/${result.data?.role ?? ''}`
+      }
+    })
+  }
+
+  function handleNameSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    setError('')
+
+    if (!name || name.trim().length < 2) {
+      setError('Please enter a valid name.')
+      return
+    }
+
+    startTransition(async () => {
+      const result = await updateProfileName(name)
+      if (!result.success) {
+        setError(result.error)
+        toast.error(result.error)
+        return
+      }
+      
+      toast.success('Profile updated!')
+      window.location.href = returnTo || `/${userRole}`
     })
   }
 
@@ -71,10 +106,10 @@ export default function LoginPage() {
             </div>
           </div>
           <h1 className="text-3xl font-bold tracking-tighter text-slate-900">
-            Welcome back.
+            {step === 'name' ? 'Welcome to Harvest' : 'Welcome back.'}
           </h1>
           <p className="text-slate-500 font-medium text-sm mt-3 tracking-tight">
-            Sign in securely without a password.
+            {step === 'name' ? 'Please complete your profile to continue.' : 'Sign in securely without a password.'}
           </p>
         </div>
 
@@ -165,8 +200,53 @@ export default function LoginPage() {
               </div>
             </form>
           )}
+
+          {step === 'name' && (
+            <form onSubmit={handleNameSubmit} noValidate className="space-y-5 animate-in fade-in slide-in-from-right-4 duration-500">
+              <div className="text-center space-y-3 mb-6">
+                <div className="w-14 h-14 bg-slate-50 text-slate-900 rounded-full flex items-center justify-center mx-auto mb-4 border border-slate-100">
+                  <UserCircle className="w-6 h-6" />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <label className="block text-sm font-bold tracking-tight text-slate-900 ml-1">
+                  Full Name
+                </label>
+                <Input
+                  type="text"
+                  value={name}
+                  onChange={e => setName(e.target.value)}
+                  placeholder="John Doe"
+                  autoComplete="name"
+                  autoFocus
+                  disabled={isPending}
+                  className="h-14 px-6 rounded-full border-slate-200 bg-slate-50 text-base font-medium focus-visible:ring-slate-900/10 focus-visible:border-slate-400 transition-colors shadow-none"
+                />
+              </div>
+              <Button
+                type="submit"
+                disabled={isPending || name.trim().length < 2}
+                className="w-full h-14 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-bold text-base transition-all duration-300 hover:scale-[1.02] disabled:hover:scale-100 disabled:opacity-50"
+              >
+                {isPending ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : null}
+                {isPending ? 'Saving...' : 'Finish Setup'} <ArrowRight className="w-5 h-5 ml-2" />
+              </Button>
+            </form>
+          )}
         </div>
       </div>
     </div>
+  )
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={
+      <div className="w-full relative z-10 mx-auto flex justify-center py-20">
+        <Loader2 className="w-8 h-8 animate-spin text-slate-300" />
+      </div>
+    }>
+      <LoginContent />
+    </Suspense>
   )
 }

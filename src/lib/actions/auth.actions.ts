@@ -355,7 +355,7 @@ export async function sendAuthOTP(email: string, type: 'magiclink' | 'otp'): Pro
   }
 }
 
-export async function verifyAuthOTP(input: VerifyOtpInput): Promise<ActionResult<{ role: string }>> {
+export async function verifyAuthOTP(input: VerifyOtpInput): Promise<ActionResult<{ role: string; needsName: boolean }>> {
   try {
     const parsed = verifyOtpSchema.safeParse(input)
     if (!parsed.success) return { success: false, error: parsed.error.issues[0].message }
@@ -378,14 +378,15 @@ export async function verifyAuthOTP(input: VerifyOtpInput): Promise<ActionResult
     // Fetch role from users table
     const { data: userRow } = await supabase
       .from('users')
-      .select('role')
+      .select('role, full_name')
       .eq('id', data.user.id)
       .single()
 
     const role = userRow?.role ?? 'learner'
+    const needsName = !userRow?.full_name || userRow.full_name.trim() === ''
 
     revalidatePath('/', 'layout')
-    return { success: true, data: { role } }
+    return { success: true, data: { role, needsName } }
   } catch (err) {
     console.error('[verifyAuthOTP]', err)
     return { success: false, error: 'Operation failed. Please try again.' }
