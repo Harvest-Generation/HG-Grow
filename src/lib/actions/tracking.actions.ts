@@ -57,6 +57,8 @@ export async function getTrackingData(): Promise<ActionResult<TrackingEntry[]>> 
         completed_at,
         updated_at,
         cohort_label,
+        teacher_id,
+        teacher:users!learner_progress_teacher_id_fkey(full_name),
         modules(id, title, reminder_days)
       `)
       .order('updated_at', { ascending: false })
@@ -74,7 +76,13 @@ export async function getTrackingData(): Promise<ActionResult<TrackingEntry[]>> 
         learnerModules.find(p => p.status === 'in_progress') ?? learnerModules[0]
       
       const activeAssignment = (learner.teacher_assignments as any[])?.find(a => a.is_active)
-      const teacherName = activeAssignment?.teacher?.full_name || 'Unassigned'
+      let teacherName = activeAssignment?.teacher?.full_name
+
+      if (!teacherName && learnerProgress?.teacher?.full_name) {
+        teacherName = learnerProgress.teacher.full_name
+      }
+      
+      teacherName = teacherName || 'Unassigned'
 
       let daysSinceActivity = 0
       let computedStatus: TrackingEntry['status'] = 'not_started'

@@ -115,7 +115,7 @@ export async function getAdminAnalytics(): Promise<ActionResult<AnalyticsData>> 
         .order('module_order', { ascending: true }),
       admin
         .from('learner_progress')
-        .select('learner_id, module_id, status, started_at, completed_at'),
+        .select('learner_id, module_id, status, started_at, completed_at, teacher_id'),
       admin
         .from('activity_logs')
         .select('user_id, event, created_at, metadata')
@@ -127,7 +127,7 @@ export async function getAdminAnalytics(): Promise<ActionResult<AnalyticsData>> 
       admin
         .from('users')
         .select('id, full_name')
-        .eq('role', 'teacher')
+        .in('role', ['teacher', 'admin'])
         .eq('is_active', true)
         .is('deleted_at', null),
       admin
@@ -215,14 +215,27 @@ export async function getAdminAnalytics(): Promise<ActionResult<AnalyticsData>> 
     const activeAssignments = (assignmentsResult.data ?? []).filter(assignment =>
       learnerIds.has(assignment.learner_id)
     )
-    const assignedLearnerIds = new Set(activeAssignments.map(assignment => assignment.learner_id))
+    const assignmentMap = new Map(activeAssignments.map(a => [a.learner_id, a.teacher_id]))
 
-    const formalAssignments = activeAssignments.map(assignment => {
-      const learner = learnerById.get(assignment.learner_id)
+    // Add learners from progress if they don't have a formal assignment
+    const sortedProgress = [...progress].sort((a, b) => 
+      new Date(b.started_at || 0).getTime() - new Date(a.started_at || 0).getTime()
+    )
+    
+    for (const p of sortedProgress) {
+      if (p.teacher_id && !assignmentMap.has(p.learner_id)) {
+        assignmentMap.set(p.learner_id, p.teacher_id)
+      }
+    }
+
+    const assignedLearnerIds = new Set(assignmentMap.keys())
+
+    const formalAssignments = Array.from(assignmentMap.entries()).map(([learnerId, teacherId]) => {
+      const learner = learnerById.get(learnerId)
       return {
         learnerName: learner?.full_name || 'Unknown',
         learnerEmail: learner?.email || '',
-        teacherName: teacherById.get(assignment.teacher_id) || 'Unknown',
+        teacherName: teacherById.get(teacherId) || 'Unknown',
       }
     })
 
