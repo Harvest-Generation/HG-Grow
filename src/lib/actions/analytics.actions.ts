@@ -12,7 +12,7 @@ export interface AnalyticsData {
   engagementRate: number
   learnersStarted: number
   overallCompletionRate: number
-  averageCompletionDays: number | null
+  averageCompletionTime: number | null
   assignmentCoverage: number
   unassignedLearners: number
   eventCount: number
@@ -174,11 +174,11 @@ export async function getAdminAnalytics(): Promise<ActionResult<AnalyticsData>> 
     const completionDurations = completedProgress.flatMap(row => {
       if (!row.started_at || !row.completed_at) return []
       const duration = new Date(row.completed_at).getTime() - new Date(row.started_at).getTime()
-      return duration >= 0 ? [duration / (1000 * 60 * 60 * 24)] : []
+      return duration >= 0 ? [duration / (1000 * 60 * 60)] : [] // Calculate in hours
     })
-    const averageCompletionDays = completionDurations.length > 0
+    const averageCompletionTime = completionDurations.length > 0
       ? Math.round(
-          (completionDurations.reduce((sum, days) => sum + days, 0) /
+          (completionDurations.reduce((sum, hours) => sum + hours, 0) /
             completionDurations.length) * 10
         ) / 10
       : null
@@ -254,11 +254,11 @@ export async function getAdminAnalytics(): Promise<ActionResult<AnalyticsData>> 
         title: module.title,
         started,
         completed,
-        completionRate: percentage(completed, learners.length),
+        completionRate: percentage(completed, rows.length),
       }
     })
 
-    const possibleCompletions = learners.length * modules.length
+    const totalAssignedOpportunities = progress.length
 
     return {
       success: true,
@@ -268,8 +268,8 @@ export async function getAdminAnalytics(): Promise<ActionResult<AnalyticsData>> 
         activeLearnerCount,
         engagementRate: percentage(activeLearnerCount, learners.length),
         learnersStarted,
-        overallCompletionRate: percentage(completedProgress.length, possibleCompletions),
-        averageCompletionDays,
+        overallCompletionRate: percentage(completedProgress.length, totalAssignedOpportunities),
+        averageCompletionTime,
         assignmentCoverage: percentage(assignedLearnerIds.size, learners.length),
         unassignedLearners: Math.max(0, learners.length - assignedLearnerIds.size),
         eventCount: eventsResult.count ?? 0,

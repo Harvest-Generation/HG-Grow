@@ -59,7 +59,7 @@ export default async function AnalyticsDashboard() {
     },
     {
       label: 'Average completion time',
-      value: data.averageCompletionDays === null ? '—' : `${data.averageCompletionDays}d`,
+      value: data.averageCompletionTime === null ? '—' : `${data.averageCompletionTime}h`,
       detail: 'Only completions with valid start timestamps',
       icon: Clock3,
       color: 'text-amber-700',

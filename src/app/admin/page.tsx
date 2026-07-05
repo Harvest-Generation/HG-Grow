@@ -59,10 +59,13 @@ export default async function AdminDashboard() {
       .replace(/\b\w/g, c => c.toUpperCase())
   }
 
+  const hasStatusData = stats?.learnerStatuses && (stats.learnerStatuses.completed > 0 || stats.learnerStatuses.inProgress > 0 || stats.learnerStatuses.notStarted > 0)
+  
   const learnerStatusData = [
-    { name: 'Active (Last 7 Days)', value: stats?.activeLearners ?? 0, color: '#10b981' },
-    { name: 'Inactive', value: stats?.inactiveLearners ?? 0, color: '#f43f5e' },
-  ]
+    { name: 'Completed', value: stats?.learnerStatuses?.completed ?? 0, color: '#10b981' },
+    { name: 'In Progress', value: stats?.learnerStatuses?.inProgress ?? 0, color: '#3b82f6' },
+    { name: 'Not Started', value: stats?.learnerStatuses?.notStarted ?? 0, color: '#f43f5e' },
+  ].filter(d => d.value > 0) // Recharts pie fails or looks weird with only 0s
 
   return (
     <div className="space-y-12 md:space-y-20 animate-in fade-in duration-700 pb-20">
@@ -163,11 +166,11 @@ export default async function AdminDashboard() {
           </div>
           
           <div className="glass-panel p-8 rounded-2xl shadow-sm h-[400px] flex flex-col items-center justify-center">
-            {stats?.totalLearners ? (
+            {hasStatusData ? (
               <StatusPieChart data={learnerStatusData} />
             ) : (
               <div className="h-full flex items-center justify-center w-full border bg-white rounded-3xl flex-1">
-                  <p className="text-slate-500 font-medium">Awaiting community data...</p>
+                  <p className="text-slate-500 font-medium">Awaiting progress data...</p>
               </div>
             )}
           </div>

@@ -24,7 +24,7 @@ export interface RecentActivity {
 export interface ModuleAnalytics {
   title: string
   completionRate: number
-  avgDaysToComplete: number
+  averageCompletionTime: number
 }
 
 export interface TeacherSummary {
@@ -42,6 +42,7 @@ export interface DashboardStats {
   recentActivity: RecentActivity[]
   moduleAnalytics: ModuleAnalytics[]
   teacherSummaries: TeacherSummary[]
+  learnerStatuses: { completed: number, inProgress: number, notStarted: number }
 }
 
 const ENGAGEMENT_EVENTS = new Set<ActivityEvent>([
@@ -173,16 +174,16 @@ export async function getDashboardStats(): Promise<ActionResult<DashboardStats>>
       const validDurations = completed.flatMap(row => {
         if (!row.started_at || !row.completed_at) return []
         const duration = new Date(row.completed_at).getTime() - new Date(row.started_at).getTime()
-        return duration >= 0 ? [duration / (1000 * 60 * 60 * 24)] : []
+        return duration >= 0 ? [duration / (1000 * 60 * 60)] : [] // Calculate in hours
       })
-      const avgDays = validDurations.length > 0
-        ? Math.round(validDurations.reduce((sum, days) => sum + days, 0) / validDurations.length)
+      const avgHours = validDurations.length > 0
+        ? Math.round(validDurations.reduce((sum, hours) => sum + hours, 0) / validDurations.length)
         : 0
 
       moduleAnalytics.push({
         title: module.title,
-        completionRate: percentage(completed.length, total),
-        avgDaysToComplete: avgDays,
+        completionRate: percentage(completed.length, rows.length),
+        averageCompletionTime: avgHours,
       })
 
       if (started.length > 0) {
@@ -227,6 +228,12 @@ export async function getDashboardStats(): Promise<ActionResult<DashboardStats>>
       createdAt: row.created_at,
     }))
 
+    const learnerStatuses = {
+      completed: progress.filter(p => p.status === 'completed').length,
+      inProgress: progress.filter(p => p.status === 'in_progress').length,
+      notStarted: progress.filter(p => p.status === 'not_started').length
+    }
+
     return {
       success: true,
       data: {
@@ -238,6 +245,7 @@ export async function getDashboardStats(): Promise<ActionResult<DashboardStats>>
         recentActivity,
         moduleAnalytics,
         teacherSummaries,
+        learnerStatuses,
       },
     }
   } catch (err) {
