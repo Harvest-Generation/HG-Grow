@@ -107,7 +107,7 @@ export default async function LearnerModulePage({ params }: { params: Promise<{ 
 
       <div className="bg-white rounded-2xl sm:rounded-xl shadow-sm border p-2 sm:p-8 overflow-hidden">
         {(enVersion || zhVersion) ? (
-          <PdfViewerWrapper enPath={enVersion?.storage_path} zhPath={zhVersion?.storage_path} moduleId={moduleData.id} teachers={teachers} defaultTeacherId={assignedTeacherId || ''} />
+          <PdfViewerWrapper enPath={enVersion?.storage_path} zhPath={zhVersion?.storage_path} moduleId={moduleData.id} moduleTitle={moduleData.title} teachers={teachers} defaultTeacherId={assignedTeacherId || ''} />
         ) : (
             <div className="text-center py-20 flex flex-col items-center">
               <h3 className="text-xl font-bold text-slate-800">No content available</h3>

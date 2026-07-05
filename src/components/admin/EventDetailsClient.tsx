@@ -5,8 +5,9 @@ import { ArrowLeft, Calendar, Users, QrCode } from 'lucide-react'
 import Link from 'next/link'
 import { useState } from 'react'
 import { ModuleEnrollmentsTable } from '@/components/admin/ModuleEnrollmentsTable'
+import { AddLearnerToEventDialog } from '@/components/admin/AddLearnerToEventDialog'
 
-export function EventDetailsClient({ event, basePath }: { event: any, basePath: string }) {
+export function EventDetailsClient({ event, availableLearners, basePath }: { event: any, availableLearners: any[], basePath: string }) {
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null)
   const attendances = event.attendances || []
   
@@ -55,6 +56,7 @@ export function EventDetailsClient({ event, basePath }: { event: any, basePath: 
             <Users className="w-5 h-5 text-indigo-500" />
             Attendees ({attendances.length})
           </h2>
+          <AddLearnerToEventDialog eventId={event.id} availableLearners={availableLearners} />
         </div>
 
         {attendances.length === 0 ? (

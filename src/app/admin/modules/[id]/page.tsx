@@ -118,7 +118,7 @@ export default async function ModuleDetailPage({ params }: { params: Promise<{ i
         <TabsContent value="preview" className="mt-0 outline-none">
           <div className="bg-white border rounded-xl shadow-sm p-6 md:p-10 relative overflow-hidden">
             {(enVersion || zhVersion) ? (
-              <PdfViewerWrapper enPath={enVersion?.storage_path} zhPath={zhVersion?.storage_path} moduleId={module.id} allowDownload={true} />
+              <PdfViewerWrapper enPath={enVersion?.storage_path} zhPath={zhVersion?.storage_path} moduleId={module.id} moduleTitle={module.title} allowDownload={true} />
             ) : (
               <div className="py-20 text-center border-2 border-dashed rounded-lg bg-slate-50/50">
                 <p className="text-muted-foreground text-sm">No PDF uploaded yet.</p>

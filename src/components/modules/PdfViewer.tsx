@@ -23,12 +23,13 @@ interface PdfViewerProps {
   enPath?: string
   zhPath?: string
   moduleId: string
+  moduleTitle?: string
   teachers?: { id: string, full_name: string | null }[]
   defaultTeacherId?: string
   allowDownload?: boolean
 }
 
-export function PdfViewer({ enPath, zhPath, moduleId, teachers = [], defaultTeacherId = '', allowDownload }: PdfViewerProps) {
+export function PdfViewer({ enPath, zhPath, moduleId, moduleTitle, teachers = [], defaultTeacherId = '', allowDownload }: PdfViewerProps) {
   const [language, setLanguage] = useState<'en' | 'zh'>(enPath ? 'en' : 'zh')
   const [url, setUrl] = useState<string | null>(null)
   const [numPages, setNumPages] = useState<number | null>(null)
@@ -100,36 +101,56 @@ export function PdfViewer({ enPath, zhPath, moduleId, teachers = [], defaultTeac
     setPageNumber(prevPageNumber => prevPageNumber + offset)
   }
 
-  function processDownload(selectedTeacherId: string) {
+  async function triggerDownload(fileUrl: string) {
+    try {
+      const response = await fetch(fileUrl)
+      if (!response.ok) throw new Error('Network response was not ok')
+      const blob = await response.blob()
+      const blobUrl = window.URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = blobUrl
+      
+      let fileName = activePath?.split('/').pop() || 'document.pdf'
+      if (moduleTitle) {
+        const safeTitle = moduleTitle.replace(/[/\\?%*:|"<>]/g, '-')
+        fileName = `${safeTitle}.pdf`
+      }
+      
+      a.download = fileName
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      window.URL.revokeObjectURL(blobUrl)
+    } catch (error) {
+      console.error('Download failed:', error)
+      // Fallback to old method
+      const a = document.createElement('a')
+      a.href = fileUrl
+      a.target = '_blank'
+      a.download = ''
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+    }
+  }
+
+  async function processDownload(selectedTeacherId: string) {
     if (!url) return
+    setIsDownloading(true)
     
-    // Trigger download using an anchor tag to ensure new tab/download behavior
-    const a = document.createElement('a')
-    a.href = url
-    a.target = '_blank'
-    a.download = ''
-    document.body.appendChild(a)
-    a.click()
-    document.body.removeChild(a)
+    await triggerDownload(url)
 
     // Log the download asynchronously (fire-and-forget)
-    setIsDownloading(true)
     logPdfDownload(moduleId, selectedTeacherId).finally(() => {
       setIsDownloading(false)
     })
   }
 
-  function processAdminDownload() {
+  async function processAdminDownload() {
     if (!url) return
-    
-    // Trigger download using an anchor tag to ensure new tab/download behavior
-    const a = document.createElement('a')
-    a.href = url
-    a.target = '_blank'
-    a.download = ''
-    document.body.appendChild(a)
-    a.click()
-    document.body.removeChild(a)
+    setIsDownloading(true)
+    await triggerDownload(url)
+    setIsDownloading(false)
   }
 
   if (error) {
@@ -202,9 +223,11 @@ export function PdfViewer({ enPath, zhPath, moduleId, teachers = [], defaultTeac
             <Button 
               variant="outline" 
               onClick={processAdminDownload}
-              className={cn("h-9 px-4 transition-all", !url && "opacity-0 pointer-events-none hidden sm:inline-flex")}
+              disabled={isDownloading}
+              className={cn("h-9 px-4 transition-all", (!url || isDownloading) && "opacity-0 pointer-events-none hidden sm:inline-flex")}
             >
-              <Download className="w-4 h-4 mr-2" /> Download PDF
+              {isDownloading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Download className="w-4 h-4 mr-2" />} 
+              {isDownloading ? 'Downloading...' : 'Download PDF'}
             </Button>
           ) : (
             <Button 

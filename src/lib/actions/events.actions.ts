@@ -267,3 +267,132 @@ export async function getEventDetails(eventId: string) {
     return null
   }
 }
+
+export async function addLearnersToEvent(eventId: string, learnerIds: string[]): Promise<ActionResult> {
+  try {
+    if (!learnerIds || learnerIds.length === 0) return { success: true, data: undefined }
+
+    const supabase = await createServerClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return { success: false, error: 'Unauthenticated' }
+
+    const { data: caller } = await supabase.from('users').select('role').eq('id', user.id).single()
+    if (!caller || (caller.role !== 'admin' && caller.role !== 'teacher')) {
+      return { success: false, error: 'Unauthorized' }
+    }
+
+    const { data: event, error: eventError } = await supabase
+      .from('events')
+      .select('id, name, module_id, created_by')
+      .eq('id', eventId)
+      .single()
+
+    if (eventError || !event) return { success: false, error: 'Event not found' }
+
+    const adminClient = createAdminClient()
+    
+    // Add to event_attendances in bulk
+    const attendances = learnerIds.map(learnerId => ({
+      event_id: event.id,
+      learner_id: learnerId
+    }))
+    const { error: attendanceError } = await adminClient
+      .from('event_attendances')
+      .upsert(attendances, { onConflict: 'event_id, learner_id' })
+
+    if (attendanceError) {
+      console.error('[addLearnersToEvent] attendanceError', attendanceError)
+      return { success: false, error: 'Failed to add attendance records' }
+    }
+
+    // Update learner cohort in bulk
+    const profiles = learnerIds.map(learnerId => ({
+      user_id: learnerId,
+      cohort_label: event.name
+    }))
+    await adminClient
+      .from('learner_profiles')
+      .upsert(profiles, { onConflict: 'user_id' })
+
+    // Assign teacher in bulk
+    const { data: existingAssignments } = await adminClient
+      .from('teacher_assignments')
+      .select('id, learner_id, is_active')
+      .in('learner_id', learnerIds)
+      .eq('teacher_id', event.created_by)
+
+    const existingMap = new Map((existingAssignments || []).map(a => [a.learner_id, a]))
+    const newAssignments = []
+    const updateAssignments = []
+
+    for (const learnerId of learnerIds) {
+      const existing = existingMap.get(learnerId)
+      if (!existing) {
+        newAssignments.push({
+          teacher_id: event.created_by,
+          learner_id: learnerId,
+          is_active: true
+        })
+      } else if (!existing.is_active) {
+        updateAssignments.push(existing.id)
+      }
+    }
+
+    if (newAssignments.length > 0) {
+      await adminClient.from('teacher_assignments').insert(newAssignments)
+    }
+    
+    // In Supabase, bulk update requires either a Postgres function or looping.
+    // For simplicity with a small number of updates, we can do an `in` update.
+    if (updateAssignments.length > 0) {
+      await adminClient
+        .from('teacher_assignments')
+        .update({ is_active: true })
+        .in('id', updateAssignments)
+    }
+
+    // Create or update learner_progress for this module
+    const { data: currentProgresses } = await adminClient
+      .from('learner_progress')
+      .select('id, learner_id')
+      .in('learner_id', learnerIds)
+      .eq('module_id', event.module_id)
+
+    const progressMap = new Map((currentProgresses || []).map(p => [p.learner_id, p]))
+    const newProgresses = []
+    const updateProgressIds = []
+
+    for (const learnerId of learnerIds) {
+      const current = progressMap.get(learnerId)
+      if (!current) {
+        newProgresses.push({
+          learner_id: learnerId,
+          module_id: event.module_id,
+          status: 'in_progress',
+          teacher_id: event.created_by,
+          started_at: new Date().toISOString()
+        })
+      } else {
+        updateProgressIds.push(current.id)
+      }
+    }
+
+    if (newProgresses.length > 0) {
+      await adminClient.from('learner_progress').insert(newProgresses)
+    }
+    if (updateProgressIds.length > 0) {
+      await adminClient
+        .from('learner_progress')
+        .update({ teacher_id: event.created_by })
+        .in('id', updateProgressIds)
+    }
+
+    revalidatePath(`/admin/events/${eventId}`)
+    revalidatePath(`/teacher/events/${eventId}`)
+
+    return { success: true, data: undefined }
+  } catch (err: any) {
+    console.error('[addLearnersToEvent]', err)
+    return { success: false, error: err?.message || 'Failed to manually add learners to event' }
+  }
+}
