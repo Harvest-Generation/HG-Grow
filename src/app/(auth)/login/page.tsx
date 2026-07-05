@@ -15,8 +15,9 @@ function LoginContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const returnTo = searchParams.get('returnTo')
+  const viewParam = searchParams.get('view')
   
-  const [step, setStep] = useState<LoginStep>('email')
+  const [step, setStep] = useState<LoginStep>(viewParam === 'name' ? 'name' : 'email')
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
   const [name, setName] = useState('')
@@ -68,7 +69,7 @@ function LoginContent() {
       if (result.data?.needsName) {
         setStep('name')
       } else {
-        window.location.href = returnTo || `/${result.data?.role ?? ''}`
+        router.push(returnTo || `/${result.data?.role ?? ''}`)
       }
     })
   }
@@ -91,7 +92,7 @@ function LoginContent() {
       }
       
       toast.success('Profile updated!')
-      window.location.href = returnTo || `/${userRole}`
+      router.push(returnTo || `/${userRole}`)
     })
   }
 

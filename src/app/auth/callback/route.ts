@@ -14,17 +14,23 @@ export async function GET(request: Request) {
       // Fetch role from users table to redirect correctly
       const { data: userRow } = await supabase
         .from('users')
-        .select('role')
+        .select('role, full_name')
         .eq('id', data.session.user.id)
         .single()
         
       const role = userRow?.role ?? 'learner'
+      const needsName = !userRow?.full_name || userRow.full_name.trim() === ''
 
       await logEvent(data.session.user.id, 'user_login', 'users', data.session.user.id, {
         method: 'magic_link',
       })
       
       const returnTo = searchParams.get('returnTo')
+
+      if (needsName) {
+        return NextResponse.redirect(`${origin}/login?view=name&returnTo=${encodeURIComponent(returnTo || `/${role}`)}`)
+      }
+
       if (returnTo) {
         return NextResponse.redirect(`${origin}${returnTo}`)
       }
