@@ -57,8 +57,14 @@ function LoginContent() {
         return
       }
       
+      if (result.data?.waitSeconds) {
+        toast.info('Code already sent recently. Please check your email.')
+        setCountdown(result.data.waitSeconds)
+      } else {
+        setCountdown(60)
+      }
+      
       setLastEmailSent(email)
-      setCountdown(60)
       setStep('verify')
     })
   }
@@ -73,9 +79,16 @@ function LoginContent() {
         toast.error(result.error)
         return
       }
-      toast.success('New code sent!')
+      
+      if (result.data?.waitSeconds) {
+        toast.info('Code already sent recently. Please check your email.')
+        setCountdown(result.data.waitSeconds)
+      } else {
+        toast.success('New code sent!')
+        setCountdown(60)
+      }
+      
       setLastEmailSent(email)
-      setCountdown(60)
     })
   }
 
