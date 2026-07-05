@@ -24,6 +24,16 @@ function LoginContent() {
   const [userRole, setUserRole] = useState('learner')
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState('')
+  
+  const [lastEmailSent, setLastEmailSent] = useState('')
+  const [countdown, setCountdown] = React.useState(0)
+
+  React.useEffect(() => {
+    if (countdown > 0) {
+      const timer = setTimeout(() => setCountdown(countdown - 1), 1000)
+      return () => clearTimeout(timer)
+    }
+  }, [countdown])
 
   function handleEmailSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -31,6 +41,11 @@ function LoginContent() {
     
     if (!email || !/^\S+@\S+\.\S+$/.test(email)) {
       setError('Please enter a valid email address.')
+      return
+    }
+
+    if (countdown > 0 && email === lastEmailSent) {
+      setError(`Please wait ${countdown}s before requesting a new code.`)
       return
     }
     
@@ -42,7 +57,25 @@ function LoginContent() {
         return
       }
       
+      setLastEmailSent(email)
+      setCountdown(60)
       setStep('verify')
+    })
+  }
+
+  function handleResend() {
+    if (countdown > 0) return
+    setError('')
+    startTransition(async () => {
+      const result = await sendAuthOTP(email, 'otp', returnTo || undefined)
+      if (!result.success) {
+        setError(result.error)
+        toast.error(result.error)
+        return
+      }
+      toast.success('New code sent!')
+      setLastEmailSent(email)
+      setCountdown(60)
     })
   }
 
@@ -187,7 +220,15 @@ function LoginContent() {
                 {isPending ? 'Verifying...' : 'Verify Code'}
               </Button>
               
-              <div className="text-center pt-2">
+              <div className="text-center pt-2 flex flex-col items-center gap-4">
+                <button 
+                  type="button" 
+                  onClick={handleResend} 
+                  disabled={countdown > 0 || isPending}
+                  className="text-sm font-semibold tracking-tight text-slate-600 hover:text-slate-900 transition-colors disabled:opacity-50 disabled:hover:text-slate-600"
+                >
+                  {countdown > 0 ? `Resend Code in ${countdown}s` : 'Resend Code'}
+                </button>
                 <button 
                   type="button" 
                   onClick={() => {
