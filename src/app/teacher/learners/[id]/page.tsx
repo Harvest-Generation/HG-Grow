@@ -81,7 +81,7 @@ export default async function LearnerDetailPage({ params }: { params: Promise<{ 
                         </span>
                       </td>
                       <td className="px-8 py-6 text-right">
-                        <MarkCompleteButton learnerId={learner.id} moduleId={p.module_id} currentStatus={p.status} />
+                        <MarkCompleteButton learnerId={learner.id} moduleId={p.module_id} currentStatus={p.status} allowUncomplete={true} />
                       </td>
                     </tr>
                   ))}

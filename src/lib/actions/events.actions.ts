@@ -238,9 +238,29 @@ export async function getEventDetails(eventId: string) {
 
     if (attError) throw attError
 
+    const learnerIds = (attendances || []).map(a => (a.users as any)?.id).filter(Boolean)
+    
+    let progressMap = new Map()
+    if (learnerIds.length > 0) {
+       const { data: progress } = await supabase
+         .from('learner_progress')
+         .select('learner_id, status')
+         .eq('module_id', event.module_id)
+         .in('learner_id', learnerIds)
+
+       if (progress) {
+         progress.forEach(p => progressMap.set(p.learner_id, p.status))
+       }
+    }
+
+    const attendancesWithStatus = (attendances || []).map(att => ({
+      ...att,
+      status: progressMap.get((att.users as any)?.id) || 'not_started'
+    }))
+
     return {
       ...event,
-      attendances: attendances || []
+      attendances: attendancesWithStatus
     }
   } catch (err) {
     console.error('[getEventDetails]', err)

@@ -65,6 +65,64 @@ export async function markModuleComplete(learnerId: string, moduleId: string): P
   }
 }
 
+export async function unmarkModuleComplete(learnerId: string, moduleId: string): Promise<ActionResult> {
+  try {
+    const supabase = await createServerClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return { success: false, error: 'Unauthenticated' }
+
+    const { data: caller } = await supabase
+      .from('users')
+      .select('role')
+      .eq('id', user.id)
+      .single()
+
+    const canUpdateLearner = caller?.role === 'admin' || caller?.role === 'teacher'
+    if (!canUpdateLearner) return { success: false, error: 'Unauthorized to unmark completion' }
+
+    const { data: existing } = await supabase
+      .from('learner_progress')
+      .select('status, started_at')
+      .eq('learner_id', learnerId)
+      .eq('module_id', moduleId)
+      .maybeSingle()
+
+    if (!existing || existing.status !== 'completed') {
+      return { success: true, data: undefined }
+    }
+
+    const { error } = await supabase
+      .from('learner_progress')
+      .update({
+        status: existing.started_at ? 'in_progress' : 'not_started',
+        completed_at: null,
+        marked_by: null,
+      })
+      .eq('learner_id', learnerId)
+      .eq('module_id', moduleId)
+
+    if (error) throw error
+
+    await logEvent(learnerId, 'module_updated', 'modules', moduleId, {
+      action: 'unmarked_complete',
+      unmarked_by: user.id,
+    })
+
+    revalidatePath('/learner')
+    revalidatePath('/learner/modules')
+    revalidatePath('/learner/progress')
+    revalidatePath(`/teacher/learners/${learnerId}`)
+    revalidatePath('/admin')
+    revalidatePath('/admin/analytics')
+    revalidatePath('/admin/tracking')
+    
+    return { success: true, data: undefined }
+  } catch (err) {
+    console.error('[unmarkModuleComplete]', err)
+    return { success: false, error: 'Operation failed. Please try again.' }
+  }
+}
+
 export async function markModuleInProgress(moduleId: string, skipRevalidate = false): Promise<ActionResult> {
   try {
     const supabase = await createServerClient()

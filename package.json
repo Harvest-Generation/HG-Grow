@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "NODE_OPTIONS='--no-warnings' next dev",
+    "dev": "NODE_OPTIONS='--no-warnings --max-old-space-size=8192' next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint"

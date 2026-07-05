@@ -146,7 +146,7 @@ export function AdminOverrideTable({ learnerId, allModules }: AdminOverrideTable
                   <ModuleCohortEditor learnerId={learnerId} moduleId={m.id} currentCohort={m.cohort_label} />
                 </td>
                 <td className="px-8 py-6 text-right">
-                  <MarkCompleteButton learnerId={learnerId} moduleId={m.id} currentStatus={m.status} />
+                  <MarkCompleteButton learnerId={learnerId} moduleId={m.id} currentStatus={m.status} allowUncomplete={true} />
                 </td>
               </tr>
             ))}

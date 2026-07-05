@@ -153,7 +153,7 @@ export function ModuleEnrollmentsTable({ moduleId, learners }: ModuleEnrollments
                   </span>
                 </td>
                 <td className="px-8 py-6 text-right">
-                  <MarkCompleteButton learnerId={l.id} moduleId={moduleId} currentStatus={l.status} />
+                  <MarkCompleteButton learnerId={l.id} moduleId={moduleId} currentStatus={l.status} allowUncomplete={true} />
                 </td>
               </tr>
             ))}

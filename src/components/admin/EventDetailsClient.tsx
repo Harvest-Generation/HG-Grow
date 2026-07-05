@@ -4,10 +4,18 @@ import { format } from 'date-fns'
 import { ArrowLeft, Calendar, Users, QrCode } from 'lucide-react'
 import Link from 'next/link'
 import { useState } from 'react'
+import { ModuleEnrollmentsTable } from '@/components/admin/ModuleEnrollmentsTable'
 
 export function EventDetailsClient({ event, basePath }: { event: any, basePath: string }) {
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null)
   const attendances = event.attendances || []
+  
+  const learnersForTable = attendances.map((att: any) => ({
+    id: att.users.id,
+    full_name: att.users.full_name,
+    email: att.users.email,
+    status: att.status || 'not_started'
+  }))
 
   return (
     <div className="space-y-8">
@@ -54,43 +62,7 @@ export function EventDetailsClient({ event, basePath }: { event: any, basePath: 
             No learners have joined this event yet.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left">
-              <thead className="bg-slate-50 border-b">
-                <tr>
-                  <th className="px-6 py-4 text-xs font-semibold text-slate-600 uppercase tracking-wider">Learner</th>
-                  <th className="px-6 py-4 text-xs font-semibold text-slate-600 uppercase tracking-wider">Email</th>
-                  <th className="px-6 py-4 text-xs font-semibold text-slate-600 uppercase tracking-wider">Joined At</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {attendances.map((att: any, i: number) => (
-                  <tr key={i} className="hover:bg-slate-50 transition-colors">
-                    <td className="px-6 py-4">
-                      {basePath === '/admin' ? (
-                        <Link 
-                          href={`/admin/users/${att.users.id}`}
-                          className="font-semibold text-slate-900 text-sm hover:text-indigo-600 hover:underline transition-colors block"
-                        >
-                          {att.users.full_name || 'Unknown'}
-                        </Link>
-                      ) : (
-                        <span className="font-semibold text-slate-900 text-sm">
-                          {att.users.full_name || 'Unknown'}
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-6 py-4 text-sm text-slate-500">
-                      {att.users.email}
-                    </td>
-                    <td className="px-6 py-4 text-sm text-slate-500 font-medium">
-                      {format(new Date(att.joined_at), 'MMM d, yyyy • h:mm a')}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <ModuleEnrollmentsTable moduleId={event.module_id} learners={learnersForTable} />
         )}
       </div>
     </div>
