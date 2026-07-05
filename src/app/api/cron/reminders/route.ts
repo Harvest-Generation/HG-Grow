@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { sendReminderEmail } from '@/lib/email/brevo'
-import { logEvent } from '@/lib/actions/activity.actions'
 
 export async function GET(request: Request) {
   try {
@@ -17,7 +16,7 @@ export async function GET(request: Request) {
     const { data: progressList, error } = await adminClient
       .from('learner_progress')
       .select(`
-        id, learner_id, updated_at, last_reminded_at, status,
+        id, learner_id, created_at, started_at, last_reminded_at, status,
         users!learner_progress_learner_id_fkey(email, full_name),
         modules!inner(id, title, reminder_days)
       `)
@@ -36,13 +35,16 @@ export async function GET(request: Request) {
       const user = progress.users as any
       if (!module || !user?.email || !module.reminder_days) continue
 
-      const lastUpdated = new Date(progress.updated_at)
+      const startedAt = new Date(progress.started_at ?? progress.created_at)
       const lastReminded = progress.last_reminded_at ? new Date(progress.last_reminded_at) : null
       
-      const daysSinceActivity = Math.floor((now.getTime() - lastUpdated.getTime()) / (1000 * 60 * 60 * 24))
+      const daysSinceStart = Math.max(
+        0,
+        Math.floor((now.getTime() - startedAt.getTime()) / (1000 * 60 * 60 * 24))
+      )
       
       // If overdue
-      if (daysSinceActivity >= module.reminder_days) {
+      if (daysSinceStart >= module.reminder_days) {
         // Only send if we haven't reminded them in the last `reminder_days`
         let shouldRemind = true
         if (lastReminded) {
@@ -61,16 +63,22 @@ export async function GET(request: Request) {
             )
 
             // Update last_reminded_at
-            await adminClient
+            const { error: reminderUpdateError } = await adminClient
               .from('learner_progress')
               .update({ last_reminded_at: now.toISOString() })
               .eq('id', progress.id)
+            if (reminderUpdateError) throw reminderUpdateError
 
-            // Log activity as system
-            await logEvent(progress.learner_id, 'module_updated', 'modules', module.id, {
-              action: 'reminder_sent',
-              method: 'email',
+            // Cron jobs have no user session, so write through the already
+            // authorized service client rather than the cookie-based logger.
+            const { error: logError } = await adminClient.from('activity_logs').insert({
+              user_id: progress.learner_id,
+              event: 'module_updated',
+              entity_type: 'modules',
+              entity_id: module.id,
+              metadata: { action: 'reminder_sent', method: 'email' },
             })
+            if (logError) throw logError
 
             remindersSent++
           } catch (emailErr) {

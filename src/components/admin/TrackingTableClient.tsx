@@ -1,13 +1,29 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
 import { Clock, CheckCircle, Bell } from 'lucide-react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { createClient } from '@/lib/supabase/client'
 
 export function TrackingTableClient({ entries }: { entries: any[] }) {
   const [cohortFilter, setCohortFilter] = useState('all')
+  const router = useRouter()
+
+  useEffect(() => {
+    const supabase = createClient()
+    const channel = supabase.channel('realtime-tracking')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'learner_progress' }, () => {
+        router.refresh()
+      })
+      .subscribe()
+
+    return () => {
+      supabase.removeChannel(channel)
+    }
+  }, [router])
 
   const uniqueCohorts = Array.from(new Set(entries.map(e => e.cohortLabel).filter(Boolean)))
 

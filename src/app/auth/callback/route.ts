@@ -1,4 +1,5 @@
 import { createServerClient } from '@/lib/supabase/server'
+import { logEvent } from '@/lib/actions/activity.actions'
 import { NextResponse } from 'next/server'
 
 export async function GET(request: Request) {
@@ -18,6 +19,10 @@ export async function GET(request: Request) {
         .single()
         
       const role = userRow?.role ?? 'learner'
+
+      await logEvent(data.session.user.id, 'user_login', 'users', data.session.user.id, {
+        method: 'magic_link',
+      })
       
       const returnTo = searchParams.get('returnTo')
       if (returnTo) {

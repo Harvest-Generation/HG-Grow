@@ -11,25 +11,52 @@ export async function markModuleComplete(learnerId: string, moduleId: string): P
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return { success: false, error: 'Unauthenticated' }
 
+    const { data: caller } = await supabase
+      .from('users')
+      .select('role')
+      .eq('id', user.id)
+      .single()
+
+    const canUpdateLearner =
+      learnerId === user.id || caller?.role === 'admin' || caller?.role === 'teacher'
+    if (!canUpdateLearner) return { success: false, error: 'Unauthorized' }
+
+    const completedAt = new Date().toISOString()
+    const { data: existing } = await supabase
+      .from('learner_progress')
+      .select('status')
+      .eq('learner_id', learnerId)
+      .eq('module_id', moduleId)
+      .maybeSingle()
+
+    if (existing?.status === 'completed') {
+      return { success: true, data: undefined }
+    }
+
     const { error } = await supabase
       .from('learner_progress')
       .upsert({
         learner_id: learnerId,
         module_id: moduleId,
         status: 'completed',
-        completed_at: new Date().toISOString(),
+        completed_at: completedAt,
         marked_by: user.id,
       }, { onConflict: 'learner_id,module_id' })
 
     if (error) throw error
 
-    await logEvent(user.id, 'module_completed', 'modules', moduleId)
+    await logEvent(learnerId, 'module_completed', 'modules', moduleId, {
+      marked_by: user.id,
+      learner_initiated: learnerId === user.id,
+    })
 
     revalidatePath('/learner')
     revalidatePath('/learner/modules')
     revalidatePath('/learner/progress')
     revalidatePath(`/teacher/learners/${learnerId}`)
     revalidatePath('/admin')
+    revalidatePath('/admin/analytics')
+    revalidatePath('/admin/tracking')
     
     return { success: true, data: undefined }
   } catch (err) {
@@ -44,7 +71,8 @@ export async function markModuleInProgress(moduleId: string, skipRevalidate = fa
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return { success: false, error: 'Unauthenticated' }
 
-    // Check if already completed
+    // Starting a module is a state transition. Re-opening it must not reset
+    // started_at or create duplicate module_started events.
     const { data: existing } = await supabase
       .from('learner_progress')
       .select('status')
@@ -52,7 +80,10 @@ export async function markModuleInProgress(moduleId: string, skipRevalidate = fa
       .eq('module_id', moduleId)
       .maybeSingle()
 
-    if (existing?.status === 'completed') {
+    if (existing?.status === 'completed' || existing?.status === 'in_progress') {
+      await logEvent(user.id, 'module_opened', 'modules', moduleId, {
+        current_status: existing.status,
+      })
       return { success: true, data: undefined }
     }
 
@@ -74,6 +105,9 @@ export async function markModuleInProgress(moduleId: string, skipRevalidate = fa
       revalidatePath('/learner/modules')
       revalidatePath('/learner/progress')
     }
+    revalidatePath('/admin')
+    revalidatePath('/admin/analytics')
+    revalidatePath('/admin/tracking')
     
     return { success: true, data: undefined }
   } catch (err) {

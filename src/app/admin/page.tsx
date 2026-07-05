@@ -10,6 +10,10 @@ const CompletionChart = dynamic(() => import('@/components/admin/CompletionChart
   loading: () => <div className="w-full h-[300px] bg-slate-50/50 animate-pulse rounded-2xl" />
 })
 
+const StatusPieChart = dynamic(() => import('@/components/admin/StatusPieChart').then(mod => mod.StatusPieChart), {
+  loading: () => <div className="w-full h-[300px] bg-slate-50/50 animate-pulse rounded-2xl" />
+})
+
 export default async function AdminDashboard() {
   const result = await getDashboardStats()
   const stats = result.success ? result.data : null
@@ -54,6 +58,11 @@ export default async function AdminDashboard() {
       .replace(/_/g, ' ')
       .replace(/\b\w/g, c => c.toUpperCase())
   }
+
+  const learnerStatusData = [
+    { name: 'Active (Last 7 Days)', value: stats?.activeLearners ?? 0, color: '#10b981' },
+    { name: 'Inactive', value: stats?.inactiveLearners ?? 0, color: '#f43f5e' },
+  ]
 
   return (
     <div className="space-y-12 md:space-y-20 animate-in fade-in duration-700 pb-20">
@@ -134,6 +143,60 @@ export default async function AdminDashboard() {
                       <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">
                         {formatDistanceToNow(new Date(activity.createdAt), { addSuffix: true })}
                       </p>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Secondary Analytics Section */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
+        <div className="space-y-6">
+          <div className="flex items-center gap-4 bg-slate-50 p-4 px-6 rounded-3xl border justify-between">
+            <div className="flex items-center gap-4">
+               <div className="p-3 bg-indigo-100 text-indigo-600 rounded-full"><Users className="w-6 h-6" /></div>
+               <h3 className="text-2xl font-bold text-slate-800 tracking-tight">Learner Status</h3>
+            </div>
+          </div>
+          
+          <div className="glass-panel p-8 rounded-2xl shadow-sm h-[400px] flex flex-col items-center justify-center">
+            {stats?.totalLearners ? (
+              <StatusPieChart data={learnerStatusData} />
+            ) : (
+              <div className="h-full flex items-center justify-center w-full border bg-white rounded-3xl flex-1">
+                  <p className="text-slate-500 font-medium">Awaiting community data...</p>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="space-y-6">
+          <div className="flex items-center gap-4 bg-slate-50 p-4 px-6 rounded-3xl border justify-between">
+            <div className="flex items-center gap-4">
+               <div className="p-3 bg-violet-100 text-violet-600 rounded-full"><Sparkles className="w-6 h-6" /></div>
+               <h3 className="text-2xl font-bold text-slate-800 tracking-tight">Drop-off Risk</h3>
+            </div>
+          </div>
+          
+          <div className="glass-panel p-8 rounded-2xl shadow-sm h-[400px] overflow-hidden flex flex-col">
+            <div className="space-y-4 overflow-y-auto flex-1 pr-2">
+              {!stats?.moduleDropOff || stats.moduleDropOff.length === 0 ? (
+                <div className="h-full flex items-center justify-center">
+                  <p className="text-slate-500 font-medium">No drop-off data available.</p>
+                </div>
+              ) : (
+                stats.moduleDropOff.map((mod) => (
+                  <div key={mod.id} className="bg-white border rounded-xl p-4 shadow-sm flex items-center justify-between">
+                    <div>
+                      <h4 className="font-bold text-slate-800 text-sm mb-1">{mod.title}</h4>
+                      <p className="text-xs text-slate-500">{mod.completedCount} / {mod.totalLearners} completed</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-lg font-extrabold text-rose-600">{mod.dropOffRate}%</p>
+                      <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Drop-off</p>
                     </div>
                   </div>
                 ))

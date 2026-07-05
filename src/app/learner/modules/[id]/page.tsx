@@ -1,7 +1,7 @@
 import { createServerClient as createClient } from '@/lib/supabase/server'
 import { notFound, redirect } from 'next/navigation'
 import { PdfViewerWrapper } from '@/components/modules/PdfViewerWrapper'
-import { markModuleInProgress } from '@/lib/actions/progress.actions'
+import { ModuleViewTracker } from '@/components/modules/ModuleViewTracker'
 import { MarkCompleteButton } from '@/components/modules/MarkCompleteButton'
 import { TeacherPromptDialog } from '@/components/modules/TeacherPromptDialog'
 
@@ -19,9 +19,6 @@ export default async function LearnerModulePage({ params }: { params: Promise<{ 
     .single()
 
   if (!moduleData) notFound()
-
-  // Mark in progress when they view it (skip revalidate to prevent render crash)
-  await markModuleInProgress(moduleData.id, true)
 
   const { data: progressData } = await supabase
     .from('learner_progress')
@@ -74,6 +71,7 @@ export default async function LearnerModulePage({ params }: { params: Promise<{ 
 
   return (
     <div className="max-w-4xl mx-auto py-12 px-6 sm:px-8">
+      <ModuleViewTracker moduleId={moduleData.id} />
       <TeacherPromptDialog teachers={teachers} defaultOpen={!assignedTeacherId} moduleId={moduleData.id} />
       <div className="mb-10 text-center flex flex-col items-center">
         <h1 className="text-4xl font-extrabold text-slate-800 tracking-tight mb-4 flex items-center justify-center gap-3 flex-wrap">

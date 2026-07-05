@@ -33,7 +33,7 @@ export default async function ModuleDetailPage({ params }: { params: Promise<{ i
     const { data: learners } = await supabase
       .from('users')
       .select('id, full_name, email')
-      .in('role', ['learner', 'teacher'])
+      .eq('is_active', true)
       .is('deleted_at', null)
 
     const { data: progress } = await supabase

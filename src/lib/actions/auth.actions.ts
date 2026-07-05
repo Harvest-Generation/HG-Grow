@@ -71,6 +71,9 @@ export async function signInWithPassword(email: string, password: string): Promi
 
     const role = userRow?.role ?? 'learner'
 
+    await logEvent(data.user.id, 'user_login', 'users', data.user.id, {
+      method: 'password',
+    })
     revalidatePath('/', 'layout')
     return { success: true, data: { role } }
   } catch (err) {
@@ -390,6 +393,9 @@ export async function verifyAuthOTP(input: VerifyOtpInput): Promise<ActionResult
     const role = userRow?.role ?? 'learner'
     const needsName = !userRow?.full_name || userRow.full_name.trim() === ''
 
+    await logEvent(data.user.id, 'user_login', 'users', data.user.id, {
+      method: 'email_otp',
+    })
     revalidatePath('/', 'layout')
     return { success: true, data: { role, needsName } }
   } catch (err) {
