@@ -54,6 +54,19 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
     .is('deleted_at', null)
     .order('module_order', { ascending: true })
 
+  const { createAdminClient } = await import('@/lib/supabase/admin')
+  const adminClient = createAdminClient()
+
+  const { data: allTeachers } = await adminClient
+    .from('users')
+    .select('id, full_name')
+    .eq('is_active', true)
+    .is('deleted_at', null)
+    .in('role', ['teacher', 'admin'])
+    .order('full_name')
+
+  const availableTeachers = allTeachers || []
+
   // Get progress
   const { data: progress } = await supabase
     .from('learner_progress')
@@ -69,7 +82,8 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
       title: m.title,
       parent_id: m.parent_id,
       status: p?.status || 'not_started',
-      cohort_label: p?.cohort_label || ''
+      cohort_label: p?.cohort_label || '',
+      teacher_id: p?.teacher_id || ''
     }
   }).filter(m => m.parent_id) // Only show lessons, not parent curriculum categories
 
@@ -107,7 +121,7 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
              As an admin, you can manually override and mark any published module as complete for this user, even if they haven't started it yet in the system.
            </p>
         </div>
-        <AdminOverrideTable learnerId={learner.id} allModules={allModules} availableCohorts={uniqueCohorts} />
+        <AdminOverrideTable learnerId={learner.id} allModules={allModules} availableCohorts={uniqueCohorts} availableTeachers={availableTeachers} />
       </div>
     </div>
   )

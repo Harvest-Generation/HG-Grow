@@ -53,17 +53,8 @@ export default async function LearnerModulePage({ params }: { params: Promise<{ 
 
   let assignedTeacherId = moduleProgress?.teacher_id
 
-  // Fallback to legacy assignment if no module-specific teacher is found
-  if (!assignedTeacherId) {
-    const { data: assignment } = await adminClient
-      .from('teacher_assignments')
-      .select('teacher_id, teacher:users!teacher_assignments_teacher_id_fkey(full_name)')
-      .eq('learner_id', user.id)
-      .eq('is_active', true)
-      .maybeSingle()
-      
-    assignedTeacherId = assignment?.teacher_id
-  }
+  // We no longer fallback to legacy teacher_assignments. 
+  // If this specific module doesn't have a teacher, they MUST select one.
 
   const { getTeachersList } = await import('@/lib/actions/teacher.actions')
   const result = await getTeachersList()

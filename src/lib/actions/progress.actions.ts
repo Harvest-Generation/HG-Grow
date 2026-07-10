@@ -263,3 +263,52 @@ export async function updateModuleCohort(learnerId: string, moduleId: string, co
     return { success: false, error: 'Failed to update cohort' }
   }
 }
+
+export async function assignTeacherToModule(learnerId: string, moduleId: string, teacherId: string): Promise<ActionResult> {
+  try {
+    const { createServerClient } = await import('@/lib/supabase/server');
+    const supabase = await createServerClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return { success: false, error: 'Unauthenticated' }
+
+    const { data: caller } = await supabase.from('users').select('role').eq('id', user.id).single()
+    if (caller?.role !== 'admin') return { success: false, error: 'Unauthorized' }
+
+    const { createAdminClient } = await import('@/lib/supabase/admin')
+    const adminClient = createAdminClient()
+
+    // check if progress exists
+    const { data: existing } = await adminClient
+      .from('learner_progress')
+      .select('id')
+      .eq('learner_id', learnerId)
+      .eq('module_id', moduleId)
+      .maybeSingle()
+
+    if (existing) {
+      const { error } = await adminClient
+        .from('learner_progress')
+        .update({ teacher_id: teacherId || null })
+        .eq('id', existing.id)
+      if (error) throw error
+    } else {
+      const { error } = await adminClient
+        .from('learner_progress')
+        .insert({
+          learner_id: learnerId,
+          module_id: moduleId,
+          teacher_id: teacherId || null,
+          status: 'not_started',
+          started_at: new Date().toISOString()
+        })
+      if (error) throw error
+    }
+
+    const { revalidatePath } = await import('next/cache');
+    revalidatePath(`/admin/users/${learnerId}`)
+    return { success: true, data: undefined }
+  } catch (err) {
+    console.error('[assignTeacherToModule]', err)
+    return { success: false, error: 'Failed to update teacher' }
+  }
+}

@@ -6,15 +6,17 @@ import { Sparkles, CheckSquare, Square, Clock, CheckCircle, Bell } from 'lucide-
 import { Button } from '@/components/ui/button'
 import { markModuleComplete } from '@/lib/actions/progress.actions'
 import { ModuleCohortEditor } from '@/components/admin/ModuleCohortEditor'
+import { ModuleTeacherEditor } from '@/components/admin/ModuleTeacherEditor'
 import { toast } from 'sonner'
 
 interface AdminOverrideTableProps {
   learnerId: string
   allModules: any[]
   availableCohorts?: string[]
+  availableTeachers?: { id: string; full_name: string | null }[]
 }
 
-export function AdminOverrideTable({ learnerId, allModules, availableCohorts = [] }: AdminOverrideTableProps) {
+export function AdminOverrideTable({ learnerId, allModules, availableCohorts = [], availableTeachers = [] }: AdminOverrideTableProps) {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [isPending, startTransition] = useTransition()
 
@@ -98,6 +100,7 @@ export function AdminOverrideTable({ learnerId, allModules, availableCohorts = [
               <th className="px-8 py-5 text-[10px] font-bold text-slate-500 uppercase tracking-widest">Module</th>
               <th className="px-8 py-5 text-[10px] font-bold text-slate-500 uppercase tracking-widest">Status</th>
               <th className="px-8 py-5 text-[10px] font-bold text-slate-500 uppercase tracking-widest">Event Cohort</th>
+              <th className="px-8 py-5 text-[10px] font-bold text-slate-500 uppercase tracking-widest">Teacher</th>
               <th className="px-8 py-5 text-[10px] font-bold text-slate-500 uppercase tracking-widest text-right">Admin Action</th>
             </tr>
           </thead>
@@ -145,6 +148,9 @@ export function AdminOverrideTable({ learnerId, allModules, availableCohorts = [
                 </td>
                 <td className="px-8 py-6">
                   <ModuleCohortEditor learnerId={learnerId} moduleId={m.id} currentCohort={m.cohort_label} availableCohorts={availableCohorts} />
+                </td>
+                <td className="px-8 py-6">
+                  <ModuleTeacherEditor learnerId={learnerId} moduleId={m.id} currentTeacherId={m.teacher_id} availableTeachers={availableTeachers} />
                 </td>
                 <td className="px-8 py-6 text-right">
                   <MarkCompleteButton learnerId={learnerId} moduleId={m.id} currentStatus={m.status} allowUncomplete={true} />
