@@ -23,6 +23,29 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
 
   if (!learner) return notFound()
 
+  // Get joined events to derive cohort
+  const { data: attendances } = await supabase
+    .from('event_attendances')
+    .select('events(name)')
+    .eq('learner_id', id)
+    
+  const joinedEvents = Array.from(new Set(
+    (attendances || [])
+      .map((a: any) => a.events?.name)
+      .filter(Boolean)
+  ))
+  const cohortText = joinedEvents.length > 0 ? joinedEvents.join(', ') : 'No Cohort'
+
+  // Get all active events for the cohort dropdown
+  const { data: allEvents } = await supabase
+    .from('events')
+    .select('name')
+    .is('deleted_at', null)
+  
+  const uniqueCohorts = Array.from(new Set(
+    (allEvents || []).map(e => e.name).filter(Boolean)
+  ))
+
   // Get ALL published modules
   const { data: modules } = await supabase
     .from('modules')
@@ -51,7 +74,7 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
   }).filter(m => m.parent_id) // Only show lessons, not parent curriculum categories
 
   return (
-    <div className="max-w-5xl mx-auto space-y-12 pb-24 animate-in fade-in px-4 sm:px-6 md:px-8 duration-700">
+    <div className="max-w-7xl mx-auto space-y-12 pb-24 animate-in fade-in px-4 sm:px-6 md:px-8 duration-700">
       <Link href="/admin/users" className="inline-flex items-center text-sm font-bold text-slate-500 hover:text-slate-800 transition-colors uppercase tracking-widest">
         <ArrowLeft className="w-4 h-4 mr-2" /> Back to Users
       </Link>
@@ -68,6 +91,7 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
             <div className="flex items-center gap-4 text-sm font-medium text-slate-500">
               <span className="flex items-center gap-1"><Mail className="w-4 h-4" /> {learner.email}</span>
               <span className="flex items-center gap-1"><Users className="w-4 h-4" /> {learner.role.toUpperCase()}</span>
+              <span className="flex items-center gap-1"><Sparkles className="w-4 h-4" /> {cohortText}</span>
             </div>
           </div>
         </div>
@@ -83,8 +107,7 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
              As an admin, you can manually override and mark any published module as complete for this user, even if they haven't started it yet in the system.
            </p>
         </div>
-        
-        <AdminOverrideTable learnerId={learner.id} allModules={allModules} />
+        <AdminOverrideTable learnerId={learner.id} allModules={allModules} availableCohorts={uniqueCohorts} />
       </div>
     </div>
   )

@@ -1,60 +1,70 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { updateModuleCohort } from '@/lib/actions/progress.actions'
 import { toast } from 'sonner'
-import { Check, Edit2, Loader2, X } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
+import { cn } from '@/lib/utils'
 
-export function ModuleCohortEditor({ learnerId, moduleId, currentCohort }: { learnerId: string, moduleId: string, currentCohort: string }) {
-  const [isEditing, setIsEditing] = useState(false)
-  const [value, setValue] = useState(currentCohort)
+export function ModuleCohortEditor({ 
+  learnerId, 
+  moduleId, 
+  currentCohort, 
+  availableCohorts = [] 
+}: { 
+  learnerId: string, 
+  moduleId: string, 
+  currentCohort: string,
+  availableCohorts?: string[]
+}) {
+  const [value, setValue] = useState(currentCohort || '')
   const [isPending, startTransition] = useTransition()
 
-  const handleSave = () => {
+  const handleSave = (newValue: string) => {
     startTransition(async () => {
-      const res = await updateModuleCohort(learnerId, moduleId, value.trim())
+      const res = await updateModuleCohort(learnerId, moduleId, newValue === 'None' ? '' : newValue)
       if (res.success) {
         toast.success('Event Cohort updated successfully')
-        setIsEditing(false)
       } else {
         toast.error(res.error || 'Failed to update cohort')
       }
     })
   }
 
-  if (isEditing) {
-    return (
-      <div className="flex items-center justify-start gap-1">
-        <Input 
-          value={value} 
-          onChange={e => setValue(e.target.value)} 
-          className="h-7 w-32 text-[10px] px-2" 
-          placeholder="e.g. Spring 2026"
-          disabled={isPending}
-          autoFocus
-          onKeyDown={e => {
-            if (e.key === 'Enter') handleSave()
-            if (e.key === 'Escape') setIsEditing(false)
-          }}
-        />
-        <Button size="icon" variant="ghost" className="h-7 w-7 text-emerald-700 hover:text-emerald-700 hover:bg-emerald-50" onClick={handleSave} disabled={isPending}>
-          {isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3 h-3" />}
-        </Button>
-        <Button size="icon" variant="ghost" className="h-7 w-7 text-slate-500 hover:text-slate-600" onClick={() => setIsEditing(false)} disabled={isPending}>
-          <X className="w-3 h-3" />
-        </Button>
-      </div>
-    )
-  }
-
   return (
-    <div className="flex items-center justify-start gap-2 group">
-      <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full border border-slate-200">{currentCohort || 'No Event'}</span>
-      <Button size="icon" variant="ghost" className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity text-slate-500 hover:text-blue-600" onClick={() => setIsEditing(true)}>
-        <Edit2 className="w-3 h-3" />
-      </Button>
+    <div className="flex items-center gap-2">
+      <Select 
+        value={value || 'None'} 
+        onValueChange={(val: string | null) => {
+          if (val === null) return
+          const newValue = val === 'None' ? '' : val
+          setValue(newValue)
+          handleSave(newValue)
+        }}
+        disabled={isPending}
+      >
+        <SelectTrigger 
+          size="sm"
+          className={cn(
+            "w-full min-w-[120px] max-w-[180px] h-8 text-xs font-semibold tracking-wide transition-all",
+            value 
+              ? "bg-indigo-50 border-indigo-200 text-indigo-700 hover:bg-indigo-100" 
+              : "bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100"
+          )}
+        >
+          <div className="flex items-center gap-2">
+            <SelectValue placeholder="No Event" />
+          </div>
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="None" className="text-slate-500 italic font-medium">No Event</SelectItem>
+          {availableCohorts.map(cohort => (
+            <SelectItem key={cohort} value={cohort} className="font-medium">{cohort}</SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-500" />}
     </div>
   )
 }

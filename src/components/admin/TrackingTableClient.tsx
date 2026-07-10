@@ -28,8 +28,8 @@ export function TrackingTableClient({ entries }: { entries: any[] }) {
   const uniqueCohorts = Array.from(new Set(entries.map(e => e.cohortLabel).filter(Boolean)))
 
   const filteredEntries = entries.filter(e => {
-    if (cohortFilter === 'all') return true
-    if (cohortFilter === 'none') return !e.cohortLabel
+    if (cohortFilter === 'All') return true
+    if (cohortFilter === 'None') return !e.cohortLabel
     return e.cohortLabel === cohortFilter
   })
 
@@ -41,8 +41,8 @@ export function TrackingTableClient({ entries }: { entries: any[] }) {
             <SelectValue placeholder="Filter by Event Cohort" />
           </SelectTrigger>
           <SelectContent className="rounded-xl border-slate-200 shadow-premium p-1.5">
-            <SelectItem value="all">All Events</SelectItem>
-            <SelectItem value="none" className="cursor-pointer">No Event Assigned</SelectItem>
+            <SelectItem value="All">All Events</SelectItem>
+            <SelectItem value="None" className="cursor-pointer">No Event Assigned</SelectItem>
             {uniqueCohorts.map(c => (
               <SelectItem key={c} value={c} className="cursor-pointer">{c}</SelectItem>
             ))}

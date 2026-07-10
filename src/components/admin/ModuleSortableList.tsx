@@ -179,7 +179,9 @@ function SortableItem({ module, index, onDelete }: { module: Module; index: numb
     opacity: isDragging ? 0.4 : 1,
   }
 
-  const latestVersion = module.module_versions?.[0]?.version || 0
+  const latestVersion = module.module_versions && module.module_versions.length > 0
+    ? Math.max(...module.module_versions.map((v: any) => v.version || 0))
+    : 0
 
   return (
     <div 

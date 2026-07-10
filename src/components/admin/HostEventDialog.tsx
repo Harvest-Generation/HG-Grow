@@ -188,7 +188,7 @@ export function HostEventDialog({ moduleId, moduleTitle, allModules = [], open, 
                         </SelectItem>
                       ))}
                       {teachers.length === 0 && (
-                         <SelectItem value="none" disabled>
+                         <SelectItem value="None" disabled>
                            No active teachers/admins found
                          </SelectItem>
                       )}

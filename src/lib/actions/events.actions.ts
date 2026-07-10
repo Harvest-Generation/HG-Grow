@@ -158,7 +158,6 @@ export async function enrollInEvent(eventId: string): Promise<ActionResult<{ mod
     const [
       attendanceResult,
       cohortResult,
-      existingAssignmentResult,
       currentProgressResult
     ] = await Promise.all([
       adminClient
@@ -167,12 +166,6 @@ export async function enrollInEvent(eventId: string): Promise<ActionResult<{ mod
       adminClient
         .from('learner_profiles')
         .upsert({ user_id: user.id, cohort_label: event.name }, { onConflict: 'user_id' }),
-      adminClient
-        .from('teacher_assignments')
-        .select('id, is_active')
-        .eq('learner_id', user.id)
-        .eq('teacher_id', event.teacher_id || event.created_by)
-        .maybeSingle(),
       adminClient
         .from('learner_progress')
         .select('id')
@@ -185,25 +178,9 @@ export async function enrollInEvent(eventId: string): Promise<ActionResult<{ mod
       console.error('[enrollInEvent] attendanceError', attendanceResult.error)
     }
 
-    const { data: existingAssignment } = existingAssignmentResult
     const { data: currentProgress } = currentProgressResult
 
-    // Parallelize dependent updates
     const updates = []
-    
-    if (!existingAssignment) {
-      updates.push(
-        adminClient.from('teacher_assignments').insert({
-          teacher_id: event.teacher_id || event.created_by,
-          learner_id: user.id,
-          is_active: true
-        })
-      )
-    } else if (!existingAssignment.is_active) {
-      updates.push(
-        adminClient.from('teacher_assignments').update({ is_active: true }).eq('id', existingAssignment.id)
-      )
-    }
 
     if (!currentProgress) {
       updates.push(
@@ -212,12 +189,16 @@ export async function enrollInEvent(eventId: string): Promise<ActionResult<{ mod
           module_id: event.module_id,
           status: 'in_progress',
           teacher_id: event.teacher_id || event.created_by,
+          cohort_label: event.name,
           started_at: new Date().toISOString()
         })
       )
     } else {
       updates.push(
-        adminClient.from('learner_progress').update({ teacher_id: event.teacher_id || event.created_by }).eq('id', currentProgress.id)
+        adminClient.from('learner_progress').update({ 
+          teacher_id: event.teacher_id || event.created_by,
+          cohort_label: event.name
+        }).eq('id', currentProgress.id)
       )
     }
 
@@ -379,16 +360,10 @@ export async function addLearnersToEvent(eventId: string, learnerIds: string[]):
     const [
       attendanceResult,
       profileResult,
-      existingAssignmentsResult,
       currentProgressesResult
     ] = await Promise.all([
       adminClient.from('event_attendances').upsert(attendances, { onConflict: 'event_id, learner_id' }),
       adminClient.from('learner_profiles').upsert(profiles, { onConflict: 'user_id' }),
-      adminClient
-        .from('teacher_assignments')
-        .select('id, learner_id, is_active')
-        .in('learner_id', learnerIds)
-        .eq('teacher_id', event.teacher_id || event.created_by),
       adminClient
         .from('learner_progress')
         .select('id, learner_id')
@@ -399,25 +374,6 @@ export async function addLearnersToEvent(eventId: string, learnerIds: string[]):
     if (attendanceResult.error) {
       console.error('[addLearnersToEvent] attendanceError', attendanceResult.error)
       return { success: false, error: 'Failed to add attendance records' }
-    }
-
-    // Process Assignments
-    const { data: existingAssignments } = existingAssignmentsResult
-    const existingMap = new Map((existingAssignments || []).map(a => [a.learner_id, a]))
-    const newAssignments = []
-    const updateAssignments = []
-
-    for (const learnerId of learnerIds) {
-      const existing = existingMap.get(learnerId)
-      if (!existing) {
-        newAssignments.push({
-          teacher_id: event.teacher_id || event.created_by,
-          learner_id: learnerId,
-          is_active: true
-        })
-      } else if (!existing.is_active) {
-        updateAssignments.push(existing.id)
-      }
     }
 
     // Process Progresses
@@ -434,6 +390,7 @@ export async function addLearnersToEvent(eventId: string, learnerIds: string[]):
           module_id: event.module_id,
           status: 'in_progress',
           teacher_id: event.teacher_id || event.created_by,
+          cohort_label: event.name,
           started_at: new Date().toISOString()
         })
       } else {
@@ -444,20 +401,15 @@ export async function addLearnersToEvent(eventId: string, learnerIds: string[]):
     // Fire bulk writes in parallel
     const writePromises = []
     
-    if (newAssignments.length > 0) {
-      writePromises.push(adminClient.from('teacher_assignments').insert(newAssignments))
-    }
-    if (updateAssignments.length > 0) {
-      writePromises.push(
-        adminClient.from('teacher_assignments').update({ is_active: true }).in('id', updateAssignments)
-      )
-    }
     if (newProgresses.length > 0) {
       writePromises.push(adminClient.from('learner_progress').insert(newProgresses))
     }
     if (updateProgressIds.length > 0) {
       writePromises.push(
-        adminClient.from('learner_progress').update({ teacher_id: event.teacher_id || event.created_by }).in('id', updateProgressIds)
+        adminClient.from('learner_progress').update({ 
+          teacher_id: event.teacher_id || event.created_by,
+          cohort_label: event.name 
+        }).in('id', updateProgressIds)
       )
     }
 

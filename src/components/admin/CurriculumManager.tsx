@@ -385,7 +385,9 @@ function LessonItem({
     opacity: isDragging ? 0.4 : 1,
   }
 
-  const latestVersion = lesson.module_versions?.[0]?.version || 0
+  const latestVersion = lesson.module_versions && lesson.module_versions.length > 0
+    ? Math.max(...lesson.module_versions.map((v: any) => v.version || 0))
+    : 0
 
   return (
     <div

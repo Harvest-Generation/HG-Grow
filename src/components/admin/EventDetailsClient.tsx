@@ -64,7 +64,7 @@ export function EventDetailsClient({ event, availableLearners, basePath }: { eve
             No learners have joined this event yet.
           </div>
         ) : (
-          <ModuleEnrollmentsTable moduleId={event.module_id} learners={learnersForTable} />
+          <ModuleEnrollmentsTable moduleId={event.module_id} learners={learnersForTable} basePath={basePath} />
         )}
       </div>
     </div>

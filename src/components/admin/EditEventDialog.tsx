@@ -109,7 +109,7 @@ export function EditEventDialog({ event, open, onOpenChange }: EditEventDialogPr
                         </SelectItem>
                       ))}
                       {teachers.length === 0 && (
-                         <SelectItem value="none" disabled>
+                         <SelectItem value="None" disabled>
                            No active teachers/admins found
                          </SelectItem>
                       )}

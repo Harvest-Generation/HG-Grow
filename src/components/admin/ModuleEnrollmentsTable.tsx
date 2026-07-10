@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { markModuleComplete } from '@/lib/actions/progress.actions'
 import { toast } from 'sonner'
+import Link from 'next/link'
 
 interface Learner {
   id: string
@@ -18,9 +19,11 @@ interface Learner {
 interface ModuleEnrollmentsTableProps {
   moduleId: string
   learners: Learner[]
+  basePath?: string
 }
 
-export function ModuleEnrollmentsTable({ moduleId, learners }: ModuleEnrollmentsTableProps) {
+export function ModuleEnrollmentsTable({ moduleId, learners, basePath = '/admin' }: ModuleEnrollmentsTableProps) {
+  const profileBasePath = basePath === '/admin' ? '/admin/users' : '/teacher/learners'
   const [search, setSearch] = useState('')
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [isPending, startTransition] = useTransition()
@@ -140,8 +143,10 @@ export function ModuleEnrollmentsTable({ moduleId, learners }: ModuleEnrollments
                   </button>
                 </td>
                 <td className="px-8 py-6">
-                  <div className="font-bold text-slate-800">{l.full_name || '—'}</div>
-                  <div className="text-sm text-slate-500">{l.email}</div>
+                  <Link href={`${profileBasePath}/${l.id}`} className="block hover:opacity-80 transition-opacity">
+                    <div className="font-bold text-slate-800 hover:text-indigo-600 transition-colors">{l.full_name || '—'}</div>
+                    <div className="text-sm text-slate-500">{l.email}</div>
+                  </Link>
                 </td>
                 <td className="px-8 py-6">
                   <span className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest border ${
