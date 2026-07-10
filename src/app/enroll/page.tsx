@@ -25,7 +25,7 @@ function EnrollContent() {
           setError(result.error)
         }
       } else {
-        router.push(`/learner/modules/${result.data?.moduleId}`)
+        router.replace(`/learner/modules/${result.data?.moduleId}`)
       }
     })
   }, [eventId, router])

@@ -2,18 +2,19 @@
 
 import { useTransition } from 'react'
 import { Button } from '@/components/ui/button'
-import { markModuleComplete } from '@/lib/actions/progress.actions'
+import { markModuleComplete, unmarkModuleComplete } from '@/lib/actions/progress.actions'
 import { toast } from 'sonner'
-import { CheckCircle2, Check } from 'lucide-react'
+import { CheckCircle2, Check, RotateCcw } from 'lucide-react'
 
 interface MarkCompleteButtonProps {
   learnerId: string
   moduleId: string
   currentStatus: string
   readOnly?: boolean
+  allowUncomplete?: boolean
 }
 
-export function MarkCompleteButton({ learnerId, moduleId, currentStatus, readOnly = false }: MarkCompleteButtonProps) {
+export function MarkCompleteButton({ learnerId, moduleId, currentStatus, readOnly = false, allowUncomplete = false }: MarkCompleteButtonProps) {
   const [isPending, startTransition] = useTransition()
 
   const handleMarkComplete = () => {
@@ -27,7 +28,51 @@ export function MarkCompleteButton({ learnerId, moduleId, currentStatus, readOnl
     })
   }
 
+  const handleUnmarkComplete = () => {
+    startTransition(async () => {
+      const result = await unmarkModuleComplete(learnerId, moduleId)
+      if (result.success) {
+        toast.success('Module marked as incomplete.')
+      } else {
+        toast.error(result.error)
+      }
+    })
+  }
+
   if (currentStatus === 'completed') {
+    if (readOnly && !allowUncomplete) {
+      return (
+        <div className="inline-flex w-full sm:w-auto justify-center items-center gap-2 px-4 py-2 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold shadow-sm">
+          <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+          Marked Complete
+        </div>
+      )
+    }
+
+    if (allowUncomplete) {
+      return (
+        <Button 
+          onClick={handleUnmarkComplete} 
+          disabled={isPending}
+          variant="outline"
+          size="default"
+          className="w-full sm:w-auto rounded-full bg-emerald-50 hover:bg-emerald-100 border-emerald-200 text-emerald-700 text-xs font-bold shadow-sm px-6 gap-2 transition-all"
+        >
+          {isPending ? (
+            <span className="flex items-center gap-2">
+              <div className="w-4 h-4 rounded-full border-2 border-emerald-700/30 border-t-emerald-700 animate-spin" />
+              Updating...
+            </span>
+          ) : (
+            <>
+              <RotateCcw className="w-4 h-4 text-emerald-500" />
+              Undo Complete
+            </>
+          )}
+        </Button>
+      )
+    }
+
     return (
       <div className="inline-flex w-full sm:w-auto justify-center items-center gap-2 px-4 py-2 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold shadow-sm">
         <CheckCircle2 className="w-4 h-4 text-emerald-500" />

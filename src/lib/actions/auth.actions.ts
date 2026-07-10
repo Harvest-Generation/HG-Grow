@@ -71,6 +71,9 @@ export async function signInWithPassword(email: string, password: string): Promi
 
     const role = userRow?.role ?? 'learner'
 
+    await logEvent(data.user.id, 'user_login', 'users', data.user.id, {
+      method: 'password',
+    })
     revalidatePath('/', 'layout')
     return { success: true, data: { role } }
   } catch (err) {
@@ -321,7 +324,7 @@ export async function updatePassword(input: UpdatePasswordInput): Promise<Action
   }
 }
 
-export async function sendAuthOTP(email: string, type: 'magiclink' | 'otp', returnTo?: string): Promise<ActionResult<void>> {
+export async function sendAuthOTP(email: string, type: 'magiclink' | 'otp', returnTo?: string): Promise<ActionResult<{ waitSeconds?: number }>> {
   try {
     const parsed = loginOtpSchema.safeParse({ email })
     if (!parsed.success) return { success: false, error: parsed.error.issues[0].message }
@@ -333,30 +336,27 @@ export async function sendAuthOTP(email: string, type: 'magiclink' | 'otp', retu
       redirectUrl += `?returnTo=${encodeURIComponent(returnTo)}`
     }
     
-    if (type === 'magiclink') {
-      const { error } = await supabase.auth.signInWithOtp({
-        email: parsed.data.email,
-        options: {
-          shouldCreateUser: true,
-          emailRedirectTo: redirectUrl,
-        },
-      })
-      if (error) throw error
-    } else {
-      const { error } = await supabase.auth.signInWithOtp({
-        email: parsed.data.email,
-        options: {
-          shouldCreateUser: true,
-          emailRedirectTo: redirectUrl,
-        },
-      })
-      if (error) throw error
+    const { error } = await supabase.auth.signInWithOtp({
+      email: parsed.data.email,
+      options: {
+        shouldCreateUser: true,
+        emailRedirectTo: redirectUrl,
+      },
+    })
+    
+    if (error) {
+      if (error.message.includes('request this after')) {
+        const match = error.message.match(/after (\d+) seconds/)
+        const waitSeconds = match ? parseInt(match[1], 10) : 60
+        return { success: true, data: { waitSeconds } }
+      }
+      throw error
     }
 
-    return { success: true, data: undefined }
-  } catch (err) {
+    return { success: true, data: {} }
+  } catch (err: any) {
     console.error('[sendAuthOTP]', err)
-    return { success: false, error: 'Failed to send verification code. Please try again.' }
+    return { success: false, error: err?.message || 'Failed to send verification code. Please try again.' }
   }
 }
 
@@ -390,6 +390,9 @@ export async function verifyAuthOTP(input: VerifyOtpInput): Promise<ActionResult
     const role = userRow?.role ?? 'learner'
     const needsName = !userRow?.full_name || userRow.full_name.trim() === ''
 
+    await logEvent(data.user.id, 'user_login', 'users', data.user.id, {
+      method: 'email_otp',
+    })
     revalidatePath('/', 'layout')
     return { success: true, data: { role, needsName } }
   } catch (err) {

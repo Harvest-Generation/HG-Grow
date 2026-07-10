@@ -8,6 +8,7 @@ import { createEvent, getTeachersForEvent } from '@/lib/actions/events.actions'
 import { toast } from 'sonner'
 import { Loader2, QrCode } from 'lucide-react'
 import { EventQrPoster } from '@/components/admin/EventQrPoster'
+import { DateTimePicker } from '@/components/ui/datetime-picker'
 import { Select, SelectTrigger, SelectContent, SelectItem } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
 
@@ -21,6 +22,8 @@ interface HostEventDialogProps {
 
 export function HostEventDialog({ moduleId, moduleTitle, allModules = [], open, onOpenChange }: HostEventDialogProps) {
   const [eventName, setEventName] = useState('')
+  const [startDate, setStartDate] = useState<Date | undefined>(undefined)
+  const [endDate, setEndDate] = useState<Date | undefined>(undefined)
   const [selectedParentId, setSelectedParentId] = useState('')
   const [selectedModuleId, setSelectedModuleId] = useState(moduleId || '')
   const [teachers, setTeachers] = useState<{id: string, full_name: string | null}[]>([])
@@ -45,9 +48,20 @@ export function HostEventDialog({ moduleId, moduleTitle, allModules = [], open, 
       toast.error('Please assign a teacher for this event.')
       return
     }
+    
+    if (startDate && endDate && startDate > endDate) {
+      toast.error('Start time must be before end time.')
+      return
+    }
 
     startTransition(async () => {
-      const result = await createEvent(selectedModuleId, eventName.trim(), selectedTeacherId || undefined)
+      const result = await createEvent(
+        selectedModuleId, 
+        eventName.trim(), 
+        selectedTeacherId || undefined,
+        startDate ? startDate.toISOString() : undefined,
+        endDate ? endDate.toISOString() : undefined
+      )
       if (!result.success) {
         toast.error(result.error)
         return
@@ -63,6 +77,8 @@ export function HostEventDialog({ moduleId, moduleTitle, allModules = [], open, 
     onOpenChange(false)
     setTimeout(() => {
       setEventName('')
+      setStartDate(undefined)
+      setEndDate(undefined)
       if (!moduleId) {
         setSelectedParentId('')
         setSelectedModuleId('') // reset if not locked
@@ -172,7 +188,7 @@ export function HostEventDialog({ moduleId, moduleTitle, allModules = [], open, 
                         </SelectItem>
                       ))}
                       {teachers.length === 0 && (
-                         <SelectItem value="none" disabled>
+                         <SelectItem value="None" disabled>
                            No active teachers/admins found
                          </SelectItem>
                       )}
@@ -190,6 +206,25 @@ export function HostEventDialog({ moduleId, moduleTitle, allModules = [], open, 
                   className="h-12 px-4 rounded-xl border-slate-200 bg-slate-50 focus-visible:ring-indigo-500/30"
                   autoFocus={!!moduleId}
                 />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <label className="text-sm font-semibold tracking-tight text-slate-700 ml-1">Start Time (Optional)</label>
+                  <DateTimePicker
+                    date={startDate}
+                    setDate={setStartDate}
+                    placeholder="Pick start time"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-semibold tracking-tight text-slate-700 ml-1">End Time (Optional)</label>
+                  <DateTimePicker
+                    date={endDate}
+                    setDate={setEndDate}
+                    placeholder="Pick end time"
+                  />
+                </div>
               </div>
 
               <DialogFooter>

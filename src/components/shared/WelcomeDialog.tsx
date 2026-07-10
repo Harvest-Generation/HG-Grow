@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState, useTransition } from 'react'
+import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { updateProfileName } from '@/lib/actions/auth.actions'
 import { Input } from '@/components/ui/input'
@@ -10,9 +11,7 @@ import { Loader2 } from 'lucide-react'
 export function WelcomeDialog() {
   const [name, setName] = useState('')
   const [isPending, startTransition] = useTransition()
-  const [isOpen, setIsOpen] = useState(true)
-
-  if (!isOpen) return null
+  const router = useRouter()
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -30,7 +29,7 @@ export function WelcomeDialog() {
       }
       
       toast.success('Welcome to Harvest Generation!')
-      setIsOpen(false)
+      router.refresh()
     })
   }
 

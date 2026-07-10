@@ -1,7 +1,7 @@
 import { createServerClient as createClient } from '@/lib/supabase/server'
 import { notFound, redirect } from 'next/navigation'
 import { PdfViewerWrapper } from '@/components/modules/PdfViewerWrapper'
-import { markModuleInProgress } from '@/lib/actions/progress.actions'
+import { ModuleViewTracker } from '@/components/modules/ModuleViewTracker'
 import { MarkCompleteButton } from '@/components/modules/MarkCompleteButton'
 import { TeacherPromptDialog } from '@/components/modules/TeacherPromptDialog'
 
@@ -19,9 +19,6 @@ export default async function LearnerModulePage({ params }: { params: Promise<{ 
     .single()
 
   if (!moduleData) notFound()
-
-  // Mark in progress when they view it (skip revalidate to prevent render crash)
-  await markModuleInProgress(moduleData.id, true)
 
   const { data: progressData } = await supabase
     .from('learner_progress')
@@ -56,17 +53,8 @@ export default async function LearnerModulePage({ params }: { params: Promise<{ 
 
   let assignedTeacherId = moduleProgress?.teacher_id
 
-  // Fallback to legacy assignment if no module-specific teacher is found
-  if (!assignedTeacherId) {
-    const { data: assignment } = await adminClient
-      .from('teacher_assignments')
-      .select('teacher_id, teacher:users!teacher_assignments_teacher_id_fkey(full_name)')
-      .eq('learner_id', user.id)
-      .eq('is_active', true)
-      .maybeSingle()
-      
-    assignedTeacherId = assignment?.teacher_id
-  }
+  // We no longer fallback to legacy teacher_assignments. 
+  // If this specific module doesn't have a teacher, they MUST select one.
 
   const { getTeachersList } = await import('@/lib/actions/teacher.actions')
   const result = await getTeachersList()
@@ -74,6 +62,7 @@ export default async function LearnerModulePage({ params }: { params: Promise<{ 
 
   return (
     <div className="max-w-4xl mx-auto py-12 px-6 sm:px-8">
+      <ModuleViewTracker moduleId={moduleData.id} />
       <TeacherPromptDialog teachers={teachers} defaultOpen={!assignedTeacherId} moduleId={moduleData.id} />
       <div className="mb-10 text-center flex flex-col items-center">
         <h1 className="text-4xl font-extrabold text-slate-800 tracking-tight mb-4 flex items-center justify-center gap-3 flex-wrap">
@@ -109,7 +98,7 @@ export default async function LearnerModulePage({ params }: { params: Promise<{ 
 
       <div className="bg-white rounded-2xl sm:rounded-xl shadow-sm border p-2 sm:p-8 overflow-hidden">
         {(enVersion || zhVersion) ? (
-          <PdfViewerWrapper enPath={enVersion?.storage_path} zhPath={zhVersion?.storage_path} moduleId={moduleData.id} teachers={teachers} defaultTeacherId={assignedTeacherId || ''} />
+          <PdfViewerWrapper enPath={enVersion?.storage_path} zhPath={zhVersion?.storage_path} moduleId={moduleData.id} moduleTitle={moduleData.title} teachers={teachers} defaultTeacherId={assignedTeacherId || ''} />
         ) : (
             <div className="text-center py-20 flex flex-col items-center">
               <h3 className="text-xl font-bold text-slate-800">No content available</h3>

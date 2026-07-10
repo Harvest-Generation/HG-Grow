@@ -42,7 +42,7 @@ export async function getTrackingData(): Promise<ActionResult<TrackingEntry[]>> 
           teacher:users!teacher_assignments_teacher_id_fkey(full_name)
         )
       `)
-      .in('role', ['learner', 'teacher'])
+      .eq('is_active', true)
       .is('deleted_at', null)
 
     if (learnersError) throw learnersError
@@ -53,8 +53,12 @@ export async function getTrackingData(): Promise<ActionResult<TrackingEntry[]>> 
       .select(`
         learner_id,
         status,
+        started_at,
+        completed_at,
         updated_at,
         cohort_label,
+        teacher_id,
+        teacher:users!learner_progress_teacher_id_fkey(full_name),
         modules(id, title, reminder_days)
       `)
       .order('updated_at', { ascending: false })
@@ -65,11 +69,20 @@ export async function getTrackingData(): Promise<ActionResult<TrackingEntry[]>> 
     const now = new Date()
 
     for (const learner of learners) {
-      // Find latest progress
-      const learnerProgress = progressList.find(p => p.learner_id === learner.id)
+      const learnerModules = progressList.filter(p => p.learner_id === learner.id)
+      // An open module is the actionable tracking state. Fall back to the most
+      // recently changed record only when there is no module in progress.
+      const learnerProgress =
+        learnerModules.find(p => p.status === 'in_progress') ?? learnerModules[0]
       
       const activeAssignment = (learner.teacher_assignments as any[])?.find(a => a.is_active)
-      const teacherName = activeAssignment?.teacher?.full_name || 'Unassigned'
+      let teacherName = activeAssignment?.teacher?.full_name
+
+      if (!teacherName && learnerProgress?.teacher?.full_name) {
+        teacherName = learnerProgress.teacher.full_name
+      }
+      
+      teacherName = teacherName || 'Unassigned'
 
       let daysSinceActivity = 0
       let computedStatus: TrackingEntry['status'] = 'not_started'
@@ -80,8 +93,15 @@ export async function getTrackingData(): Promise<ActionResult<TrackingEntry[]>> 
 
       if (learnerProgress) {
         cohortLabel = learnerProgress.cohort_label
-        const lastUpdated = new Date(learnerProgress.updated_at)
-        daysSinceActivity = Math.floor((now.getTime() - lastUpdated.getTime()) / (1000 * 60 * 60 * 24))
+        const statusTimestamp =
+          learnerProgress.status === 'completed'
+            ? learnerProgress.completed_at
+            : learnerProgress.started_at
+        const lastMeaningfulChange = new Date(statusTimestamp ?? learnerProgress.updated_at)
+        daysSinceActivity = Math.max(
+          0,
+          Math.floor((now.getTime() - lastMeaningfulChange.getTime()) / (1000 * 60 * 60 * 24))
+        )
         computedStatus = learnerProgress.status as 'in_progress' | 'completed' | 'not_started'
         
         // @ts-ignore

@@ -6,14 +6,17 @@ import { Sparkles, CheckSquare, Square, Clock, CheckCircle, Bell } from 'lucide-
 import { Button } from '@/components/ui/button'
 import { markModuleComplete } from '@/lib/actions/progress.actions'
 import { ModuleCohortEditor } from '@/components/admin/ModuleCohortEditor'
+import { ModuleTeacherEditor } from '@/components/admin/ModuleTeacherEditor'
 import { toast } from 'sonner'
 
 interface AdminOverrideTableProps {
   learnerId: string
   allModules: any[]
+  availableCohorts?: string[]
+  availableTeachers?: { id: string; full_name: string | null }[]
 }
 
-export function AdminOverrideTable({ learnerId, allModules }: AdminOverrideTableProps) {
+export function AdminOverrideTable({ learnerId, allModules, availableCohorts = [], availableTeachers = [] }: AdminOverrideTableProps) {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [isPending, startTransition] = useTransition()
 
@@ -61,9 +64,9 @@ export function AdminOverrideTable({ learnerId, allModules }: AdminOverrideTable
   }
 
   return (
-    <div className="bg-white border rounded-xl shadow-sm overflow-hidden flex flex-col">
+    <div className="flex flex-col">
       {/* Table Header Action Bar */}
-      <div className="bg-slate-50 px-8 py-4 border-b flex items-center justify-between">
+      <div className="bg-transparent px-2 py-4 flex items-center justify-between mb-4">
         <div className="flex items-center gap-4">
           <button 
             onClick={toggleAll}
@@ -83,20 +86,21 @@ export function AdminOverrideTable({ learnerId, allModules }: AdminOverrideTable
           onClick={handleBulkComplete} 
           disabled={selectedIds.size === 0 || isPending}
           size="sm"
-          className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold"
+          className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-sm"
         >
           {isPending ? 'Processing...' : 'Bulk Mark Complete'}
         </Button>
       </div>
 
-      <div className="overflow-x-auto">
-        <table className="w-full text-left">
+      <div className="w-full overflow-x-auto">
+        <table className="w-full text-left min-w-[600px]">
           <thead className="border-b">
             <tr>
               <th className="w-16 px-8 py-5"></th>
               <th className="px-8 py-5 text-[10px] font-bold text-slate-500 uppercase tracking-widest">Module</th>
               <th className="px-8 py-5 text-[10px] font-bold text-slate-500 uppercase tracking-widest">Status</th>
               <th className="px-8 py-5 text-[10px] font-bold text-slate-500 uppercase tracking-widest">Event Cohort</th>
+              <th className="px-8 py-5 text-[10px] font-bold text-slate-500 uppercase tracking-widest">Teacher</th>
               <th className="px-8 py-5 text-[10px] font-bold text-slate-500 uppercase tracking-widest text-right">Admin Action</th>
             </tr>
           </thead>
@@ -143,10 +147,13 @@ export function AdminOverrideTable({ learnerId, allModules }: AdminOverrideTable
                     )}
                 </td>
                 <td className="px-8 py-6">
-                  <ModuleCohortEditor learnerId={learnerId} moduleId={m.id} currentCohort={m.cohort_label} />
+                  <ModuleCohortEditor learnerId={learnerId} moduleId={m.id} currentCohort={m.cohort_label} availableCohorts={availableCohorts} />
+                </td>
+                <td className="px-8 py-6">
+                  <ModuleTeacherEditor learnerId={learnerId} moduleId={m.id} currentTeacherId={m.teacher_id} availableTeachers={availableTeachers} />
                 </td>
                 <td className="px-8 py-6 text-right">
-                  <MarkCompleteButton learnerId={learnerId} moduleId={m.id} currentStatus={m.status} />
+                  <MarkCompleteButton learnerId={learnerId} moduleId={m.id} currentStatus={m.status} allowUncomplete={true} />
                 </td>
               </tr>
             ))}

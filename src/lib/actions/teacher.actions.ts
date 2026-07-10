@@ -68,7 +68,7 @@ export async function getTeacherDashboardData(): Promise<ActionResult<TeacherDas
     // 2. Get learner progress and activity
     const { data: allProgress } = await supabase
       .from('learner_progress')
-      .select('*, modules(title)')
+      .select('*, modules(title, parent_id, is_published, deleted_at)')
       .in('learner_id', learnerIds)
 
     const { data: allActivity } = await supabase
@@ -77,10 +77,25 @@ export async function getTeacherDashboardData(): Promise<ActionResult<TeacherDas
       .in('user_id', learnerIds)
       .order('created_at', { ascending: false })
 
+    const { count: publishedLessonCount } = await adminClient
+      .from('modules')
+      .select('id', { count: 'exact', head: true })
+      .eq('is_published', true)
+      .not('parent_id', 'is', null)
+      .is('deleted_at', null)
+
+    const totalLessons = publishedLessonCount ?? 0
+
     // 3. Process learners
     const mappedLearners: TeacherLearner[] = (assignments ?? []).map(a => {
       const learner = a.users as any
-      const learnerProgress = allProgress?.filter(p => p.learner_id === learner.id) || []
+      const learnerProgress = allProgress?.filter(
+        p =>
+          p.learner_id === learner.id &&
+          p.modules?.parent_id &&
+          p.modules.is_published &&
+          !p.modules.deleted_at
+      ) || []
       const latestActivity = allActivity?.find(act => act.user_id === learner.id)
       
       const completedModules = learnerProgress.filter(p => p.status === 'completed').length
@@ -92,16 +107,21 @@ export async function getTeacherDashboardData(): Promise<ActionResult<TeacherDas
         fullName: learner.full_name,
         avatarUrl: learner.avatar_url,
         currentModule,
-        progress: Math.round((completedModules / 5) * 100), // Assuming 5 modules for now
+        progress: totalLessons > 0
+          ? Math.min(100, Math.round((completedModules / totalLessons) * 100))
+          : 0,
         status: isInactive ? 'inactive' : 'active',
         lastActive: latestActivity?.created_at ?? null
       }
     })
 
     // 4. Calculate stats
-    const completedTodayCount = allProgress?.filter(p => 
-      p.status === 'completed' && 
-      p.completed_at && 
+    const completedTodayCount = allProgress?.filter(p =>
+      p.status === 'completed' &&
+      p.modules?.parent_id &&
+      p.modules.is_published &&
+      !p.modules.deleted_at &&
+      p.completed_at &&
       new Date(p.completed_at).getTime() >= today.getTime()
     ).length ?? 0
 

@@ -23,13 +23,26 @@ export default async function LearnerDetailPage({ params }: { params: Promise<{ 
 
     if (!learner) return notFound()
 
+    // Get joined events to derive cohort
+    const { data: attendances } = await adminClient
+      .from('event_attendances')
+      .select('events(name)')
+      .eq('learner_id', id)
+      
+    const joinedEvents = Array.from(new Set(
+      (attendances || [])
+        .map((a: any) => a.events?.name)
+        .filter(Boolean)
+    ))
+    const cohortText = joinedEvents.length > 0 ? joinedEvents.join(', ') : 'No Cohort'
+
     const { data: progress } = await supabase
       .from('learner_progress')
       .select('*, modules(title)')
       .eq('learner_id', id)
 
     return (
-      <div className="max-w-5xl mx-auto space-y-12 pb-24 px-4 sm:px-6 md:px-8 animate-in fade-in duration-700">
+      <div className="max-w-7xl mx-auto space-y-12 pb-24 px-4 sm:px-6 md:px-8 animate-in fade-in duration-700">
         <Link href="/teacher/learners" className="inline-flex items-center text-sm font-bold text-slate-500 hover:text-slate-800 transition-colors uppercase tracking-widest mt-8">
           <ArrowLeft className="w-4 h-4 mr-2" /> Back to Learners
         </Link>
@@ -45,7 +58,7 @@ export default async function LearnerDetailPage({ params }: { params: Promise<{ 
               </h2>
               <div className="flex flex-wrap items-center justify-center sm:justify-start gap-4 text-sm font-medium text-slate-500">
                 <span className="flex items-center gap-1"><Mail className="w-4 h-4" /> <span className="break-all">{learner.email}</span></span>
-                <span className="flex items-center gap-1"><Users className="w-4 h-4" /> {learner.learner_profiles?.cohort_label || 'No Cohort'}</span>
+                <span className="flex items-center gap-1"><Users className="w-4 h-4" /> {cohortText}</span>
               </div>
             </div>
           </div>
@@ -57,9 +70,9 @@ export default async function LearnerDetailPage({ params }: { params: Promise<{ 
              <h2 className="text-2xl font-bold tracking-tight text-slate-800">Module Progress</h2>
           </div>
           
-          <div className="bg-white border rounded-xl shadow-sm overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left">
+          <div className="flex flex-col">
+            <div className="w-full overflow-x-auto">
+              <table className="w-full text-left min-w-[500px]">
                 <thead className="bg-slate-50 border-b">
                   <tr>
                     <th className="px-8 py-5 text-[10px] font-bold text-slate-500 uppercase tracking-widest">Module</th>
@@ -81,7 +94,7 @@ export default async function LearnerDetailPage({ params }: { params: Promise<{ 
                         </span>
                       </td>
                       <td className="px-8 py-6 text-right">
-                        <MarkCompleteButton learnerId={learner.id} moduleId={p.module_id} currentStatus={p.status} />
+                        <MarkCompleteButton learnerId={learner.id} moduleId={p.module_id} currentStatus={p.status} allowUncomplete={true} />
                       </td>
                     </tr>
                   ))}

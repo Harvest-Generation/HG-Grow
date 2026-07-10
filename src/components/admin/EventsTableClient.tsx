@@ -9,7 +9,8 @@ import { toast } from 'sonner'
 import Link from 'next/link'
 import { ViewEventQrDialog } from '@/components/admin/ViewEventQrDialog'
 import { HostEventDialog } from '@/components/admin/HostEventDialog'
-import { Plus } from 'lucide-react'
+import { EditEventDialog } from '@/components/admin/EditEventDialog'
+import { Plus, Edit2 } from 'lucide-react'
 
 interface EventsTableClientProps {
   initialEvents: any[]
@@ -22,6 +23,8 @@ export function EventsTableClient({ initialEvents, basePath, allModules = [] }: 
   const [isPending, startTransition] = useTransition()
   const [selectedQrEvent, setSelectedQrEvent] = useState<any>(null)
   const [isHostDialogOpen, setIsHostDialogOpen] = useState(false)
+
+  const [selectedEditEvent, setSelectedEditEvent] = useState<any>(null)
 
   function handleDelete(id: string) {
     if (!confirm('Are you sure you want to delete this event history?')) return
@@ -111,7 +114,7 @@ export function EventsTableClient({ initialEvents, basePath, allModules = [] }: 
                   {format(new Date(event.created_at), 'd MMM yyyy')}
                 </td>
                 <td className="px-6 py-5 text-sm text-slate-600">
-                  {event.users?.full_name || 'Unknown'}
+                  {event.teacher?.full_name || event.creator?.full_name || 'Unknown'}
                 </td>
                 <td className="px-6 py-5 text-right">
                   <div className="flex items-center justify-end gap-2">
@@ -122,6 +125,14 @@ export function EventsTableClient({ initialEvents, basePath, allModules = [] }: 
                     >
                       <Users className="w-4 h-4 mr-2" />
                       View Attendees
+                    </Button>
+                    <Button 
+                      variant="ghost" 
+                      size="icon"
+                      onClick={() => setSelectedEditEvent(event)}
+                      className="text-slate-500 hover:text-slate-700 hover:bg-slate-100"
+                    >
+                      <Edit2 className="w-4 h-4" />
                     </Button>
                     <Button 
                       variant="ghost" 
@@ -145,6 +156,7 @@ export function EventsTableClient({ initialEvents, basePath, allModules = [] }: 
         eventId={selectedQrEvent?.id || null}
         eventName={selectedQrEvent?.name || ''}
         moduleTitle={selectedQrEvent?.modules?.title || 'Unknown Module'}
+        endDate={selectedQrEvent?.end_date}
         open={!!selectedQrEvent}
         onOpenChange={(open) => !open && setSelectedQrEvent(null)}
       />
@@ -153,6 +165,18 @@ export function EventsTableClient({ initialEvents, basePath, allModules = [] }: 
         allModules={allModules}
         open={isHostDialogOpen}
         onOpenChange={setIsHostDialogOpen}
+      />
+
+      <EditEventDialog
+        event={selectedEditEvent}
+        open={!!selectedEditEvent}
+        onOpenChange={(open) => {
+          if (!open) {
+            setSelectedEditEvent(null)
+            // Reload page to reflect changes instantly as server actions don't update client state in this setup perfectly
+            window.location.reload()
+          }
+        }}
       />
     </div>
   )

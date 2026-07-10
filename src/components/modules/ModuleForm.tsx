@@ -18,7 +18,7 @@ export function ModuleForm({ module, curriculums }: ModuleFormProps) {
   
   const [title, setTitle] = useState(module.title || '')
   const [description, setDescription] = useState(module.description || '')
-  const [parentId, setParentId] = useState<string>(module.parent_id || 'none')
+  const [parentId, setParentId] = useState<string>(module.parent_id || 'None')
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -26,7 +26,7 @@ export function ModuleForm({ module, curriculums }: ModuleFormProps) {
       const payload = {
         title,
         description,
-        parent_id: parentId === 'none' ? null : parentId,
+        parent_id: parentId === 'None' ? null : parentId,
       }
       
       const result = await updateModule(module.id, payload)
@@ -62,14 +62,14 @@ export function ModuleForm({ module, curriculums }: ModuleFormProps) {
 
       <div className="space-y-3">
         <label className="text-[10px] font-bold text-muted-foreground/60 uppercase tracking-[0.3em] block">Move to Curriculum</label>
-        <Select value={parentId} onValueChange={(val) => setParentId(val || 'none')}>
+        <Select value={parentId} onValueChange={(val) => setParentId(val || 'None')}>
           <SelectTrigger className="rounded-none border-slate-100 focus:ring-0 border-x-0 border-t-0 px-0 shadow-none focus:border-primary h-10 text-sm font-serif">
             <SelectValue placeholder="Select curriculum...">
-              {parentId === 'none' ? 'Independent Curriculum' : (curriculums.find(c => c.id === parentId)?.title || 'Unknown Curriculum')}
+              {parentId === 'None' ? 'Independent Curriculum' : (curriculums.find(c => c.id === parentId)?.title || 'Unknown Curriculum')}
             </SelectValue>
           </SelectTrigger>
           <SelectContent className="rounded-none border-slate-100 shadow-premium">
-            <SelectItem value="none" className="font-serif italic text-slate-500">Independent Curriculum</SelectItem>
+            <SelectItem value="None" className="font-serif italic text-slate-500">Independent Curriculum</SelectItem>
             {curriculums.filter(c => c.id !== module.id).map(c => (
               <SelectItem key={c.id} value={c.id} className="font-serif italic">{c.title}</SelectItem>
             ))}

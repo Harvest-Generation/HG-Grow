@@ -80,6 +80,9 @@ export type Database = {
           created_by: string
           created_at: string
           deleted_at: string | null
+          start_date: string | null
+          end_date: string | null
+          teacher_id: string | null
         }
         Insert: {
           id?: string
@@ -88,6 +91,9 @@ export type Database = {
           created_by: string
           created_at?: string
           deleted_at?: string | null
+          start_date?: string | null
+          end_date?: string | null
+          teacher_id?: string | null
         }
         Update: {
           id?: string
@@ -96,11 +102,21 @@ export type Database = {
           created_by?: string
           created_at?: string
           deleted_at?: string | null
+          start_date?: string | null
+          end_date?: string | null
+          teacher_id?: string | null
         }
         Relationships: [
           {
             foreignKeyName: "events_created_by_fkey"
             columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "events_teacher_id_fkey"
+            columns: ["teacher_id"]
             isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
