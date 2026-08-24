@@ -41,12 +41,12 @@ export async function markModuleComplete(learnerId: string, moduleId: string): P
       return { success: false, error: 'Invalid learner or module ID.' }
     }
 
-    const { adminClient, user } = await requireAssignedTeacherOrAdmin(
+    const { user } = await requireAssignedTeacherOrAdmin(
       parsedLearnerId.data,
       parsedModuleId.data
     )
-
-    const rpc = adminClient.rpc as unknown as ProgressRpc
+    const supabase = await createServerClient()
+    const rpc = supabase.rpc as unknown as ProgressRpc
     const { error } = await rpc('complete_module_atomic', {
       actor_id: user.id,
       target_learner_id: parsedLearnerId.data,
@@ -83,12 +83,12 @@ export async function unmarkModuleComplete(learnerId: string, moduleId: string):
       return { success: false, error: 'Invalid learner or module ID.' }
     }
 
-    const { adminClient, user } = await requireAssignedTeacherOrAdmin(
+    const { user } = await requireAssignedTeacherOrAdmin(
       parsedLearnerId.data,
       parsedModuleId.data
     )
-
-    const rpc = adminClient.rpc as unknown as ProgressRpc
+    const supabase = await createServerClient()
+    const rpc = supabase.rpc as unknown as ProgressRpc
     const { error } = await rpc('reopen_module_atomic', {
       actor_id: user.id,
       target_learner_id: parsedLearnerId.data,
@@ -214,7 +214,6 @@ export async function updateModuleCohort(learnerId: string, moduleId: string, co
     const { createAdminClient } = await import('@/lib/supabase/admin')
     const adminClient = createAdminClient()
 
-    // check if progress exists
     const { data: existing } = await adminClient
       .from('learner_progress')
       .select('id')
@@ -276,7 +275,6 @@ export async function assignTeacherToModule(learnerId: string, moduleId: string,
       }
     }
 
-    // check if progress exists
     const { data: existing } = await adminClient
       .from('learner_progress')
       .select('id')
