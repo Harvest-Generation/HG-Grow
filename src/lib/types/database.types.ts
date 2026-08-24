@@ -7,30 +7,10 @@ export type Json =
   | Json[]
 
 export type Database = {
-  graphql_public: {
-    Tables: {
-      [_ in never]: never
-    }
-    Views: {
-      [_ in never]: never
-    }
-    Functions: {
-      graphql: {
-        Args: {
-          extensions?: Json
-          operationName?: string
-          query?: string
-          variables?: Json
-        }
-        Returns: Json
-      }
-    }
-    Enums: {
-      [_ in never]: never
-    }
-    CompositeTypes: {
-      [_ in never]: never
-    }
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "14.15"
   }
   public: {
     Tables: {
@@ -72,82 +52,45 @@ export type Database = {
           },
         ]
       }
-      events: {
+      categories: {
         Row: {
+          color: string | null
+          created_at: string | null
           id: string
           name: string
-          module_id: string
-          created_by: string
-          created_at: string
-          deleted_at: string | null
-          start_date: string | null
-          end_date: string | null
-          teacher_id: string | null
         }
         Insert: {
+          color?: string | null
+          created_at?: string | null
           id?: string
           name: string
-          module_id: string
-          created_by: string
-          created_at?: string
-          deleted_at?: string | null
-          start_date?: string | null
-          end_date?: string | null
-          teacher_id?: string | null
         }
         Update: {
+          color?: string | null
+          created_at?: string | null
           id?: string
           name?: string
-          module_id?: string
-          created_by?: string
-          created_at?: string
-          deleted_at?: string | null
-          start_date?: string | null
-          end_date?: string | null
-          teacher_id?: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "events_created_by_fkey"
-            columns: ["created_by"]
-            isOneToOne: false
-            referencedRelation: "users"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "events_teacher_id_fkey"
-            columns: ["teacher_id"]
-            isOneToOne: false
-            referencedRelation: "users"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "events_module_id_fkey"
-            columns: ["module_id"]
-            isOneToOne: false
-            referencedRelation: "modules"
-            referencedColumns: ["id"]
-          }
-        ]
+        Relationships: []
       }
       event_attendances: {
         Row: {
-          id: string
           event_id: string
-          learner_id: string
+          id: string
           joined_at: string
+          learner_id: string
         }
         Insert: {
-          id?: string
           event_id: string
-          learner_id: string
+          id?: string
           joined_at?: string
+          learner_id: string
         }
         Update: {
-          id?: string
           event_id?: string
-          learner_id?: string
+          id?: string
           joined_at?: string
+          learner_id?: string
         }
         Relationships: [
           {
@@ -163,7 +106,65 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
-          }
+          },
+        ]
+      }
+      events: {
+        Row: {
+          created_at: string
+          created_by: string
+          deleted_at: string | null
+          end_date: string | null
+          id: string
+          module_id: string
+          name: string
+          start_date: string | null
+          teacher_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          deleted_at?: string | null
+          end_date?: string | null
+          id?: string
+          module_id: string
+          name: string
+          start_date?: string | null
+          teacher_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          deleted_at?: string | null
+          end_date?: string | null
+          id?: string
+          module_id?: string
+          name?: string
+          start_date?: string | null
+          teacher_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "events_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "events_module_id_fkey"
+            columns: ["module_id"]
+            isOneToOne: false
+            referencedRelation: "modules"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "events_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
         ]
       }
       learner_profiles: {
@@ -212,58 +213,51 @@ export type Database = {
       }
       learner_progress: {
         Row: {
+          cohort_label: string | null
           completed_at: string | null
           created_at: string
           id: string
+          last_reminded_at: string | null
           learner_id: string
           marked_by: string | null
           module_id: string
           notes: string | null
           started_at: string | null
           status: string
-          updated_at: string
           teacher_id: string | null
-          cohort_label: string | null
-          last_reminded_at: string | null
+          updated_at: string
         }
         Insert: {
+          cohort_label?: string | null
           completed_at?: string | null
           created_at?: string
           id?: string
+          last_reminded_at?: string | null
           learner_id: string
           marked_by?: string | null
           module_id: string
           notes?: string | null
           started_at?: string | null
           status?: string
-          updated_at?: string
           teacher_id?: string | null
-          cohort_label?: string | null
-          last_reminded_at?: string | null
+          updated_at?: string
         }
         Update: {
+          cohort_label?: string | null
           completed_at?: string | null
           created_at?: string
           id?: string
+          last_reminded_at?: string | null
           learner_id?: string
           marked_by?: string | null
           module_id?: string
           notes?: string | null
           started_at?: string | null
           status?: string
-          updated_at?: string
           teacher_id?: string | null
-          cohort_label?: string | null
-          last_reminded_at?: string | null
+          updated_at?: string
         }
         Relationships: [
-          {
-            foreignKeyName: "learner_progress_teacher_id_fkey"
-            columns: ["teacher_id"]
-            isOneToOne: false
-            referencedRelation: "users"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "learner_progress_learner_id_fkey"
             columns: ["learner_id"]
@@ -285,6 +279,13 @@ export type Database = {
             referencedRelation: "modules"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "learner_progress_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
         ]
       }
       module_versions: {
@@ -294,6 +295,7 @@ export type Database = {
           file_size: number | null
           id: string
           is_current: boolean
+          language: string
           module_id: string
           storage_path: string
           uploaded_by: string | null
@@ -305,6 +307,7 @@ export type Database = {
           file_size?: number | null
           id?: string
           is_current?: boolean
+          language?: string
           module_id: string
           storage_path: string
           uploaded_by?: string | null
@@ -316,6 +319,7 @@ export type Database = {
           file_size?: number | null
           id?: string
           is_current?: boolean
+          language?: string
           module_id?: string
           storage_path?: string
           uploaded_by?: string | null
@@ -348,12 +352,12 @@ export type Database = {
           estimated_minutes: number | null
           id: string
           is_published: boolean
+          module_code: string | null
           module_order: number
+          parent_id: string | null
           reminder_days: number | null
           tags: string[] | null
           title: string
-          module_code: string | null
-          parent_id: string | null
           updated_at: string
         }
         Insert: {
@@ -365,12 +369,12 @@ export type Database = {
           estimated_minutes?: number | null
           id?: string
           is_published?: boolean
+          module_code?: string | null
           module_order?: number
+          parent_id?: string | null
           reminder_days?: number | null
           tags?: string[] | null
           title: string
-          module_code?: string | null
-          parent_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -382,12 +386,12 @@ export type Database = {
           estimated_minutes?: number | null
           id?: string
           is_published?: boolean
+          module_code?: string | null
           module_order?: number
+          parent_id?: string | null
           reminder_days?: number | null
           tags?: string[] | null
           title?: string
-          module_code?: string | null
-          parent_id?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -403,6 +407,56 @@ export type Database = {
             columns: ["parent_id"]
             isOneToOne: false
             referencedRelation: "modules"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reminder_deliveries: {
+        Row: {
+          attempts: number
+          claimed_at: string
+          created_at: string
+          error_message: string | null
+          failed_at: string | null
+          id: string
+          learner_progress_id: string
+          reminder_key: string
+          sent_at: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          attempts?: number
+          claimed_at?: string
+          created_at?: string
+          error_message?: string | null
+          failed_at?: string | null
+          id?: string
+          learner_progress_id: string
+          reminder_key: string
+          sent_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          attempts?: number
+          claimed_at?: string
+          created_at?: string
+          error_message?: string | null
+          failed_at?: string | null
+          id?: string
+          learner_progress_id?: string
+          reminder_key?: string
+          sent_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reminder_deliveries_learner_progress_id_fkey"
+            columns: ["learner_progress_id"]
+            isOneToOne: false
+            referencedRelation: "learner_progress"
             referencedColumns: ["id"]
           },
         ]
@@ -550,7 +604,145 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      actor_can_manage_event: {
+        Args: { actor_id: string; target_event_id: string }
+        Returns: boolean
+      }
+      actor_can_manage_learner: {
+        Args: {
+          actor_id: string
+          target_learner_id: string
+          target_module_id?: string
+        }
+        Returns: boolean
+      }
+      add_learners_to_event_atomic: {
+        Args: {
+          actor_id: string
+          learner_ids: string[]
+          target_event_id: string
+        }
+        Returns: Json
+      }
+      assert_rpc_actor: {
+        Args: { actor_id: string }
+        Returns: {
+          avatar_url: string | null
+          created_at: string
+          deleted_at: string | null
+          email: string
+          full_name: string | null
+          id: string
+          is_active: boolean
+          phone: string | null
+          role: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "users"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      claim_due_module_reminders: {
+        Args: { batch_limit?: number; claim_token?: string }
+        Returns: {
+          delivery_id: string
+          learner_email: string
+          learner_id: string
+          learner_name: string
+          learner_progress_id: string
+          module_id: string
+          module_title: string
+          reminder_key: string
+        }[]
+      }
+      complete_module_atomic: {
+        Args: {
+          actor_id: string
+          target_learner_id: string
+          target_module_id: string
+        }
+        Returns: Json
+      }
+      create_module_atomic: {
+        Args: {
+          actor_id: string
+          estimated_minutes?: number
+          module_code?: string
+          module_description?: string
+          module_title: string
+          parent_module_id?: string
+          reminder_days?: number
+        }
+        Returns: Json
+      }
+      enroll_in_event_atomic: {
+        Args: { actor_id: string; target_event_id: string }
+        Returns: Json
+      }
+      finalize_module_version_atomic: {
+        Args: {
+          actor_id: string
+          target_file_name: string
+          target_language?: string
+          target_module_id: string
+          target_storage_path: string
+        }
+        Returns: Json
+      }
+      is_active_app_user: { Args: { user_id?: string }; Returns: boolean }
+      is_admin: { Args: never; Returns: boolean }
+      is_assigned_teacher: {
+        Args: { target_learner_id: string }
+        Returns: boolean
+      }
+      is_event_manager: { Args: { target_event_id: string }; Returns: boolean }
+      is_teacher: { Args: never; Returns: boolean }
+      log_activity_for_user: {
+        Args: {
+          activity: Database["public"]["Enums"]["activity_event"]
+          activity_metadata?: Json
+          target_entity_id?: string
+          target_entity_type?: string
+          target_user_id: string
+        }
+        Returns: string
+      }
+      mark_reminder_failed: {
+        Args: { delivery_id: string; failure_message: string }
+        Returns: undefined
+      }
+      mark_reminder_sent: { Args: { delivery_id: string }; Returns: undefined }
+      reopen_module_atomic: {
+        Args: {
+          actor_id: string
+          target_learner_id: string
+          target_module_id: string
+        }
+        Returns: Json
+      }
+      reorder_modules_atomic: {
+        Args: {
+          actor_id: string
+          ordered_module_ids: string[]
+          parent_module_id: string
+        }
+        Returns: Json
+      }
+      save_reflection_atomic: {
+        Args: {
+          actor_id: string
+          reflection_notes: string
+          target_module_id: string
+        }
+        Returns: Json
+      }
+      start_module_atomic: {
+        Args: { actor_id: string; target_module_id: string }
+        Returns: Json
+      }
     }
     Enums: {
       activity_event:
@@ -564,6 +756,8 @@ export type Database = {
         | "module_created"
         | "module_updated"
         | "pdf_uploaded"
+      progress_status: "not_started" | "in_progress" | "completed"
+      user_role: "admin" | "teacher" | "learner"
       whatsapp_status: "pending" | "sent" | "failed" | "delivered"
     }
     CompositeTypes: {
@@ -690,9 +884,6 @@ export type CompositeTypes<
     : never
 
 export const Constants = {
-  graphql_public: {
-    Enums: {},
-  },
   public: {
     Enums: {
       activity_event: [
@@ -707,8 +898,9 @@ export const Constants = {
         "module_updated",
         "pdf_uploaded",
       ],
+      progress_status: ["not_started", "in_progress", "completed"],
+      user_role: ["admin", "teacher", "learner"],
       whatsapp_status: ["pending", "sent", "failed", "delivered"],
     },
   },
 } as const
-
