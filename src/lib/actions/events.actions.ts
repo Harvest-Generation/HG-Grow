@@ -257,7 +257,6 @@ export async function getEventDetails(eventId: string) {
     if (!parsedEventId.success) return null
     const { adminClient } = await requireEventManager(parsedEventId.data)
     
-    // Parallelize fetching event details and attendances
     const [eventResult, attResult] = await Promise.all([
       adminClient
         .from('events')
@@ -318,8 +317,9 @@ export async function addLearnersToEvent(eventId: string, learnerIds: string[]):
     const uniqueLearnerIds = Array.from(new Set(parsedLearnerIds.data))
     if (uniqueLearnerIds.length === 0) return { success: true, data: undefined }
 
-    const { adminClient, user } = await requireEventManager(parsedEventId.data)
-    const rpc = adminClient.rpc as unknown as EventEnrollmentRpc
+    const { user } = await requireEventManager(parsedEventId.data)
+    const supabase = await createServerClient()
+    const rpc = supabase.rpc as unknown as EventEnrollmentRpc
     const { error } = await rpc('add_learners_to_event_atomic', {
       actor_id: user.id,
       target_event_id: parsedEventId.data,
