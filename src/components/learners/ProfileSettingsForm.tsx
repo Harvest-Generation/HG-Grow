@@ -2,8 +2,9 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
+import Image from 'next/image'
 import { toast } from 'sonner'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { updateProfile } from '@/lib/actions/profile.actions'
@@ -28,7 +29,10 @@ export function ProfileSettingsForm({ initialData }: ProfileSettingsFormProps) {
     }
   })
 
-  const avatarUrl = form.watch('avatarUrl')
+  const avatarUrl = useWatch({
+    control: form.control,
+    name: 'avatarUrl',
+  })
 
   function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
@@ -68,7 +72,14 @@ export function ProfileSettingsForm({ initialData }: ProfileSettingsFormProps) {
         <div className="relative group">
           <div className="w-24 h-24 rounded-full overflow-hidden bg-slate-100 border-4 border-white shadow-md flex items-center justify-center">
             {avatarUrl ? (
-              <img src={avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
+              <Image
+                src={avatarUrl}
+                alt="Avatar"
+                width={96}
+                height={96}
+                unoptimized
+                className="w-full h-full object-cover"
+              />
             ) : (
               <User className="w-10 h-10 text-slate-500" />
             )}

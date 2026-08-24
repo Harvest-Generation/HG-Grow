@@ -3,6 +3,11 @@
 import { createServerClient } from '@/lib/supabase/server'
 import { subDays, formatDistanceToNow } from 'date-fns'
 import type { ActionResult } from '@/lib/types/app.types'
+import { actionError, requireActiveUser, requireTeacherOrAdmin } from '@/lib/auth/authorization'
+import { z } from 'zod'
+
+const optionalUuidSchema = z.string().uuid().optional()
+const uuidSchema = z.string().uuid()
 
 export interface TeacherLearner {
   id: string
@@ -32,9 +37,8 @@ export interface TeacherDashboardData {
 
 export async function getTeacherDashboardData(): Promise<ActionResult<TeacherDashboardData>> {
   try {
+    const { user } = await requireTeacherOrAdmin()
     const supabase = await createServerClient()
-    const { data: { user }, error: userError } = await supabase.auth.getUser()
-    if (userError || !user) return { success: false, error: 'Unauthenticated' }
 
     const teacherId = user.id
     const sevenDaysAgo = subDays(new Date(), 7).toISOString()
@@ -167,15 +171,13 @@ export async function getTeacherDashboardData(): Promise<ActionResult<TeacherDas
     }
   } catch (err) {
     console.error('[getTeacherDashboardData]', err)
-    return { success: false, error: 'Internal system error' }
+    return { success: false, error: actionError(err, 'Internal system error') }
   }
 }
 
 export async function getTeachersList(): Promise<ActionResult<{ id: string; full_name: string | null }[]>> {
   try {
-    const supabase = await createServerClient()
-    const { data: { user }, error: userError } = await supabase.auth.getUser()
-    if (userError || !user) return { success: false, error: 'Unauthenticated' }
+    const { user } = await requireActiveUser()
 
     const { createAdminClient } = await import('@/lib/supabase/admin')
     const adminClient = createAdminClient()
@@ -183,6 +185,7 @@ export async function getTeachersList(): Promise<ActionResult<{ id: string; full
     const { data, error } = await adminClient
       .from('users')
       .select('id, full_name')
+      .eq('role', 'teacher')
       .eq('is_active', true)
       .is('deleted_at', null)
       .neq('id', user.id)
@@ -193,84 +196,104 @@ export async function getTeachersList(): Promise<ActionResult<{ id: string; full
     return { success: true, data: data || [] }
   } catch (err) {
     console.error('[getTeachersList]', err)
-    return { success: false, error: 'Failed to fetch teachers.' }
+    return { success: false, error: actionError(err, 'Failed to fetch teachers.') }
   }
 }
 
 export async function autoAssignTeacher(teacherId: string, moduleId?: string): Promise<ActionResult> {
   try {
-    const supabase = await createServerClient()
-    const { data: { user }, error: userError } = await supabase.auth.getUser()
-    if (userError || !user) return { success: false, error: 'Unauthenticated' }
+    const parsedTeacherId = uuidSchema.safeParse(teacherId)
+    const parsedModuleId = optionalUuidSchema.safeParse(moduleId)
 
     if (!teacherId) return { success: true, data: undefined }
+    if (!parsedTeacherId.success || !parsedModuleId.success) {
+      return { success: false, error: 'Invalid teacher or module ID.' }
+    }
+
+    const { user } = await requireActiveUser()
 
     const { createAdminClient } = await import('@/lib/supabase/admin')
     const adminClient = createAdminClient()
 
+    const { data: teacher, error: teacherError } = await adminClient
+      .from('users')
+      .select('id, role, is_active, deleted_at')
+      .eq('id', parsedTeacherId.data)
+      .maybeSingle()
+
+    if (teacherError) throw teacherError
+    if (!teacher || teacher.role !== 'teacher' || !teacher.is_active || teacher.deleted_at) {
+      return { success: false, error: 'Selected teacher is not available.' }
+    }
+
     // Ensure the teacher-learner relationship is active in teacher_assignments
-    const { data: existing } = await adminClient
+    const { data: existing, error: existingError } = await adminClient
       .from('teacher_assignments')
       .select('id, is_active')
       .eq('learner_id', user.id)
-      .eq('teacher_id', teacherId)
-      .single()
+      .eq('teacher_id', parsedTeacherId.data)
+      .maybeSingle()
+
+    if (existingError) throw existingError
 
     if (!existing) {
       const { error } = await adminClient
         .from('teacher_assignments')
         .insert({
-          teacher_id: teacherId,
+          teacher_id: parsedTeacherId.data,
           learner_id: user.id,
+          assigned_by: user.id,
           is_active: true
         })
       if (error) throw error
     } else if (!existing.is_active) {
-      await adminClient
+      const { error } = await adminClient
         .from('teacher_assignments')
         .update({ is_active: true })
         .eq('id', existing.id)
+      if (error) throw error
     }
 
     // If moduleId is provided, link this specific module to the chosen teacher
-    if (moduleId) {
+    if (parsedModuleId.data) {
+      const { data: moduleData, error: moduleError } = await adminClient
+        .from('modules')
+        .select('id, is_published, deleted_at')
+        .eq('id', parsedModuleId.data)
+        .maybeSingle()
+
+      if (moduleError) throw moduleError
+      if (!moduleData || !moduleData.is_published || moduleData.deleted_at) {
+        return { success: false, error: 'Module is not available.' }
+      }
+
       // Create or update progress for this module to include the teacher_id
-      const { data: existingProgress } = await adminClient
+      const { data: existingProgress, error: progressLookupError } = await adminClient
         .from('learner_progress')
-        .select('id')
+        .select('id, status')
         .eq('learner_id', user.id)
-        .eq('module_id', moduleId)
-        .single()
+        .eq('module_id', parsedModuleId.data)
+        .maybeSingle()
+
+      if (progressLookupError) throw progressLookupError
         
       if (existingProgress) {
-        await adminClient
+        const { error } = await adminClient
           .from('learner_progress')
-          .update({ teacher_id: teacherId })
+          .update({ teacher_id: parsedTeacherId.data })
           .eq('id', existingProgress.id)
+        if (error) throw error
       } else {
-        await adminClient
+        const { error } = await adminClient
           .from('learner_progress')
           .insert({
             learner_id: user.id,
-            module_id: moduleId,
-            status: 'in_progress',
-            teacher_id: teacherId
+            module_id: parsedModuleId.data,
+            status: 'not_started',
+            teacher_id: parsedTeacherId.data
           })
+        if (error) throw error
       }
-    }
-
-    // Upgrade role if necessary
-    const { data: targetUser } = await adminClient
-      .from('users')
-      .select('role')
-      .eq('id', teacherId)
-      .single()
-
-    if (targetUser && targetUser.role === 'learner') {
-      await adminClient
-        .from('users')
-        .update({ role: 'teacher' })
-        .eq('id', teacherId)
     }
 
     const { revalidatePath } = await import('next/cache')
@@ -280,6 +303,6 @@ export async function autoAssignTeacher(teacherId: string, moduleId?: string): P
     return { success: true, data: undefined }
   } catch (err) {
     console.error('[autoAssignTeacher]', err)
-    return { success: false, error: 'Failed to assign teacher.' }
+    return { success: false, error: actionError(err, 'Failed to assign teacher.') }
   }
 }

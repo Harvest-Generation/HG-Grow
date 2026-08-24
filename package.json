@@ -6,7 +6,10 @@
     "dev": "NODE_OPTIONS='--no-warnings --max-old-space-size=8192' next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "node --test \"tests/**/*.test.mjs\"",
+    "test:unit": "node --test \"tests/**/*.test.mjs\"",
+    "test:integration": "supabase test db"
   },
   "dependencies": {
     "@ai-sdk/google": "^3.0.82",

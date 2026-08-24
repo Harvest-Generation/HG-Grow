@@ -17,7 +17,7 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
   // Get Learner
   const { data: learner } = await supabase
     .from('users')
-    .select('*, learner_profiles(*)')
+    .select('*, learner_profiles(id,user_id,baptism_date,cohort_label,whatsapp_opt_in,assigned_teacher_name,created_at,updated_at)')
     .eq('id', id)
     .single()
 

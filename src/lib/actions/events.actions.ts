@@ -4,21 +4,42 @@ import { createServerClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { revalidatePath } from 'next/cache'
 import type { ActionResult } from '@/lib/types/app.types'
+import {
+  actionError,
+  requireActiveUser,
+  requireAdmin,
+  requireEventManager,
+  requireTeacherOrAdmin,
+} from '@/lib/auth/authorization'
+import { z } from 'zod'
+
+const uuidSchema = z.string().uuid()
+const uuidArraySchema = z.array(uuidSchema).max(500)
+
+async function assertSelectableEventTeacher(adminClient: ReturnType<typeof createAdminClient>, teacherId: string) {
+  const { data: teacher, error } = await adminClient
+    .from('users')
+    .select('id, role, is_active, deleted_at')
+    .eq('id', teacherId)
+    .maybeSingle()
+
+  if (error) throw error
+  if (!teacher || !teacher.is_active || teacher.deleted_at || !['teacher', 'admin'].includes(teacher.role)) {
+    throw new Error('Selected teacher is not available.')
+  }
+}
 
 export async function getTeachersForEvent() {
   try {
-    const supabase = await createServerClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return { isAdmin: false, teachers: [] }
+    await requireAdmin()
+    const adminClient = createAdminClient()
 
-    const { data: caller } = await supabase.from('users').select('role').eq('id', user.id).single()
-    if (!caller || caller.role !== 'admin') return { isAdmin: false, teachers: [] }
-
-    const { data, error } = await supabase
+    const { data, error } = await adminClient
       .from('users')
       .select('id, full_name')
       .in('role', ['teacher', 'admin'])
       .eq('is_active', true)
+      .is('deleted_at', null)
       .order('full_name', { ascending: true })
 
     if (error) throw error
@@ -31,29 +52,40 @@ export async function getTeachersForEvent() {
 
 export async function createEvent(moduleId: string, name: string, assignedTeacherId?: string, startDate?: string, endDate?: string): Promise<ActionResult<{ eventId: string }>> {
   try {
-    const supabase = await createServerClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return { success: false, error: 'Unauthenticated' }
+    const parsedModuleId = uuidSchema.safeParse(moduleId)
+    if (!parsedModuleId.success) return { success: false, error: 'Invalid module ID.' }
 
-    // Check if admin or teacher
-    const { data: caller } = await supabase.from('users').select('role').eq('id', user.id).single()
-    if (!caller || (caller.role !== 'admin' && caller.role !== 'teacher')) {
-      return { success: false, error: 'Unauthorized to create events' }
-    }
+    const { user } = await requireTeacherOrAdmin()
+    const adminClient = createAdminClient()
 
-    const teacherId = caller.role === 'teacher' ? user.id : assignedTeacherId
+    const teacherId = user.role === 'teacher' ? user.id : assignedTeacherId
 
-    if (caller.role === 'admin' && !teacherId) {
+    if (user.role === 'admin' && !teacherId) {
       return { success: false, error: 'Admins must assign a teacher for the event.' }
     }
 
-    const { data: event, error } = await supabase
+    if (!teacherId || !uuidSchema.safeParse(teacherId).success) {
+      return { success: false, error: 'Invalid teacher ID.' }
+    }
+
+    await assertSelectableEventTeacher(adminClient, teacherId)
+
+    const { data: moduleData, error: moduleError } = await adminClient
+      .from('modules')
+      .select('id, deleted_at')
+      .eq('id', parsedModuleId.data)
+      .maybeSingle()
+
+    if (moduleError) throw moduleError
+    if (!moduleData || moduleData.deleted_at) return { success: false, error: 'Module not found.' }
+
+    const { data: event, error } = await adminClient
       .from('events')
       .insert({
         name,
-        module_id: moduleId,
+        module_id: parsedModuleId.data,
         created_by: user.id,
-        teacher_id: teacherId as string,
+        teacher_id: teacherId,
         start_date: startDate ? new Date(startDate).toISOString() : null,
         end_date: endDate ? new Date(endDate).toISOString() : null
       })
@@ -66,9 +98,9 @@ export async function createEvent(moduleId: string, name: string, assignedTeache
     revalidatePath('/teacher/modules')
 
     return { success: true, data: { eventId: event.id } }
-  } catch (err: any) {
+  } catch (err) {
     console.error('[createEvent]', err)
-    return { success: false, error: 'Failed to create event' }
+    return { success: false, error: actionError(err, err instanceof Error ? err.message : 'Failed to create event') }
   }
 }
 
@@ -80,45 +112,34 @@ export async function updateEvent(
   endDate?: string
 ): Promise<ActionResult<void>> {
   try {
-    const supabase = await createServerClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return { success: false, error: 'Unauthenticated' }
+    const parsedEventId = uuidSchema.safeParse(eventId)
+    if (!parsedEventId.success) return { success: false, error: 'Invalid event ID.' }
 
-    // Check if admin or teacher
-    const { data: caller } = await supabase.from('users').select('role').eq('id', user.id).single()
-    if (!caller || (caller.role !== 'admin' && caller.role !== 'teacher')) {
-      return { success: false, error: 'Unauthorized to edit events' }
-    }
+    const { adminClient, user } = await requireEventManager(parsedEventId.data)
 
-    const { data: existing, error: getError } = await supabase
-      .from('events')
-      .select('created_by, teacher_id')
-      .eq('id', eventId)
-      .single()
-
-    if (getError || !existing) {
-      return { success: false, error: 'Event not found' }
-    }
-
-    if (caller.role === 'teacher' && existing.created_by !== user.id && existing.teacher_id !== user.id) {
-      return { success: false, error: 'You can only edit events you created or are assigned to' }
-    }
-
-    const updateData: any = {
+    const updateData: {
+      name: string
+      start_date: string | null
+      end_date: string | null
+      teacher_id?: string
+    } = {
       name,
       start_date: startDate ? new Date(startDate).toISOString() : null,
       end_date: endDate ? new Date(endDate).toISOString() : null
     }
 
-    if (caller.role === 'admin' && assignedTeacherId) {
+    if (user.role === 'admin' && assignedTeacherId) {
+      if (!uuidSchema.safeParse(assignedTeacherId).success) {
+        return { success: false, error: 'Invalid teacher ID.' }
+      }
+      await assertSelectableEventTeacher(adminClient, assignedTeacherId)
       updateData.teacher_id = assignedTeacherId
     }
 
-    const adminClient = await createAdminClient()
     const { error: updateError } = await adminClient
       .from('events')
       .update(updateData)
-      .eq('id', eventId)
+      .eq('id', parsedEventId.data)
 
     if (updateError) throw updateError
 
@@ -128,32 +149,31 @@ export async function updateEvent(
     return { success: true, data: undefined }
   } catch (err) {
     console.error('[updateEvent]', err)
-    return { success: false, error: 'Failed to update event.' }
+    return { success: false, error: actionError(err, err instanceof Error ? err.message : 'Failed to update event.') }
   }
 }
 
 export async function enrollInEvent(eventId: string): Promise<ActionResult<{ moduleId: string }>> {
   try {
-    const supabase = await createServerClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return { success: false, error: 'Unauthenticated. Please log in.' }
+    const parsedEventId = uuidSchema.safeParse(eventId)
+    if (!parsedEventId.success) return { success: false, error: 'Invalid event ID.' }
+
+    const { user } = await requireActiveUser()
+    const adminClient = createAdminClient()
 
     // 1. Fetch Event Details
-    const { data: event, error: eventError } = await supabase
+    const { data: event, error: eventError } = await adminClient
       .from('events')
-      .select('id, name, module_id, created_by, teacher_id, end_date')
-      .eq('id', eventId)
+      .select('id, name, module_id, created_by, teacher_id, end_date, deleted_at')
+      .eq('id', parsedEventId.data)
       .single()
 
-    if (eventError || !event) return { success: false, error: 'Event not found or invalid' }
+    if (eventError || !event || event.deleted_at) return { success: false, error: 'Event not found or invalid' }
 
     if (event.end_date && new Date(event.end_date) < new Date()) {
       return { success: false, error: 'This event has ended.' }
     }
 
-    // Use admin client for upserts/cross-user updates to bypass RLS restrictions
-    const adminClient = createAdminClient()
-    
     // Parallelize independent queries to improve performance
     const [
       attendanceResult,
@@ -176,34 +196,37 @@ export async function enrollInEvent(eventId: string): Promise<ActionResult<{ mod
 
     if (attendanceResult.error) {
       console.error('[enrollInEvent] attendanceError', attendanceResult.error)
+      return { success: false, error: 'Failed to record event attendance' }
+    }
+
+    if (cohortResult.error) {
+      console.error('[enrollInEvent] cohortError', cohortResult.error)
+      return { success: false, error: 'Failed to update learner cohort' }
+    }
+
+    if (currentProgressResult.error) {
+      console.error('[enrollInEvent] progressLookupError', currentProgressResult.error)
+      return { success: false, error: 'Failed to load learner progress' }
     }
 
     const { data: currentProgress } = currentProgressResult
 
-    const updates = []
-
     if (!currentProgress) {
-      updates.push(
-        adminClient.from('learner_progress').insert({
-          learner_id: user.id,
-          module_id: event.module_id,
-          status: 'in_progress',
-          teacher_id: event.teacher_id || event.created_by,
-          cohort_label: event.name,
-          started_at: new Date().toISOString()
-        })
-      )
+      const { error } = await adminClient.from('learner_progress').insert({
+        learner_id: user.id,
+        module_id: event.module_id,
+        status: 'in_progress',
+        teacher_id: event.teacher_id || event.created_by,
+        cohort_label: event.name,
+        started_at: new Date().toISOString()
+      })
+      if (error) throw error
     } else {
-      updates.push(
-        adminClient.from('learner_progress').update({ 
-          teacher_id: event.teacher_id || event.created_by,
-          cohort_label: event.name
-        }).eq('id', currentProgress.id)
-      )
-    }
-
-    if (updates.length > 0) {
-      await Promise.all(updates)
+      const { error } = await adminClient.from('learner_progress').update({
+        teacher_id: event.teacher_id || event.created_by,
+        cohort_label: event.name
+      }).eq('id', currentProgress.id)
+      if (error) throw error
     }
 
     revalidatePath('/learner/modules')
@@ -212,18 +235,14 @@ export async function enrollInEvent(eventId: string): Promise<ActionResult<{ mod
     return { success: true, data: { moduleId: event.module_id } }
   } catch (err: any) {
     console.error('[enrollInEvent]', err)
-    return { success: false, error: err?.message || 'Failed to enroll in event' }
+    return { success: false, error: actionError(err, err?.message || 'Failed to enroll in event') }
   }
 }
 
 export async function getEvents() {
   try {
+    const { user } = await requireActiveUser()
     const supabase = await createServerClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return []
-
-    const { data: caller } = await supabase.from('users').select('role').eq('id', user.id).single()
-    if (!caller) return []
 
     let query = supabase
       .from('events')
@@ -231,7 +250,7 @@ export async function getEvents() {
       .is('deleted_at', null)
       .order('created_at', { ascending: false })
 
-    if (caller.role === 'teacher') {
+    if (user.role === 'teacher') {
       query = query.or(`teacher_id.eq.${user.id},created_by.eq.${user.id}`)
     }
 
@@ -246,14 +265,15 @@ export async function getEvents() {
 
 export async function deleteEvent(eventId: string): Promise<ActionResult> {
   try {
-    const supabase = await createServerClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return { success: false, error: 'Unauthenticated' }
+    const parsedEventId = uuidSchema.safeParse(eventId)
+    if (!parsedEventId.success) return { success: false, error: 'Invalid event ID.' }
 
-    const { error } = await supabase
+    const { adminClient } = await requireEventManager(parsedEventId.data)
+
+    const { error } = await adminClient
       .from('events')
       .update({ deleted_at: new Date().toISOString() })
-      .eq('id', eventId)
+      .eq('id', parsedEventId.data)
 
     if (error) throw error
 
@@ -263,25 +283,27 @@ export async function deleteEvent(eventId: string): Promise<ActionResult> {
     return { success: true, data: undefined }
   } catch (err) {
     console.error('[deleteEvent]', err)
-    return { success: false, error: 'Failed to delete event' }
+    return { success: false, error: actionError(err, 'Failed to delete event') }
   }
 }
 
 export async function getEventDetails(eventId: string) {
   try {
-    const supabase = await createServerClient()
+    const parsedEventId = uuidSchema.safeParse(eventId)
+    if (!parsedEventId.success) return null
+    const { adminClient } = await requireEventManager(parsedEventId.data)
     
     // Parallelize fetching event details and attendances
     const [eventResult, attResult] = await Promise.all([
-      supabase
+      adminClient
         .from('events')
         .select('*, modules(title)')
-        .eq('id', eventId)
+        .eq('id', parsedEventId.data)
         .single(),
-      supabase
+      adminClient
         .from('event_attendances')
         .select('joined_at, users(id, full_name, email)')
-        .eq('event_id', eventId)
+        .eq('event_id', parsedEventId.data)
         .order('joined_at', { ascending: false })
     ])
 
@@ -295,7 +317,7 @@ export async function getEventDetails(eventId: string) {
     
     const progressMap = new Map()
     if (learnerIds.length > 0) {
-       const { data: progress } = await supabase
+       const { data: progress } = await adminClient
          .from('learner_progress')
          .select('learner_id, status')
          .eq('module_id', event.module_id)
@@ -323,35 +345,46 @@ export async function getEventDetails(eventId: string) {
 
 export async function addLearnersToEvent(eventId: string, learnerIds: string[]): Promise<ActionResult> {
   try {
-    if (!learnerIds || learnerIds.length === 0) return { success: true, data: undefined }
-
-    const supabase = await createServerClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return { success: false, error: 'Unauthenticated' }
-
-    const { data: caller } = await supabase.from('users').select('role').eq('id', user.id).single()
-    if (!caller || (caller.role !== 'admin' && caller.role !== 'teacher')) {
-      return { success: false, error: 'Unauthorized' }
+    const parsedEventId = uuidSchema.safeParse(eventId)
+    const parsedLearnerIds = uuidArraySchema.safeParse(learnerIds)
+    if (!parsedEventId.success || !parsedLearnerIds.success) {
+      return { success: false, error: 'Invalid event or learner IDs.' }
     }
 
-    const { data: event, error: eventError } = await supabase
+    const uniqueLearnerIds = Array.from(new Set(parsedLearnerIds.data))
+    if (uniqueLearnerIds.length === 0) return { success: true, data: undefined }
+
+    const { adminClient } = await requireEventManager(parsedEventId.data)
+
+    const { data: event, error: eventError } = await adminClient
       .from('events')
       .select('id, name, module_id, created_by, teacher_id')
-      .eq('id', eventId)
+      .eq('id', parsedEventId.data)
       .single()
 
     if (eventError || !event) return { success: false, error: 'Event not found' }
 
-    const adminClient = createAdminClient()
+    const { data: eligibleLearners, error: learnerError } = await adminClient
+      .from('users')
+      .select('id')
+      .in('id', uniqueLearnerIds)
+      .eq('role', 'learner')
+      .eq('is_active', true)
+      .is('deleted_at', null)
+
+    if (learnerError) throw learnerError
+    if ((eligibleLearners || []).length !== uniqueLearnerIds.length) {
+      return { success: false, error: 'One or more learners are not eligible.' }
+    }
     
     // Add to event_attendances in bulk
-    const attendances = learnerIds.map(learnerId => ({
+    const attendances = uniqueLearnerIds.map(learnerId => ({
       event_id: event.id,
       learner_id: learnerId
     }))
 
     // Update learner cohort in bulk
-    const profiles = learnerIds.map(learnerId => ({
+    const profiles = uniqueLearnerIds.map(learnerId => ({
       user_id: learnerId,
       cohort_label: event.name
     }))
@@ -367,7 +400,7 @@ export async function addLearnersToEvent(eventId: string, learnerIds: string[]):
       adminClient
         .from('learner_progress')
         .select('id, learner_id')
-        .in('learner_id', learnerIds)
+        .in('learner_id', uniqueLearnerIds)
         .eq('module_id', event.module_id)
     ])
 
@@ -376,13 +409,23 @@ export async function addLearnersToEvent(eventId: string, learnerIds: string[]):
       return { success: false, error: 'Failed to add attendance records' }
     }
 
+    if (profileResult.error) {
+      console.error('[addLearnersToEvent] profileError', profileResult.error)
+      return { success: false, error: 'Failed to update learner profiles' }
+    }
+
+    if (currentProgressesResult.error) {
+      console.error('[addLearnersToEvent] progressLookupError', currentProgressesResult.error)
+      return { success: false, error: 'Failed to load learner progress' }
+    }
+
     // Process Progresses
     const { data: currentProgresses } = currentProgressesResult
     const progressMap = new Map((currentProgresses || []).map(p => [p.learner_id, p]))
     const newProgresses = []
     const updateProgressIds = []
 
-    for (const learnerId of learnerIds) {
+    for (const learnerId of uniqueLearnerIds) {
       const current = progressMap.get(learnerId)
       if (!current) {
         newProgresses.push({
@@ -414,11 +457,13 @@ export async function addLearnersToEvent(eventId: string, learnerIds: string[]):
     }
 
     if (writePromises.length > 0) {
-      await Promise.all(writePromises)
+      const results = await Promise.all(writePromises)
+      const writeError = results.find(result => result.error)?.error
+      if (writeError) throw writeError
     }
 
-    revalidatePath(`/admin/events/${eventId}`)
-    revalidatePath(`/teacher/events/${eventId}`)
+    revalidatePath(`/admin/events/${parsedEventId.data}`)
+    revalidatePath(`/teacher/events/${parsedEventId.data}`)
 
     return { success: true, data: undefined }
   } catch (err: any) {

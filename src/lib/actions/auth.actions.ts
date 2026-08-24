@@ -12,23 +12,32 @@ import type { CreateUserInput, UpdateUserRoleInput } from '@/lib/schemas/user.sc
 import type { RequestResetInput, UpdatePasswordInput, SignUpInput } from '@/lib/schemas/auth.schemas'
 import { signUpSchema, verifyOtpSchema, loginOtpSchema } from '@/lib/schemas/auth.schemas'
 import type { VerifyOtpInput, LoginOtpInput } from '@/lib/schemas/auth.schemas'
+import { actionError, requireActiveUser, requireAdmin } from '@/lib/auth/authorization'
+
+function normalizeInternalReturnTo(returnTo?: string) {
+  if (!returnTo || !returnTo.startsWith('/') || returnTo.startsWith('//')) {
+    return undefined
+  }
+
+  try {
+    const parsed = new URL(returnTo, 'http://internal.local')
+    return parsed.pathname + parsed.search
+  } catch {
+    return undefined
+  }
+}
 
 export async function getSessionUser(): Promise<ActionResult<SessionUser>> {
   try {
-    const supabase = await createServerClient()
-    const { data: { user }, error: userError } = await supabase.auth.getUser()
-
-    if (userError || !user) {
-      return { success: false, error: 'Unauthenticated' }
-    }
+    const { supabase, user } = await requireActiveUser()
 
     const { data: userRow, error: rowError } = await supabase
       .from('users')
-      .select('id, email, full_name, role, avatar_url')
+      .select('id, email, full_name, role, avatar_url, is_active, deleted_at')
       .eq('id', user.id)
       .single()
 
-    if (rowError || !userRow) {
+    if (rowError || !userRow || !userRow.is_active || userRow.deleted_at) {
       return { success: false, error: 'User profile not found' }
     }
 
@@ -44,7 +53,7 @@ export async function getSessionUser(): Promise<ActionResult<SessionUser>> {
     }
   } catch (err) {
     console.error('[getSessionUser]', err)
-    return { success: false, error: 'Operation failed. Please try again.' }
+    return { success: false, error: actionError(err, 'Operation failed. Please try again.') }
   }
 }
 
@@ -65,9 +74,14 @@ export async function signInWithPassword(email: string, password: string): Promi
     // Fetch role from users table
     const { data: userRow } = await supabase
       .from('users')
-      .select('role')
+      .select('role, is_active, deleted_at')
       .eq('id', data.user.id)
       .single()
+
+    if (!userRow?.is_active || userRow.deleted_at) {
+      await supabase.auth.signOut()
+      return { success: false, error: 'Account is inactive.' }
+    }
 
     const role = userRow?.role ?? 'learner'
 
@@ -140,20 +154,7 @@ export async function signOut(): Promise<ActionResult<void>> {
 
 export async function createUser(input: CreateUserInput): Promise<ActionResult<{ id: string }>> {
   try {
-    // 1. Authenticate + authorize (admin only)
-    const supabase = await createServerClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return { success: false, error: 'Unauthenticated' }
-
-    const { data: caller } = await supabase
-      .from('users')
-      .select('role')
-      .eq('id', user.id)
-      .single()
-
-    if (!caller || caller.role !== 'admin') {
-      return { success: false, error: 'Unauthorized' }
-    }
+    const { admin } = await requireAdmin()
 
     // 2. Validate input
     const parsed = createUserSchema.safeParse(input)
@@ -181,26 +182,26 @@ export async function createUser(input: CreateUserInput): Promise<ActionResult<{
 
     // 4. The handle_new_user trigger has inserted a public.users row.
     //    Update it to set the correct role (trigger defaults to no role/learner).
-    const { error: updateError } = await supabase
+    const { error: updateError } = await adminClient
       .from('users')
       .update({ role, full_name: fullName })
       .eq('id', authData.user.id)
 
     if (updateError) {
       console.error('[createUser] Failed to set role:', updateError)
-      // Auth user was created — don't fail silently, but log it
-      // The admin can fix the role manually
+      return { success: false, error: 'User was created, but role provisioning failed.' }
     }
 
     // 5. If learner or teacher, create learner_profile row
     if (role === 'learner' || role === 'teacher') {
-      await supabase
+      const { error: profileError } = await adminClient
         .from('learner_profiles')
         .insert({ user_id: authData.user.id, whatsapp_opt_in: false })
+      if (profileError) throw profileError
     }
 
     // 6. Log + revalidate
-    await logEvent(user.id, 'user_login', 'users', authData.user.id, {
+    await logEvent(admin.id, 'user_login', 'users', authData.user.id, {
       action: 'admin_created',
       created_role: role,
     })
@@ -215,24 +216,13 @@ export async function createUser(input: CreateUserInput): Promise<ActionResult<{
 
 export async function updateUserRole(input: UpdateUserRoleInput): Promise<ActionResult<void>> {
   try {
-    const supabase = await createServerClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return { success: false, error: 'Unauthenticated' }
-
-    const { data: caller } = await supabase
-      .from('users')
-      .select('role')
-      .eq('id', user.id)
-      .single()
-
-    if (!caller || caller.role !== 'admin') {
-      return { success: false, error: 'Unauthorized' }
-    }
+    await requireAdmin()
 
     const parsed = updateUserRoleSchema.safeParse(input)
     if (!parsed.success) return { success: false, error: parsed.error.issues[0].message }
 
-    const { error } = await supabase
+    const adminClient = createAdminClient()
+    const { error } = await adminClient
       .from('users')
       .update({ role: parsed.data.role })
       .eq('id', parsed.data.userId)
@@ -249,25 +239,14 @@ export async function updateUserRole(input: UpdateUserRoleInput): Promise<Action
 
 export async function deleteUser(userId: string): Promise<ActionResult<void>> {
   try {
-    const supabase = await createServerClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return { success: false, error: 'Unauthenticated' }
+    const { admin } = await requireAdmin()
 
-    const { data: caller } = await supabase
-      .from('users')
-      .select('role')
-      .eq('id', user.id)
-      .single()
-
-    if (!caller || caller.role !== 'admin') {
-      return { success: false, error: 'Unauthorized' }
-    }
-
-    if (user.id === userId) {
+    if (admin.id === userId) {
       return { success: false, error: 'Cannot delete your own account' }
     }
 
-    const { error } = await supabase
+    const adminClient = createAdminClient()
+    const { error } = await adminClient
       .from('users')
       .update({ deleted_at: new Date().toISOString(), is_active: false })
       .eq('id', userId)
@@ -289,7 +268,7 @@ export async function requestPasswordReset(input: RequestResetInput): Promise<Ac
 
     const supabase = await createServerClient()
     const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
-      redirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/auth/reset-password?update=true`,
+      redirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback?next=/reset-password`,
     })
 
     if (error) {
@@ -332,8 +311,9 @@ export async function sendAuthOTP(email: string, type: 'magiclink' | 'otp', retu
     const supabase = await createServerClient()
     
     let redirectUrl = `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback`
-    if (returnTo) {
-      redirectUrl += `?returnTo=${encodeURIComponent(returnTo)}`
+    const safeReturnTo = normalizeInternalReturnTo(returnTo)
+    if (safeReturnTo) {
+      redirectUrl += `?returnTo=${encodeURIComponent(safeReturnTo)}`
     }
     
     const { error } = await supabase.auth.signInWithOtp({
@@ -383,9 +363,14 @@ export async function verifyAuthOTP(input: VerifyOtpInput): Promise<ActionResult
     // Fetch role from users table
     const { data: userRow } = await supabase
       .from('users')
-      .select('role, full_name')
+      .select('role, full_name, is_active, deleted_at')
       .eq('id', data.user.id)
       .single()
+
+    if (!userRow?.is_active || userRow.deleted_at) {
+      await supabase.auth.signOut()
+      return { success: false, error: 'Account is inactive.' }
+    }
 
     const role = userRow?.role ?? 'learner'
     const needsName = !userRow?.full_name || userRow.full_name.trim() === ''

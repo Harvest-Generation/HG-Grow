@@ -1,20 +1,24 @@
-import { createServerClient as createClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
 import { MarkCompleteButton } from '@/components/modules/MarkCompleteButton'
-import { ArrowLeft, User, BookOpen, Sparkles, Mail, Users } from 'lucide-react'
+import { ArrowLeft, BookOpen, Sparkles, Mail, Users } from 'lucide-react'
 import Link from 'next/link'
+import { requireAssignedTeacherOrAdmin } from '@/lib/auth/authorization'
+
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
 export default async function LearnerDetailPage({ params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params
-    const supabase = await createClient()
-    const { createAdminClient } = await import('@/lib/supabase/admin')
-    const adminClient = createAdminClient()
+    if (!uuidPattern.test(id)) return notFound()
+
+    const { adminClient } = await requireAssignedTeacherOrAdmin(id)
     
     const { data: learner, error } = await adminClient
       .from('users')
-      .select('*, learner_profiles(*)')
+      .select('*, learner_profiles(id,user_id,baptism_date,cohort_label,whatsapp_opt_in,assigned_teacher_name,created_at,updated_at)')
       .eq('id', id)
+      .eq('is_active', true)
+      .is('deleted_at', null)
       .single()
 
     if (error) {
@@ -36,7 +40,7 @@ export default async function LearnerDetailPage({ params }: { params: Promise<{ 
     ))
     const cohortText = joinedEvents.length > 0 ? joinedEvents.join(', ') : 'No Cohort'
 
-    const { data: progress } = await supabase
+    const { data: progress } = await adminClient
       .from('learner_progress')
       .select('*, modules(title)')
       .eq('learner_id', id)

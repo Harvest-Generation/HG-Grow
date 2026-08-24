@@ -1,0 +1,177 @@
+BEGIN;
+
+CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
+CREATE SCHEMA IF NOT EXISTS tests;
+SELECT plan(19);
+
+CREATE OR REPLACE FUNCTION tests.set_auth(test_user UUID)
+RETURNS void
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  PERFORM set_config('request.jwt.claim.sub', test_user::TEXT, TRUE);
+  PERFORM set_config('request.jwt.claim.role', 'authenticated', TRUE);
+  SET LOCAL ROLE authenticated;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION tests.clear_auth()
+RETURNS void
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claim.sub', '', TRUE);
+  PERFORM set_config('request.jwt.claim.role', '', TRUE);
+END;
+$$;
+
+SELECT tests.clear_auth();
+
+INSERT INTO auth.users (id, email, email_confirmed_at, raw_user_meta_data)
+VALUES
+  ('00000000-0000-4000-8000-000000000001', 'admin@example.test', NOW(), '{"full_name":"Admin","role":"admin"}'),
+  ('00000000-0000-4000-8000-000000000002', 'teacher@example.test', NOW(), '{"full_name":"Teacher"}'),
+  ('00000000-0000-4000-8000-000000000003', 'teacher2@example.test', NOW(), '{"full_name":"Other Teacher"}'),
+  ('00000000-0000-4000-8000-000000000004', 'learner@example.test', NOW(), '{"full_name":"Learner","role":"admin"}'),
+  ('00000000-0000-4000-8000-000000000005', 'learner2@example.test', NOW(), '{"full_name":"Other Learner"}'),
+  ('00000000-0000-4000-8000-000000000006', 'inactive@example.test', NOW(), '{"full_name":"Inactive"}')
+ON CONFLICT (id) DO NOTHING;
+
+UPDATE public.users SET role = 'admin' WHERE id = '00000000-0000-4000-8000-000000000001';
+UPDATE public.users SET role = 'teacher' WHERE id IN ('00000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000003');
+UPDATE public.users SET is_active = FALSE, deleted_at = NOW() WHERE id = '00000000-0000-4000-8000-000000000006';
+
+INSERT INTO public.modules (id, title, is_published, created_by)
+VALUES ('10000000-0000-4000-8000-000000000001', 'Published Module', TRUE, '00000000-0000-4000-8000-000000000001')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.module_versions (id, module_id, version, storage_path, file_name, is_current, language)
+VALUES ('11000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001', 1, 'modules/10000000-0000-4000-8000-000000000001/en/1/test.pdf', 'test.pdf', TRUE, 'en')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.teacher_assignments (teacher_id, learner_id, assigned_by, is_active)
+VALUES ('00000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-000000000001', TRUE)
+ON CONFLICT (teacher_id, learner_id) DO NOTHING;
+
+INSERT INTO public.learner_progress (learner_id, module_id, status, teacher_id, started_at)
+VALUES ('00000000-0000-4000-8000-000000000004', '10000000-0000-4000-8000-000000000001', 'in_progress', '00000000-0000-4000-8000-000000000002', NOW())
+ON CONFLICT (learner_id, module_id) DO NOTHING;
+
+INSERT INTO public.events (id, name, module_id, created_by, teacher_id, end_date)
+VALUES ('20000000-0000-4000-8000-000000000001', 'Open Event', '10000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002', NOW() + INTERVAL '1 day')
+ON CONFLICT (id) DO NOTHING;
+
+SELECT is(
+  (SELECT role FROM public.users WHERE id = '00000000-0000-4000-8000-000000000004'),
+  'learner',
+  'malicious signup metadata does not create admin'
+);
+
+SELECT tests.set_auth('00000000-0000-4000-8000-000000000004');
+SELECT throws_ok(
+  $$ UPDATE public.users SET role = 'admin' WHERE id = '00000000-0000-4000-8000-000000000004' $$,
+  NULL,
+  'learner cannot update own role'
+);
+SELECT throws_ok(
+  $$ UPDATE public.users SET is_active = FALSE WHERE id = '00000000-0000-4000-8000-000000000004' $$,
+  NULL,
+  'learner cannot update own is_active'
+);
+SELECT throws_ok(
+  $$ UPDATE public.users SET deleted_at = NOW() WHERE id = '00000000-0000-4000-8000-000000000004' $$,
+  NULL,
+  'learner cannot update own deleted_at'
+);
+UPDATE public.users SET full_name = 'Learner Updated', phone = '+6000000000', avatar_url = 'data:image/png;base64,ok'
+WHERE id = '00000000-0000-4000-8000-000000000004';
+SELECT is(
+  (SELECT full_name FROM public.users WHERE id = '00000000-0000-4000-8000-000000000004'),
+  'Learner Updated',
+  'learner can update safe own profile fields'
+);
+
+SELECT throws_ok(
+  $$ INSERT INTO public.teacher_assignments (teacher_id, learner_id) VALUES ('00000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000004') $$,
+  NULL,
+  'learner cannot create teacher assignment to promote/select arbitrary learner'
+);
+
+SELECT is(
+  (SELECT COUNT(*)::INT FROM public.users WHERE id = '00000000-0000-4000-8000-000000000005'),
+  0,
+  'learner cannot read arbitrary unrelated user'
+);
+
+SELECT is(
+  (SELECT COUNT(*)::INT FROM public.event_attendances WHERE learner_id = '00000000-0000-4000-8000-000000000005'),
+  0,
+  'learner cannot read another learner attendance'
+);
+
+SELECT throws_ok(
+  $$ INSERT INTO public.event_attendances (event_id, learner_id) VALUES ('20000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000005') $$,
+  NULL,
+  'learner cannot enroll another learner'
+);
+
+INSERT INTO public.event_attendances (event_id, learner_id)
+VALUES ('20000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000004')
+ON CONFLICT DO NOTHING;
+SELECT pass('learner can enroll self in open event');
+
+SELECT throws_ok(
+  $$ UPDATE public.learner_progress SET status = 'completed' WHERE learner_id = '00000000-0000-4000-8000-000000000004' $$,
+  NULL,
+  'learner cannot mark own progress completed through direct RLS'
+);
+
+SELECT tests.set_auth('00000000-0000-4000-8000-000000000003');
+SELECT is(
+  (SELECT COUNT(*)::INT FROM public.users WHERE id = '00000000-0000-4000-8000-000000000004'),
+  0,
+  'unrelated teacher cannot read learner'
+);
+SELECT throws_ok(
+  $$ UPDATE public.events SET name = 'Hijacked' WHERE id = '20000000-0000-4000-8000-000000000001' $$,
+  NULL,
+  'unrelated teacher cannot manage unrelated event'
+);
+
+SELECT tests.set_auth('00000000-0000-4000-8000-000000000002');
+SELECT is(
+  (SELECT COUNT(*)::INT FROM public.users WHERE id = '00000000-0000-4000-8000-000000000004'),
+  1,
+  'assigned teacher can read assigned learner'
+);
+UPDATE public.events SET name = 'Open Event Updated' WHERE id = '20000000-0000-4000-8000-000000000001';
+SELECT pass('assigned teacher can manage assigned event');
+
+SELECT throws_ok(
+  $$ INSERT INTO public.teacher_assignments (teacher_id, learner_id) VALUES ('00000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000004') $$,
+  NULL,
+  'teacher assignment rejects non-teacher target'
+);
+
+SELECT throws_ok(
+  $$ INSERT INTO public.learner_progress (learner_id, module_id) VALUES ('00000000-0000-4000-8000-000000000004', '10000000-0000-4000-8000-000000000001') $$,
+  NULL,
+  'one progress row per learner/module'
+);
+
+SELECT throws_ok(
+  $$ INSERT INTO public.event_attendances (event_id, learner_id) VALUES ('20000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000004') $$,
+  NULL,
+  'one event attendance per learner/event'
+);
+
+SELECT tests.set_auth('00000000-0000-4000-8000-000000000006');
+SELECT is(
+  (SELECT COUNT(*)::INT FROM public.modules WHERE id = '10000000-0000-4000-8000-000000000001'),
+  0,
+  'inactive user cannot read published modules'
+);
+
+SELECT * FROM finish();
+ROLLBACK;

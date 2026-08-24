@@ -24,6 +24,9 @@ jobs:
         
       - name: Typecheck
         run: npx tsc --noEmit
+
+      - name: Run tests
+        run: npm test
         
       - name: Build Next.js
         run: npm run build

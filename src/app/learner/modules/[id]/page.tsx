@@ -27,7 +27,7 @@ export default async function LearnerModulePage({ params }: { params: Promise<{ 
     .eq('module_id', id)
     .maybeSingle()
     
-  const currentStatus = progressData?.status || 'in_progress'
+  const currentStatus = progressData?.status || 'not_started'
 
   // Get user's phone for default
   const { data: userData } = await supabase
@@ -37,8 +37,8 @@ export default async function LearnerModulePage({ params }: { params: Promise<{ 
     .single()
     
   const currentVersions = moduleData.module_versions?.filter((v: any) => v.is_current) || []
-  const enVersion = currentVersions.find((v: any) => !v.storage_path.includes('/zh/'))
-  const zhVersion = currentVersions.find((v: any) => v.storage_path.includes('/zh/'))
+  const enVersion = currentVersions.find((v: any) => v.language === 'en')
+  const zhVersion = currentVersions.find((v: any) => v.language === 'zh')
 
   const { createAdminClient } = await import('@/lib/supabase/admin')
   const adminClient = createAdminClient()
@@ -51,7 +51,7 @@ export default async function LearnerModulePage({ params }: { params: Promise<{ 
     .eq('module_id', id)
     .maybeSingle()
 
-  let assignedTeacherId = moduleProgress?.teacher_id
+  const assignedTeacherId = moduleProgress?.teacher_id
 
   // We no longer fallback to legacy teacher_assignments. 
   // If this specific module doesn't have a teacher, they MUST select one.
@@ -90,6 +90,7 @@ export default async function LearnerModulePage({ params }: { params: Promise<{ 
                 learnerId={user.id} 
                 moduleId={moduleData.id} 
                 currentStatus={currentStatus} 
+                readOnly
               />
             </div>
           </div>

@@ -21,8 +21,8 @@ export default async function ModuleDetailPage({ params }: { params: Promise<{ i
   if (!module) return notFound()
 
   const currentVersions = module.module_versions?.filter((v: any) => v.is_current) || []
-  const enVersion = currentVersions.find((v: any) => !v.storage_path.includes('/zh/'))
-  const zhVersion = currentVersions.find((v: any) => v.storage_path.includes('/zh/'))
+  const enVersion = currentVersions.find((v: any) => v.language === 'en')
+  const zhVersion = currentVersions.find((v: any) => v.language === 'zh')
   const isCurriculum = module.parent_id === null
 
   const lessons = isCurriculum ? await getLessons(module.id) : []

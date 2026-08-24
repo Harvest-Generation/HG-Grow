@@ -1,12 +1,31 @@
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { sendReminderEmail } from '@/lib/email/brevo'
+import { timingSafeEqual } from 'crypto'
+
+function isExpectedBearerToken(authHeader: string | null, secret: string) {
+  const expected = `Bearer ${secret}`
+  if (!authHeader) return false
+
+  const actualBuffer = Buffer.from(authHeader)
+  const expectedBuffer = Buffer.from(expected)
+  return (
+    actualBuffer.length === expectedBuffer.length &&
+    timingSafeEqual(actualBuffer, expectedBuffer)
+  )
+}
 
 export async function GET(request: Request) {
   try {
     const authHeader = request.headers.get('authorization')
-    // A simple bearer token check to ensure only the cron can trigger this
-    if (process.env.CRON_SECRET && authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+    const cronSecret = process.env.CRON_SECRET
+
+    if (!cronSecret) {
+      console.error('[cron/reminders] CRON_SECRET is not configured')
+      return NextResponse.json({ error: 'Cron is not configured' }, { status: 503 })
+    }
+
+    if (!isExpectedBearerToken(authHeader, cronSecret)) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 

@@ -248,16 +248,11 @@ export async function createModuleVersion(
 
   try {
     // 1. Roll over existing versions of the SAME language
-    let updateQuery = supabase
+    const updateQuery = supabase
       .from('module_versions')
       .update({ is_current: false })
       .eq('module_id', moduleId)
-
-    if (language === 'zh') {
-      updateQuery = updateQuery.like('storage_path', '%/zh/%')
-    } else {
-      updateQuery = updateQuery.not('storage_path', 'like', '%/zh/%')
-    }
+      .eq('language', language)
 
     await updateQuery
 
@@ -269,6 +264,7 @@ export async function createModuleVersion(
         storage_path: storagePath,
         file_name: fileName,
         version: version,
+        language,
         is_current: true
       })
 
