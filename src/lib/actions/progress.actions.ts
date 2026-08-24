@@ -14,6 +14,25 @@ import { z } from 'zod'
 
 const uuidSchema = z.string().uuid()
 
+type ProgressRpc = {
+  (
+    fn: 'start_module_atomic',
+    args: { actor_id: string; target_module_id: string }
+  ): Promise<{ data: { status?: string } | null; error: { message: string } | null }>
+  (
+    fn: 'complete_module_atomic',
+    args: { actor_id: string; target_learner_id: string; target_module_id: string }
+  ): Promise<{ data: { status?: string } | null; error: { message: string } | null }>
+  (
+    fn: 'reopen_module_atomic',
+    args: { actor_id: string; target_learner_id: string; target_module_id: string }
+  ): Promise<{ data: { status?: string } | null; error: { message: string } | null }>
+  (
+    fn: 'save_reflection_atomic',
+    args: { actor_id: string; target_module_id: string; reflection_notes: string }
+  ): Promise<{ data: { status?: string } | null; error: { message: string } | null }>
+}
+
 export async function markModuleComplete(learnerId: string, moduleId: string): Promise<ActionResult> {
   try {
     const parsedLearnerId = uuidSchema.safeParse(learnerId)
@@ -27,30 +46,12 @@ export async function markModuleComplete(learnerId: string, moduleId: string): P
       parsedModuleId.data
     )
 
-    const completedAt = new Date().toISOString()
-    const { data: existing, error: existingError } = await adminClient
-      .from('learner_progress')
-      .select('status, started_at')
-      .eq('learner_id', parsedLearnerId.data)
-      .eq('module_id', parsedModuleId.data)
-      .maybeSingle()
-
-    if (existingError) throw existingError
-
-    if (existing?.status === 'completed') {
-      return { success: true, data: undefined }
-    }
-
-    const { error } = await adminClient
-      .from('learner_progress')
-      .upsert({
-        learner_id: parsedLearnerId.data,
-        module_id: parsedModuleId.data,
-        status: 'completed',
-        started_at: existing?.started_at || completedAt,
-        completed_at: completedAt,
-        marked_by: user.id,
-      }, { onConflict: 'learner_id,module_id' })
+    const rpc = adminClient.rpc as unknown as ProgressRpc
+    const { error } = await rpc('complete_module_atomic', {
+      actor_id: user.id,
+      target_learner_id: parsedLearnerId.data,
+      target_module_id: parsedModuleId.data,
+    })
 
     if (error) throw error
 
@@ -87,28 +88,12 @@ export async function unmarkModuleComplete(learnerId: string, moduleId: string):
       parsedModuleId.data
     )
 
-    const { data: existing, error: existingError } = await adminClient
-      .from('learner_progress')
-      .select('status, started_at')
-      .eq('learner_id', parsedLearnerId.data)
-      .eq('module_id', parsedModuleId.data)
-      .maybeSingle()
-
-    if (existingError) throw existingError
-
-    if (!existing || existing.status !== 'completed') {
-      return { success: true, data: undefined }
-    }
-
-    const { error } = await adminClient
-      .from('learner_progress')
-      .update({
-        status: existing.started_at ? 'in_progress' : 'not_started',
-        completed_at: null,
-        marked_by: null,
-      })
-      .eq('learner_id', parsedLearnerId.data)
-      .eq('module_id', parsedModuleId.data)
+    const rpc = adminClient.rpc as unknown as ProgressRpc
+    const { error } = await rpc('reopen_module_atomic', {
+      actor_id: user.id,
+      target_learner_id: parsedLearnerId.data,
+      target_module_id: parsedModuleId.data,
+    })
 
     if (error) throw error
 
@@ -137,51 +122,22 @@ export async function markModuleInProgress(moduleId: string, skipRevalidate = fa
     const parsedModuleId = uuidSchema.safeParse(moduleId)
     if (!parsedModuleId.success) return { success: false, error: 'Invalid module ID.' }
 
-    const { user } = await requireActiveUser()
-    const { createAdminClient } = await import('@/lib/supabase/admin')
-    const adminClient = createAdminClient()
-
-    const { data: moduleData, error: moduleError } = await adminClient
-      .from('modules')
-      .select('id, is_published, deleted_at')
-      .eq('id', parsedModuleId.data)
-      .maybeSingle()
-
-    if (moduleError) throw moduleError
-    if (!moduleData || !moduleData.is_published || moduleData.deleted_at) {
-      return { success: false, error: 'Module is not available.' }
-    }
-
-    // Starting a module is a state transition. Re-opening it must not reset
-    // started_at or create duplicate module_started events.
-    const { data: existing, error: existingError } = await adminClient
-      .from('learner_progress')
-      .select('status')
-      .eq('learner_id', user.id)
-      .eq('module_id', parsedModuleId.data)
-      .maybeSingle()
-
-    if (existingError) throw existingError
-
-    if (existing?.status === 'completed' || existing?.status === 'in_progress') {
-      await logEvent(user.id, 'module_opened', 'modules', parsedModuleId.data, {
-        current_status: existing.status,
-      })
-      return { success: true, data: undefined }
-    }
-
-    const { error } = await adminClient
-      .from('learner_progress')
-      .upsert({
-        learner_id: user.id,
-        module_id: parsedModuleId.data,
-        status: 'in_progress',
-        started_at: new Date().toISOString(),
-      }, { onConflict: 'learner_id,module_id' })
+    const { supabase, user } = await requireActiveUser()
+    const rpc = supabase.rpc as unknown as ProgressRpc
+    const { data, error } = await rpc('start_module_atomic', {
+      actor_id: user.id,
+      target_module_id: parsedModuleId.data,
+    })
 
     if (error) throw error
 
-    await logEvent(user.id, 'module_started', 'modules', parsedModuleId.data)
+    await logEvent(
+      user.id,
+      data?.status === 'in_progress' ? 'module_started' : 'module_opened',
+      'modules',
+      parsedModuleId.data,
+      { current_status: data?.status || null }
+    )
 
     if (!skipRevalidate) {
       revalidatePath('/learner')
@@ -226,15 +182,13 @@ export async function saveModuleReflection(moduleId: string, reflection: string)
     const parsedModuleId = uuidSchema.safeParse(moduleId)
     if (!parsedModuleId.success) return { success: false, error: 'Invalid module ID.' }
 
-    const { user } = await requireActiveUser()
-    const { createAdminClient } = await import('@/lib/supabase/admin')
-    const adminClient = createAdminClient()
-
-    const { error } = await adminClient
-      .from('learner_progress')
-      .update({ notes: reflection })
-      .eq('learner_id', user.id)
-      .eq('module_id', parsedModuleId.data)
+    const { supabase, user } = await requireActiveUser()
+    const rpc = supabase.rpc as unknown as ProgressRpc
+    const { error } = await rpc('save_reflection_atomic', {
+      actor_id: user.id,
+      target_module_id: parsedModuleId.data,
+      reflection_notes: reflection,
+    })
 
     if (error) throw error
 

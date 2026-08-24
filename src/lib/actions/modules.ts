@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { logEvent } from './activity.actions'
 import { z } from 'zod'
 import type { ActionResult } from '@/lib/types/app.types'
-import { SupabaseClient, createClient as createAdminClient } from '@supabase/supabase-js'
+import { actionError, requireAdmin } from '@/lib/auth/authorization'
 
 /**
  * Validation Schemas
@@ -19,33 +19,39 @@ const moduleSchema = z.object({
   parent_id: z.string().uuid().optional().nullable(),
 })
 
-/**
- * Authorization Helpers
- */
-async function requireAdmin(): Promise<{ error?: string; supabase: SupabaseClient; userId: string }> {
-  const supabase = await createServerClient()
-  const { data: { user }, error: userError } = await supabase.auth.getUser()
-  
-  if (userError || !user) {
-    return { error: 'Unauthenticated', supabase, userId: '' }
-  }
+type JsonObject = Record<string, unknown>
 
-  // RPC-based check to prevent RLS recursion
-  const { data: isAdmin } = await (supabase.rpc as any)('is_admin')
-  
-  if (!isAdmin) {
-    const { data: profile } = await supabase
-      .from('users')
-      .select('role')
-      .eq('id', user.id)
-      .single()
-    
-    if (profile?.role !== 'admin') {
-      return { error: 'Unauthorized', supabase, userId: user.id }
+type TransactionalModuleRpc = {
+  (
+    fn: 'create_module_atomic',
+    args: {
+      actor_id: string
+      module_title: string
+      module_code?: string | null
+      module_description?: string | null
+      estimated_minutes?: number | null
+      reminder_days?: number | null
+      parent_module_id?: string | null
     }
-  }
-
-  return { supabase, userId: user.id }
+  ): Promise<{ data: JsonObject | null; error: { message: string } | null }>
+  (
+    fn: 'reorder_modules_atomic',
+    args: {
+      actor_id: string
+      parent_module_id: string | null
+      ordered_module_ids: string[]
+    }
+  ): Promise<{ data: JsonObject | null; error: { message: string } | null }>
+  (
+    fn: 'finalize_module_version_atomic',
+    args: {
+      actor_id: string
+      target_module_id: string
+      target_storage_path: string
+      target_file_name: string
+      target_language: 'en' | 'zh'
+    }
+  ): Promise<{ data: JsonObject | null; error: { message: string } | null }>
 }
 
 /**
@@ -87,55 +93,39 @@ export async function getLessons(parentId: string) {
 }
 
 export async function createModule(input: z.infer<typeof moduleSchema>): Promise<ActionResult<{ id: string }>> {
-  const auth = await requireAdmin()
-  if (auth.error) return { success: false, error: auth.error }
-  const { supabase, userId } = auth
-
   try {
-    let orderQuery = supabase
-      .from('modules')
-      .select('module_order')
-      .order('module_order', { ascending: false })
-      .limit(1)
-      
-    if (input.parent_id) {
-      orderQuery = orderQuery.eq('parent_id', input.parent_id)
-    } else {
-      orderQuery = orderQuery.is('parent_id', null)
-    }
-    
-    const { data: maxOrderData } = await orderQuery
-    
-    const nextOrder = (maxOrderData?.[0]?.module_order || 0) + 1
+    const parsed = moduleSchema.safeParse(input)
+    if (!parsed.success) return { success: false, error: parsed.error.issues[0].message }
 
-    const { data, error } = await supabase
-      .from('modules')
-      .insert({
-        ...input,
-        module_order: nextOrder,
-        is_published: input.parent_id ? false : true
-      })
-      .select()
-      .single()
+    const { supabase, admin } = await requireAdmin()
+    const rpc = supabase.rpc as unknown as TransactionalModuleRpc
+    const { data, error } = await rpc('create_module_atomic', {
+      actor_id: admin.id,
+      module_title: parsed.data.title,
+      module_code: parsed.data.module_code || null,
+      module_description: parsed.data.description || null,
+      estimated_minutes: parsed.data.estimated_minutes || null,
+      reminder_days: parsed.data.reminder_days || null,
+      parent_module_id: parsed.data.parent_id || null,
+    })
 
     if (error) throw error
+    const moduleId = data?.id
+    if (typeof moduleId !== 'string') throw new Error('Module creation did not return an ID')
 
-    await logEvent(userId, 'module_created', 'modules', data.id)
+    await logEvent(admin.id, 'module_created', 'modules', moduleId)
     revalidatePath('/admin/modules')
     
-    return { success: true, data: { id: data.id } }
-  } catch (err: any) {
+    return { success: true, data: { id: moduleId } }
+  } catch (err) {
     console.error('[createModule]', err)
-    return { success: false, error: 'Database transaction failed' }
+    return { success: false, error: actionError(err, 'Database transaction failed') }
   }
 }
 
 export async function updateModule(id: string, input: Partial<z.infer<typeof moduleSchema>>): Promise<ActionResult<void>> {
-  const auth = await requireAdmin()
-  if (auth.error) return { success: false, error: auth.error }
-  const { supabase, userId } = auth
-
   try {
+    const { supabase, admin } = await requireAdmin()
     const { error } = await supabase
       .from('modules')
       .update(input)
@@ -143,7 +133,7 @@ export async function updateModule(id: string, input: Partial<z.infer<typeof mod
 
     if (error) throw error
 
-    await logEvent(userId, 'module_updated', 'modules', id)
+    await logEvent(admin.id, 'module_updated', 'modules', id)
     revalidatePath('/admin/modules')
     revalidatePath(`/admin/modules/${id}`)
     
@@ -155,11 +145,8 @@ export async function updateModule(id: string, input: Partial<z.infer<typeof mod
 }
 
 export async function deleteModule(id: string): Promise<ActionResult<void>> {
-  const auth = await requireAdmin()
-  if (auth.error) return { success: false, error: auth.error }
-  const { supabase, userId } = auth
-
   try {
+    const { supabase, admin } = await requireAdmin()
     const { error } = await supabase
       .from('modules')
       .update({ deleted_at: new Date().toISOString() })
@@ -167,7 +154,7 @@ export async function deleteModule(id: string): Promise<ActionResult<void>> {
 
     if (error) throw error
 
-    await logEvent(userId, 'module_updated', 'modules', id, { action: 'deleted' })
+    await logEvent(admin.id, 'module_updated', 'modules', id, { action: 'deleted' })
     revalidatePath('/admin/modules')
     return { success: true, data: undefined }
   } catch (err) {
@@ -177,32 +164,36 @@ export async function deleteModule(id: string): Promise<ActionResult<void>> {
 }
 
 export async function reorderModules(moduleIds: string[]): Promise<ActionResult<void>> {
-  const auth = await requireAdmin()
-  if (auth.error) return { success: false, error: auth.error }
-  const { userId } = auth
-
   try {
-    const adminSupabase = createAdminClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!
-    )
+    const parsedIds = z.array(z.string().uuid()).min(1).safeParse(moduleIds)
+    if (!parsedIds.success) return { success: false, error: 'Invalid module order payload.' }
 
-    for (let i = 0; i < moduleIds.length; i++) {
-      const { error } = await adminSupabase
-        .from('modules')
-        .update({ module_order: i + 1 })
-        .eq('id', moduleIds[i])
-      
-      if (error) throw error
-    }
+    const { supabase, admin } = await requireAdmin()
+    const { data: firstModule, error: firstError } = await supabase
+      .from('modules')
+      .select('parent_id')
+      .eq('id', parsedIds.data[0])
+      .maybeSingle()
 
-    await logEvent(userId, 'module_updated', 'modules', undefined, { action: 'reordered' })
+    if (firstError) throw firstError
+    if (!firstModule) return { success: false, error: 'Module not found.' }
+
+    const rpc = supabase.rpc as unknown as TransactionalModuleRpc
+    const { error } = await rpc('reorder_modules_atomic', {
+      actor_id: admin.id,
+      parent_module_id: firstModule.parent_id,
+      ordered_module_ids: parsedIds.data,
+    })
+
+    if (error) throw error
+
+    await logEvent(admin.id, 'module_updated', 'modules', undefined, { action: 'reordered' })
     revalidatePath('/admin/modules')
     revalidatePath('/learner/modules')
     return { success: true, data: undefined }
   } catch (err) {
     console.error('[reorderModules]', err)
-    return { success: false, error: 'Sequence synchronization failed' }
+    return { success: false, error: actionError(err, 'Sequence synchronization failed') }
   }
 }
 
@@ -215,9 +206,7 @@ export async function getPresignedUploadUrl(
   fileName: string,
   language: 'en' | 'zh' = 'en'
 ): Promise<ActionResult<{ signedUrl: string; path: string }>> {
-  const auth = await requireAdmin()
-  if (auth.error) return { success: false, error: auth.error }
-  const { supabase } = auth
+  const { supabase } = await requireAdmin()
 
   const timestamp = Date.now()
   const sanitizedFileName = fileName.replace(/[^a-zA-Z0-9.-]/g, '_')
@@ -242,38 +231,26 @@ export async function createModuleVersion(
   fileName: string,
   language: 'en' | 'zh' = 'en'
 ): Promise<ActionResult<void>> {
-  const auth = await requireAdmin()
-  if (auth.error) return { success: false, error: auth.error }
-  const { supabase, userId } = auth
-
   try {
-    // 1. Roll over existing versions of the SAME language
-    const updateQuery = supabase
-      .from('module_versions')
-      .update({ is_current: false })
-      .eq('module_id', moduleId)
-      .eq('language', language)
-
-    await updateQuery
-
-    // 2. Synchronize new version
-    const { error } = await supabase
-      .from('module_versions')
-      .insert({
-        module_id: moduleId,
-        storage_path: storagePath,
-        file_name: fileName,
-        version: version,
-        language,
-        is_current: true
-      })
+    void version
+    const { supabase, admin } = await requireAdmin()
+    const rpc = supabase.rpc as unknown as TransactionalModuleRpc
+    const { data, error } = await rpc('finalize_module_version_atomic', {
+      actor_id: admin.id,
+      target_module_id: moduleId,
+      target_storage_path: storagePath,
+      target_file_name: fileName,
+      target_language: language,
+    })
 
     if (error) throw error
 
-    // 3. Auto-publish module on successful notes attachment
-    await supabase.from('modules').update({ is_published: true }).eq('id', moduleId)
-
-    await logEvent(userId, 'pdf_uploaded', 'modules', moduleId, { version, path: storagePath, language })
+    await logEvent(admin.id, 'pdf_uploaded', 'modules', moduleId, {
+      version: data?.version,
+      path: storagePath,
+      language,
+      already_finalized: Boolean(data?.alreadyFinalized),
+    })
     
     // 4. Batch revalidation
     revalidatePath('/admin/modules')
@@ -284,7 +261,7 @@ export async function createModuleVersion(
     return { success: true, data: undefined }
   } catch (err: any) {
     console.error('[createModuleVersion]', err)
-    return { success: false, error: err.message || 'Notes synchronization failed' }
+    return { success: false, error: actionError(err, err.message || 'Notes synchronization failed') }
   }
 }
 
@@ -306,11 +283,8 @@ export async function getCategories() {
 }
 
 export async function createCategory(name: string): Promise<ActionResult<{ id: string }>> {
-  const auth = await requireAdmin()
-  if (auth.error) return { success: false, error: auth.error }
-  const { supabase } = auth
-
   try {
+    const { supabase } = await requireAdmin()
     const { data, error } = await (supabase as any).from('categories')
       .insert({ name })
       .select()

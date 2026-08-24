@@ -16,6 +16,31 @@ import { z } from 'zod'
 const uuidSchema = z.string().uuid()
 const uuidArraySchema = z.array(uuidSchema).max(500)
 
+type EventEnrollmentRpc = {
+  (
+    fn: 'enroll_in_event_atomic',
+    args: { actor_id: string; target_event_id: string }
+  ): Promise<{
+    data: {
+      moduleId?: string
+      alreadyEnrolled?: boolean
+      progressStatus?: string
+    } | null
+    error: { message: string } | null
+  }>
+  (
+    fn: 'add_learners_to_event_atomic',
+    args: { actor_id: string; target_event_id: string; learner_ids: string[] }
+  ): Promise<{
+    data: {
+      eventId?: string
+      moduleId?: string
+      addedCount?: number
+    } | null
+    error: { message: string } | null
+  }>
+}
+
 async function assertSelectableEventTeacher(adminClient: ReturnType<typeof createAdminClient>, teacherId: string) {
   const { data: teacher, error } = await adminClient
     .from('users')
@@ -158,81 +183,20 @@ export async function enrollInEvent(eventId: string): Promise<ActionResult<{ mod
     const parsedEventId = uuidSchema.safeParse(eventId)
     if (!parsedEventId.success) return { success: false, error: 'Invalid event ID.' }
 
-    const { user } = await requireActiveUser()
-    const adminClient = createAdminClient()
+    const { supabase, user } = await requireActiveUser()
+    const rpc = supabase.rpc as unknown as EventEnrollmentRpc
+    const { data, error } = await rpc('enroll_in_event_atomic', {
+      actor_id: user.id,
+      target_event_id: parsedEventId.data,
+    })
 
-    // 1. Fetch Event Details
-    const { data: event, error: eventError } = await adminClient
-      .from('events')
-      .select('id, name, module_id, created_by, teacher_id, end_date, deleted_at')
-      .eq('id', parsedEventId.data)
-      .single()
-
-    if (eventError || !event || event.deleted_at) return { success: false, error: 'Event not found or invalid' }
-
-    if (event.end_date && new Date(event.end_date) < new Date()) {
-      return { success: false, error: 'This event has ended.' }
-    }
-
-    // Parallelize independent queries to improve performance
-    const [
-      attendanceResult,
-      cohortResult,
-      currentProgressResult
-    ] = await Promise.all([
-      adminClient
-        .from('event_attendances')
-        .upsert({ event_id: event.id, learner_id: user.id }, { onConflict: 'event_id, learner_id' }),
-      adminClient
-        .from('learner_profiles')
-        .upsert({ user_id: user.id, cohort_label: event.name }, { onConflict: 'user_id' }),
-      adminClient
-        .from('learner_progress')
-        .select('id')
-        .eq('learner_id', user.id)
-        .eq('module_id', event.module_id)
-        .maybeSingle()
-    ])
-
-    if (attendanceResult.error) {
-      console.error('[enrollInEvent] attendanceError', attendanceResult.error)
-      return { success: false, error: 'Failed to record event attendance' }
-    }
-
-    if (cohortResult.error) {
-      console.error('[enrollInEvent] cohortError', cohortResult.error)
-      return { success: false, error: 'Failed to update learner cohort' }
-    }
-
-    if (currentProgressResult.error) {
-      console.error('[enrollInEvent] progressLookupError', currentProgressResult.error)
-      return { success: false, error: 'Failed to load learner progress' }
-    }
-
-    const { data: currentProgress } = currentProgressResult
-
-    if (!currentProgress) {
-      const { error } = await adminClient.from('learner_progress').insert({
-        learner_id: user.id,
-        module_id: event.module_id,
-        status: 'in_progress',
-        teacher_id: event.teacher_id || event.created_by,
-        cohort_label: event.name,
-        started_at: new Date().toISOString()
-      })
-      if (error) throw error
-    } else {
-      const { error } = await adminClient.from('learner_progress').update({
-        teacher_id: event.teacher_id || event.created_by,
-        cohort_label: event.name
-      }).eq('id', currentProgress.id)
-      if (error) throw error
-    }
+    if (error) throw error
+    if (!data?.moduleId) throw new Error('Enrollment did not return a module ID')
 
     revalidatePath('/learner/modules')
     revalidatePath('/learner')
 
-    return { success: true, data: { moduleId: event.module_id } }
+    return { success: true, data: { moduleId: data.moduleId } }
   } catch (err: any) {
     console.error('[enrollInEvent]', err)
     return { success: false, error: actionError(err, err?.message || 'Failed to enroll in event') }
@@ -354,113 +318,15 @@ export async function addLearnersToEvent(eventId: string, learnerIds: string[]):
     const uniqueLearnerIds = Array.from(new Set(parsedLearnerIds.data))
     if (uniqueLearnerIds.length === 0) return { success: true, data: undefined }
 
-    const { adminClient } = await requireEventManager(parsedEventId.data)
+    const { adminClient, user } = await requireEventManager(parsedEventId.data)
+    const rpc = adminClient.rpc as unknown as EventEnrollmentRpc
+    const { error } = await rpc('add_learners_to_event_atomic', {
+      actor_id: user.id,
+      target_event_id: parsedEventId.data,
+      learner_ids: uniqueLearnerIds,
+    })
 
-    const { data: event, error: eventError } = await adminClient
-      .from('events')
-      .select('id, name, module_id, created_by, teacher_id')
-      .eq('id', parsedEventId.data)
-      .single()
-
-    if (eventError || !event) return { success: false, error: 'Event not found' }
-
-    const { data: eligibleLearners, error: learnerError } = await adminClient
-      .from('users')
-      .select('id')
-      .in('id', uniqueLearnerIds)
-      .eq('role', 'learner')
-      .eq('is_active', true)
-      .is('deleted_at', null)
-
-    if (learnerError) throw learnerError
-    if ((eligibleLearners || []).length !== uniqueLearnerIds.length) {
-      return { success: false, error: 'One or more learners are not eligible.' }
-    }
-    
-    // Add to event_attendances in bulk
-    const attendances = uniqueLearnerIds.map(learnerId => ({
-      event_id: event.id,
-      learner_id: learnerId
-    }))
-
-    // Update learner cohort in bulk
-    const profiles = uniqueLearnerIds.map(learnerId => ({
-      user_id: learnerId,
-      cohort_label: event.name
-    }))
-
-    // Parallelize bulk upserts and selects
-    const [
-      attendanceResult,
-      profileResult,
-      currentProgressesResult
-    ] = await Promise.all([
-      adminClient.from('event_attendances').upsert(attendances, { onConflict: 'event_id, learner_id' }),
-      adminClient.from('learner_profiles').upsert(profiles, { onConflict: 'user_id' }),
-      adminClient
-        .from('learner_progress')
-        .select('id, learner_id')
-        .in('learner_id', uniqueLearnerIds)
-        .eq('module_id', event.module_id)
-    ])
-
-    if (attendanceResult.error) {
-      console.error('[addLearnersToEvent] attendanceError', attendanceResult.error)
-      return { success: false, error: 'Failed to add attendance records' }
-    }
-
-    if (profileResult.error) {
-      console.error('[addLearnersToEvent] profileError', profileResult.error)
-      return { success: false, error: 'Failed to update learner profiles' }
-    }
-
-    if (currentProgressesResult.error) {
-      console.error('[addLearnersToEvent] progressLookupError', currentProgressesResult.error)
-      return { success: false, error: 'Failed to load learner progress' }
-    }
-
-    // Process Progresses
-    const { data: currentProgresses } = currentProgressesResult
-    const progressMap = new Map((currentProgresses || []).map(p => [p.learner_id, p]))
-    const newProgresses = []
-    const updateProgressIds = []
-
-    for (const learnerId of uniqueLearnerIds) {
-      const current = progressMap.get(learnerId)
-      if (!current) {
-        newProgresses.push({
-          learner_id: learnerId,
-          module_id: event.module_id,
-          status: 'in_progress',
-          teacher_id: event.teacher_id || event.created_by,
-          cohort_label: event.name,
-          started_at: new Date().toISOString()
-        })
-      } else {
-        updateProgressIds.push(current.id)
-      }
-    }
-
-    // Fire bulk writes in parallel
-    const writePromises = []
-    
-    if (newProgresses.length > 0) {
-      writePromises.push(adminClient.from('learner_progress').insert(newProgresses))
-    }
-    if (updateProgressIds.length > 0) {
-      writePromises.push(
-        adminClient.from('learner_progress').update({ 
-          teacher_id: event.teacher_id || event.created_by,
-          cohort_label: event.name 
-        }).in('id', updateProgressIds)
-      )
-    }
-
-    if (writePromises.length > 0) {
-      const results = await Promise.all(writePromises)
-      const writeError = results.find(result => result.error)?.error
-      if (writeError) throw writeError
-    }
+    if (error) throw error
 
     revalidatePath(`/admin/events/${parsedEventId.data}`)
     revalidatePath(`/teacher/events/${parsedEventId.data}`)

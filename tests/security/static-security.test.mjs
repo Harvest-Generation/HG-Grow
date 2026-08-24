@@ -52,8 +52,8 @@ test('profile detail action requires self, assigned teacher, or admin authorizat
 
 test('events enforce event-manager authorization for privileged mutations', () => {
   assert.match(eventsActions, /requireEventManager\(parsedEventId\.data\)/)
-  assert.match(eventsActions, /One or more learners are not eligible/)
-  assert.match(eventsActions, /\.eq\('role', 'learner'\)/)
+  assert.match(eventsActions, /add_learners_to_event_atomic/)
+  assert.match(read('supabase/migrations/20260824002000_transactional_domain_workflows.sql'), /INELIGIBLE_LEARNER/)
   assert.match(eventsActions, /public|requireActiveUser/)
 })
 

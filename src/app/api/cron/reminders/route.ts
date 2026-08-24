@@ -2,6 +2,33 @@ import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { sendReminderEmail } from '@/lib/email/brevo'
 import { timingSafeEqual } from 'crypto'
+import { randomUUID } from 'crypto'
+
+type ReminderClaim = {
+  delivery_id: string
+  learner_progress_id: string
+  learner_id: string
+  learner_email: string
+  learner_name: string
+  module_id: string
+  module_title: string
+  reminder_key: string
+}
+
+type ReminderRpc = {
+  (
+    fn: 'claim_due_module_reminders',
+    args: { batch_limit: number; claim_token: string }
+  ): Promise<{ data: ReminderClaim[] | null; error: { message: string } | null }>
+  (
+    fn: 'mark_reminder_sent',
+    args: { delivery_id: string }
+  ): Promise<{ data: null; error: { message: string } | null }>
+  (
+    fn: 'mark_reminder_failed',
+    args: { delivery_id: string; failure_message: string }
+  ): Promise<{ data: null; error: { message: string } | null }>
+}
 
 function isExpectedBearerToken(authHeader: string | null, secret: string) {
   const expected = `Bearer ${secret}`
@@ -30,79 +57,57 @@ export async function GET(request: Request) {
     }
 
     const adminClient = createAdminClient()
-
-    // 1. Fetch all learners with in_progress modules that have reminder_days set
-    const { data: progressList, error } = await adminClient
-      .from('learner_progress')
-      .select(`
-        id, learner_id, created_at, started_at, last_reminded_at, status,
-        users!learner_progress_learner_id_fkey(email, full_name),
-        modules!inner(id, title, reminder_days)
-      `)
-      .eq('status', 'in_progress')
-      .not('modules.reminder_days', 'is', null)
+    const rpc = adminClient.rpc as unknown as ReminderRpc
+    const claimToken = randomUUID()
+    const { data: reminders, error } = await rpc('claim_due_module_reminders', {
+      batch_limit: 100,
+      claim_token: claimToken,
+    })
 
     if (error) {
       throw error
     }
 
     let remindersSent = 0
-    const now = new Date()
 
-    for (const progress of progressList || []) {
-      const module = progress.modules as any
-      const user = progress.users as any
-      if (!module || !user?.email || !module.reminder_days) continue
+    for (const reminder of reminders || []) {
+      try {
+        await sendReminderEmail(
+          reminder.learner_email,
+          reminder.learner_name || 'Learner',
+          reminder.module_title
+        )
 
-      const startedAt = new Date(progress.started_at ?? progress.created_at)
-      const lastReminded = progress.last_reminded_at ? new Date(progress.last_reminded_at) : null
-      
-      const daysSinceStart = Math.max(
-        0,
-        Math.floor((now.getTime() - startedAt.getTime()) / (1000 * 60 * 60 * 24))
-      )
-      
-      // If overdue
-      if (daysSinceStart >= module.reminder_days) {
-        // Only send if we haven't reminded them in the last `reminder_days`
-        let shouldRemind = true
-        if (lastReminded) {
-          const daysSinceReminder = Math.floor((now.getTime() - lastReminded.getTime()) / (1000 * 60 * 60 * 24))
-          if (daysSinceReminder < module.reminder_days) {
-            shouldRemind = false
-          }
-        }
+        const { error: sentError } = await rpc('mark_reminder_sent', {
+          delivery_id: reminder.delivery_id,
+        })
+        if (sentError) throw sentError
 
-        if (shouldRemind) {
-          try {
-            await sendReminderEmail(
-              user.email,
-              user.full_name || 'Learner',
-              module.title
-            )
+        // Cron jobs have no user session, so write through the already
+        // authorized service client. This is best-effort analytics after the
+        // required delivery state has committed.
+        const { error: logError } = await adminClient.from('activity_logs').insert({
+          user_id: reminder.learner_id,
+          event: 'module_updated',
+          entity_type: 'modules',
+          entity_id: reminder.module_id,
+          metadata: {
+            action: 'reminder_sent',
+            method: 'email',
+            reminder_key: reminder.reminder_key,
+          },
+        })
+        if (logError) console.error('[cron/reminders] Failed to log reminder activity', logError)
 
-            // Update last_reminded_at
-            const { error: reminderUpdateError } = await adminClient
-              .from('learner_progress')
-              .update({ last_reminded_at: now.toISOString() })
-              .eq('id', progress.id)
-            if (reminderUpdateError) throw reminderUpdateError
-
-            // Cron jobs have no user session, so write through the already
-            // authorized service client rather than the cookie-based logger.
-            const { error: logError } = await adminClient.from('activity_logs').insert({
-              user_id: progress.learner_id,
-              event: 'module_updated',
-              entity_type: 'modules',
-              entity_id: module.id,
-              metadata: { action: 'reminder_sent', method: 'email' },
-            })
-            if (logError) throw logError
-
-            remindersSent++
-          } catch (emailErr) {
-            console.error(`[cron/reminders] Failed to send email to ${user.email}`, emailErr)
-          }
+        remindersSent++
+      } catch (emailErr) {
+        console.error(`[cron/reminders] Failed to send email to ${reminder.learner_email}`, emailErr)
+        const { error: failedError } = await rpc('mark_reminder_failed', {
+          delivery_id: reminder.delivery_id,
+          failure_message: emailErr instanceof Error ? emailErr.message : 'Unknown email failure',
+        })
+        if (failedError) {
+          console.error('[cron/reminders] Failed to record reminder failure', failedError)
         }
       }
     }

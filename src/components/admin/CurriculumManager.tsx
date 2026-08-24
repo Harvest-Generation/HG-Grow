@@ -46,7 +46,7 @@ interface CurriculumManagerProps {
 // ─── Root manager: owns all state and both DndContexts ───────────────────────
 export function CurriculumManager({ initialModules }: CurriculumManagerProps) {
   const [modules, setModules] = useState(initialModules)
-  const [, startTransition] = useTransition()
+  const [isPending, startTransition] = useTransition()
   const [activeTrackId, setActiveTrackId] = useState<string | null>(null)
 
   useEffect(() => {
@@ -73,6 +73,7 @@ export function CurriculumManager({ initialModules }: CurriculumManagerProps) {
 
   function handleTrackDragEnd(event: DragEndEvent) {
     setActiveTrackId(null)
+    if (isPending) return
     const { active, over } = event
     if (!over || active.id === over.id) return
 
@@ -103,6 +104,7 @@ export function CurriculumManager({ initialModules }: CurriculumManagerProps) {
     parentId: string,
     reorderedLessons: Module[]
   ) {
+    if (isPending) return
     const otherModules = modules.filter(m => m.parent_id !== parentId)
     setModules([...otherModules, ...reorderedLessons])
 

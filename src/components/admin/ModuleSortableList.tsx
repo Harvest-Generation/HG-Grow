@@ -70,6 +70,8 @@ export function ModuleSortableList({ initialModules }: ModuleSortableListProps) 
   )
 
   function handleDragEnd(event: DragEndEvent) {
+    if (isPending) return
+
     const { active, over } = event
 
     if (over && active.id !== over.id) {
