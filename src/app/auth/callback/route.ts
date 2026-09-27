@@ -1,4 +1,5 @@
 import { roleHome } from '@/lib/auth/roles'
+import { safeReturnTo } from '@/lib/auth/return-to'
 import { createServerClient } from '@/lib/supabase/server'
 import { logEvent } from '@/lib/actions/activity.actions'
 import { NextResponse } from 'next/server'
@@ -26,7 +27,7 @@ export async function GET(request: Request) {
         method: 'magic_link',
       })
       
-      const returnTo = searchParams.get('returnTo')
+      const returnTo = safeReturnTo(searchParams.get('returnTo'))
 
       if (needsName) {
         return NextResponse.redirect(`${origin}/login?view=name&returnTo=${encodeURIComponent(returnTo || roleHome(role))}`)

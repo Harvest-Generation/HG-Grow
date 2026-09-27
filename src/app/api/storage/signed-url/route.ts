@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server'
-import { requireActiveUser, requirePermission, actionError } from '@/lib/auth/authorization'
-import { createAdminClient } from '@/lib/supabase/admin'
+import { AuthorizationError, requireActiveUser, actionError } from '@/lib/auth/authorization'
 
 export async function GET(request: Request) {
   try {
@@ -11,27 +10,32 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'Missing or invalid path' }, { status: 400 })
     }
 
-    await requireActiveUser()
-    const adminClient = createAdminClient()
+    // No service role: every step runs as the caller, under RLS.
+    const { supabase } = await requireActiveUser()
 
-    const { data: version, error: versionError } = await adminClient
+    const { data: version, error: versionError } = await supabase
       .from('module_versions')
-      .select('id, module_id, is_current, modules(is_published, deleted_at)')
+      .select('id, module_id')
       .eq('storage_path', path)
       .eq('is_current', true)
       .maybeSingle()
 
-    const moduleData = version?.modules as { is_published: boolean; deleted_at: string | null } | null
     if (versionError) throw versionError
-    if (!version || !moduleData || moduleData.deleted_at) {
+    if (!version) {
       return NextResponse.json({ error: 'Study notes not found' }, { status: 404 })
     }
 
-    if (!moduleData.is_published) {
-      await requirePermission('manage_curriculum')
+    // Learners: completed module. Admins: teaching or curriculum grant. Super Admin: all.
+    const { data: allowed, error: accessError } = await supabase.rpc('can_access_module_notes', {
+      target_module_id: version.module_id,
+    })
+    if (accessError) throw accessError
+    if (!allowed) {
+      return NextResponse.json({ error: 'Study notes unlock after you complete this module.' }, { status: 403 })
     }
 
-    const { data, error } = await adminClient.storage
+    // Signing with the caller's client makes storage RLS re-check the object.
+    const { data, error } = await supabase.storage
       .from('study-notes')
       .createSignedUrl(path, 3600)
 
@@ -43,7 +47,9 @@ export async function GET(request: Request) {
   } catch (error) {
     console.error('[storage.signed-url]', error)
     const message = actionError(error, 'Failed to create signed URL')
-    const status = message === 'Unauthenticated' ? 401 : message === 'Account is inactive' ? 403 : 500
+    const status = error instanceof AuthorizationError
+      ? (error.code === 'UNAUTHENTICATED' ? 401 : 403)
+      : 500
     return NextResponse.json({ error: message }, { status })
   }
 }

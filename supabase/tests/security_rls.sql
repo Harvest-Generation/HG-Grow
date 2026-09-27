@@ -5,7 +5,7 @@ CREATE SCHEMA IF NOT EXISTS tests;
 GRANT ALL ON SCHEMA tests TO public, postgres, authenticated, anon;
 GRANT ALL ON SCHEMA extensions TO public, postgres, authenticated, anon;
 GRANT ALL ON ALL FUNCTIONS IN SCHEMA extensions TO public, postgres, authenticated, anon;
-SELECT plan(19);
+SELECT plan(20);
 
 CREATE OR REPLACE FUNCTION tests.set_auth(test_user UUID)
 RETURNS void
@@ -69,9 +69,11 @@ INSERT INTO public.learner_progress (learner_id, module_id, status, teacher_id, 
 VALUES ('00000000-0000-4000-8000-000000000004', '10000000-0000-4000-8000-000000000001', 'in_progress', '00000000-0000-4000-8000-000000000002', NOW())
 ON CONFLICT (learner_id, module_id) DO NOTHING;
 
-INSERT INTO public.events (id, name, module_id, created_by, teacher_id, end_date)
-VALUES ('20000000-0000-4000-8000-000000000001', 'Open Event', '10000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002', NOW() + INTERVAL '1 day')
+INSERT INTO public.curriculum_sessions (id, title, module_id, created_by, starts_at, ends_at)
+VALUES ('20000000-0000-4000-8000-000000000001', 'Open Event', '10000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001', NOW() - INTERVAL '10 minutes', NOW() + INTERVAL '1 day')
 ON CONFLICT (id) DO NOTHING;
+INSERT INTO public.session_teachers (session_id, admin_id, assigned_by)
+VALUES ('20000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000001');
 
 SELECT is(
   (SELECT role FROM public.users WHERE id = '00000000-0000-4000-8000-000000000004'),
@@ -116,21 +118,24 @@ SELECT is(
 );
 
 SELECT is(
-  (SELECT COUNT(*)::INT FROM public.event_attendances WHERE learner_id = '00000000-0000-4000-8000-000000000005'),
+  (SELECT COUNT(*)::INT FROM public.session_attendances WHERE learner_id = '00000000-0000-4000-8000-000000000005'),
   0,
   'learner cannot read another learner attendance'
 );
 
 SELECT throws_ok(
-  $$ INSERT INTO public.event_attendances (event_id, learner_id) VALUES ('20000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000005') $$,
+  $$ INSERT INTO public.session_attendances (session_id, learner_id, attendance_method) VALUES ('20000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000005', 'qr') $$,
   NULL,
   'learner cannot enroll another learner'
 );
 
-INSERT INTO public.event_attendances (event_id, learner_id)
-VALUES ('20000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000004')
-ON CONFLICT DO NOTHING;
-SELECT pass('learner can enroll self in open event');
+-- Self-enrolment now requires a valid QR token; direct inserts are denied.
+SELECT throws_ok(
+  $$ INSERT INTO public.session_attendances (session_id, learner_id, attendance_method) VALUES ('20000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000004', 'qr') $$,
+  NULL,
+  'learner cannot self-enroll without a QR token'
+);
+SELECT is(public.scan_session_qr('20000000-0000-4000-8000-000000000001')->>'result', 'invalid_token', 'session id is not an enrolment credential');
 
 SELECT throws_ok(
   $$ UPDATE public.learner_progress SET status = 'completed' WHERE learner_id = '00000000-0000-4000-8000-000000000004' $$,
@@ -144,10 +149,10 @@ SELECT is(
   0,
   'unrelated teacher cannot read learner'
 );
-UPDATE public.events SET name = 'Hijacked' WHERE id = '20000000-0000-4000-8000-000000000001';
-SELECT is(
-  (SELECT name FROM public.events WHERE id = '20000000-0000-4000-8000-000000000001'),
-  'Open Event',
+SELECT throws_ok(
+  $$ SELECT public.update_curriculum_session('20000000-0000-4000-8000-000000000001', 'Hijacked', NOW(), NOW() + INTERVAL '1 hour', ARRAY['00000000-0000-4000-8000-000000000003']::uuid[]) $$,
+  '42501',
+  NULL,
   'unrelated teacher cannot manage unrelated event'
 );
 
@@ -157,8 +162,10 @@ SELECT is(
   1,
   'assigned teacher can read assigned learner'
 );
-UPDATE public.events SET name = 'Open Event Updated' WHERE id = '20000000-0000-4000-8000-000000000001';
-SELECT pass('assigned teacher can manage assigned event');
+SELECT lives_ok(
+  $$ SELECT public.update_curriculum_session('20000000-0000-4000-8000-000000000001', 'Open Event Updated', NOW() - INTERVAL '10 minutes', NOW() + INTERVAL '1 day', ARRAY['00000000-0000-4000-8000-000000000002']::uuid[]) $$,
+  'assigned teacher can manage assigned event'
+);
 
 SELECT throws_ok(
   $$ INSERT INTO public.teacher_assignments (teacher_id, learner_id) VALUES ('00000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000004') $$,
@@ -172,8 +179,12 @@ SELECT throws_ok(
   'one progress row per learner/module'
 );
 
+SELECT tests.clear_auth();
+INSERT INTO public.session_attendances (session_id, learner_id, attendance_method, scanned_at)
+VALUES ('20000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000004', 'qr', NOW());
 SELECT throws_ok(
-  $$ INSERT INTO public.event_attendances (event_id, learner_id) VALUES ('20000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000004') $$,
+  $$ INSERT INTO public.session_attendances (session_id, learner_id, attendance_method, scanned_at) VALUES ('20000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000004', 'qr', NOW()) $$,
+  '23505',
   NULL,
   'one event attendance per learner/event'
 );

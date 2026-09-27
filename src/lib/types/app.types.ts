@@ -13,6 +13,13 @@ export type ActivityEvent =
   | 'module_created'
   | 'module_updated'
   | 'pdf_uploaded'
+  | 'session_created'
+  | 'session_updated'
+  | 'session_cancelled'
+  | 'session_completed'
+  | 'session_qr_generated'
+  | 'session_qr_revoked'
+  | 'session_attendance_recorded'
 
 export type ActionResult<T = void> =
   | { success: true; data: T }

@@ -3,7 +3,7 @@ import { requireAdmin } from '@/lib/auth/authorization'
 import type { AdminPermission } from '@/lib/auth/roles'
 
 const destinations: { permission: AdminPermission; label: string; href: string }[] = [
-  { permission: 'manage_sessions', label: 'Sessions', href: '/admin/events' },
+  { permission: 'manage_sessions', label: 'Sessions', href: '/admin/sessions' },
   { permission: 'view_session_tracking', label: 'Session tracking', href: '/admin/tracking' },
   { permission: 'view_analytics', label: 'Analytics', href: '/admin/analytics' },
   { permission: 'manage_curriculum', label: 'Curriculum', href: '/admin/modules' },

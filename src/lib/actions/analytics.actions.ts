@@ -120,11 +120,11 @@ export async function getAdminAnalytics(): Promise<ActionResult<AnalyticsData>> 
         .eq('is_active', true)
         .is('deleted_at', null),
       admin
-        .from('events')
+        .from('curriculum_sessions')
         .select('id', { count: 'exact' })
         .is('deleted_at', null),
       admin
-        .from('event_attendances')
+        .from('session_attendances')
         .select('id', { count: 'exact' }),
     ])
 

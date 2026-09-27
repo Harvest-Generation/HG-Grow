@@ -24,27 +24,17 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
 
   if (!learner) return notFound()
 
-  // Get joined events to derive cohort
-  const { data: attendances } = await supabase
-    .from('event_attendances')
-    .select('events(name)')
-    .eq('learner_id', id)
-    
-  const joinedEvents = Array.from(new Set(
-    (attendances || [])
-      .map((a: any) => a.events?.name)
-      .filter(Boolean)
-  ))
-  const cohortText = joinedEvents.length > 0 ? joinedEvents.join(', ') : 'No Cohort'
+  // A cohort is a permanent learner attribute; attended sessions are not cohorts.
+  const profile = Array.isArray(learner.learner_profiles) ? learner.learner_profiles[0] : learner.learner_profiles
+  const cohortText = profile?.cohort_label || 'No Cohort'
 
-  // Get all active events for the cohort dropdown
-  const { data: allEvents } = await supabase
-    .from('events')
-    .select('name')
-    .is('deleted_at', null)
-  
+  const { data: cohortRows } = await supabase
+    .from('learner_profiles')
+    .select('cohort_label')
+    .not('cohort_label', 'is', null)
+
   const uniqueCohorts = Array.from(new Set(
-    (allEvents || []).map(e => e.name).filter(Boolean)
+    (cohortRows || []).map(row => row.cohort_label).filter((label): label is string => Boolean(label))
   ))
 
   // Get ALL published modules

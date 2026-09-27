@@ -169,6 +169,16 @@ async function teacherManagesLearner(
   return Boolean(moduleAssignment)
 }
 
+// Session-scoped relationship (Phase 2): the caller created/taught a session the
+// learner attended and holds the module grant. Decided by the database as the caller.
+async function teachesLearnerInSession(supabase: ServerClient, learnerId: string, moduleId?: string) {
+  const { data, error } = moduleId
+    ? await supabase.rpc('is_session_teacher_for_learner', { target_learner_id: learnerId, target_module_id: moduleId })
+    : await supabase.rpc('is_session_teacher_of_learner', { target_learner_id: learnerId })
+  if (error) throw error
+  return Boolean(data)
+}
+
 export async function requireSelfOrAssignedTeacherOrAdmin(
   learnerId: string,
   moduleId?: string
@@ -176,7 +186,7 @@ export async function requireSelfOrAssignedTeacherOrAdmin(
   adminClient: AdminClient
   user: ActiveUser
 }> {
-  const { user } = await requireActiveUser()
+  const { supabase, user } = await requireActiveUser()
   const adminClient = createAdminClient()
 
   if (user.id === learnerId || isSuperAdmin(user.role)) {
@@ -189,6 +199,7 @@ export async function requireSelfOrAssignedTeacherOrAdmin(
 
   if (moduleId) await requireModuleTeachingPermission(moduleId)
   const allowed = await teacherManagesLearner(adminClient, user.id, learnerId, moduleId)
+    || await teachesLearnerInSession(supabase, learnerId, moduleId)
   if (!allowed) {
     throw new AuthorizationError('FORBIDDEN', 'Learner access denied')
   }
@@ -203,7 +214,7 @@ export async function requireAssignedTeacherOrAdmin(
   adminClient: AdminClient
   user: ActiveUser
 }> {
-  const { user } = await requireActiveUser()
+  const { supabase, user } = await requireActiveUser()
   const adminClient = createAdminClient()
 
   if (isSuperAdmin(user.role)) {
@@ -216,6 +227,7 @@ export async function requireAssignedTeacherOrAdmin(
 
   if (moduleId) await requireModuleTeachingPermission(moduleId)
   const allowed = await teacherManagesLearner(adminClient, user.id, learnerId, moduleId)
+    || await teachesLearnerInSession(supabase, learnerId, moduleId)
   if (!allowed) {
     throw new AuthorizationError('FORBIDDEN', 'Learner access denied')
   }
@@ -223,36 +235,13 @@ export async function requireAssignedTeacherOrAdmin(
   return { adminClient, user }
 }
 
-export async function requireEventManager(eventId: string): Promise<{
-  adminClient: AdminClient
-  user: ActiveUser
-}> {
-  const { user } = await requireTeacherOrAdmin()
-  const adminClient = createAdminClient()
-
-  if (isSuperAdmin(user.role)) {
-    return { adminClient, user }
-  }
-
-  const { data: event, error } = await adminClient
-    .from('events')
-    .select('created_by, teacher_id, deleted_at, module_id')
-    .eq('id', eventId)
-    .maybeSingle()
-
-  if (error) throw error
-  if (!event || event.deleted_at) {
-    throw new AuthorizationError('NOT_FOUND', 'Event not found')
-  }
-
-  await requirePermission('manage_sessions')
-  await requireModuleTeachingPermission(event.module_id)
-
-  if (event.created_by !== user.id && event.teacher_id !== user.id) {
-    throw new AuthorizationError('FORBIDDEN', 'Event access denied')
-  }
-
-  return { adminClient, user }
+// Session management is decided by the database (is_session_manager): Super
+// Admin, or manage_sessions + module teaching grant + created/teaches session.
+export async function requireSessionManager(sessionId: string) {
+  const context = await requireAdmin()
+  const { data, error } = await context.supabase.rpc('is_session_manager', { target_session_id: sessionId })
+  if (error || !data) throw new AuthorizationError('FORBIDDEN', 'Session access denied')
+  return context
 }
 
 export function actionError(error: unknown, fallback = 'Operation failed. Please try again.') {

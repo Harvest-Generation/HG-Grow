@@ -20,7 +20,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { UploadPdfDialog } from './UploadPdfDialog'
-import { HostEventDialog } from './HostEventDialog'
+import { SessionFormDialog } from '@/components/sessions/SessionFormDialog'
 import { deleteModule } from '@/lib/actions/modules'
 import { toast } from 'sonner'
 import Link from 'next/link'
@@ -36,7 +36,7 @@ interface ModuleRowActionsProps {
 
 export function ModuleRowActions({ moduleId, moduleTitle, currentVersion, onDeleted, isTrack }: ModuleRowActionsProps) {
   const [isUploadPdfOpen, setIsUploadPdfOpen] = useState(false)
-  const [isHostEventOpen, setIsHostEventOpen] = useState(false)
+  const [isCreateSessionOpen, setIsCreateSessionOpen] = useState(false)
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
   const [isPending, startTransition] = useTransition()
 
@@ -100,10 +100,10 @@ export function ModuleRowActions({ moduleId, moduleTitle, currentVersion, onDele
                 </DropdownMenuItem>
                 <DropdownMenuItem 
                   className="cursor-pointer"
-                  onClick={() => setIsHostEventOpen(true)}
+                  onClick={() => setIsCreateSessionOpen(true)}
                 >
                   <QrCode className="w-4 h-4 mr-2 text-indigo-600" />
-                  Host Event
+                  Create Session
                 </DropdownMenuItem>
               </>
             )}
@@ -147,11 +147,10 @@ export function ModuleRowActions({ moduleId, moduleTitle, currentVersion, onDele
             open={isUploadPdfOpen}
             onOpenChange={setIsUploadPdfOpen}
           />
-          <HostEventDialog
-            moduleId={moduleId}
-            moduleTitle={moduleTitle}
-            open={isHostEventOpen}
-            onOpenChange={setIsHostEventOpen}
+          <SessionFormDialog
+            presetModule={{ id: moduleId, title: moduleTitle }}
+            open={isCreateSessionOpen}
+            onOpenChange={setIsCreateSessionOpen}
           />
         </>
       )}

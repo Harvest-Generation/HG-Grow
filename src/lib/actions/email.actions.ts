@@ -9,7 +9,19 @@ export async function sendModuleEmail(learnerId: string, moduleId: string): Prom
   try {
     // 1. Authenticate + authorize (admin or teacher only)
     const { supabase, user } = await requireModuleTeachingPermission(moduleId)
-    await requireAssignedTeacherOrAdmin(learnerId, moduleId)
+    const { adminClient } = await requireAssignedTeacherOrAdmin(learnerId, moduleId)
+
+    // Study notes are completion-gated; emailing them must not bypass the lock.
+    const { data: progress, error: progressError } = await adminClient
+      .from('learner_progress')
+      .select('status')
+      .eq('learner_id', learnerId)
+      .eq('module_id', moduleId)
+      .maybeSingle()
+    if (progressError) throw progressError
+    if (progress?.status !== 'completed') {
+      return { success: false, error: 'Study notes unlock after the learner completes this module.' }
+    }
 
 
     // 2. Fetch learner email and name

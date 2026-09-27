@@ -13,19 +13,8 @@ import type { RequestResetInput, UpdatePasswordInput, SignUpInput } from '@/lib/
 import { signUpSchema, verifyOtpSchema, loginOtpSchema } from '@/lib/schemas/auth.schemas'
 import type { VerifyOtpInput, LoginOtpInput } from '@/lib/schemas/auth.schemas'
 import { actionError, requireActiveUser, requireSuperAdmin, requirePermission } from '@/lib/auth/authorization'
+import { safeReturnTo } from '@/lib/auth/return-to'
 
-function normalizeInternalReturnTo(returnTo?: string) {
-  if (!returnTo || !returnTo.startsWith('/') || returnTo.startsWith('//')) {
-    return undefined
-  }
-
-  try {
-    const parsed = new URL(returnTo, 'http://internal.local')
-    return parsed.pathname + parsed.search
-  } catch {
-    return undefined
-  }
-}
 
 export async function getSessionUser(): Promise<ActionResult<SessionUser>> {
   try {
@@ -318,9 +307,9 @@ export async function sendAuthOTP(email: string, type: 'magiclink' | 'otp', retu
     const supabase = await createServerClient()
     
     let redirectUrl = `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback`
-    const safeReturnTo = normalizeInternalReturnTo(returnTo)
-    if (safeReturnTo) {
-      redirectUrl += `?returnTo=${encodeURIComponent(safeReturnTo)}`
+    const safeDestination = safeReturnTo(returnTo)
+    if (safeDestination) {
+      redirectUrl += `?returnTo=${encodeURIComponent(safeDestination)}`
     }
     
     const { error } = await supabase.auth.signInWithOtp({

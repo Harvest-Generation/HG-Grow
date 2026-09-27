@@ -1,4 +1,5 @@
 import { roleHome } from '@/lib/auth/roles'
+import { safeReturnTo } from '@/lib/auth/return-to'
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
@@ -78,10 +79,11 @@ export async function updateSession(request: NextRequest) {
     }
 
     if (isAuthPage) {
-       // redirect authenticated users away from /login and /register
-       const url = request.nextUrl.clone()
-       url.pathname = roleHome(role)
-       return NextResponse.redirect(url)
+       // Redirect authenticated users away from auth pages, honouring a safe
+       // returnTo (e.g. /check-in/<token>). Auth paths are never a destination,
+       // so this cannot loop.
+       const destination = safeReturnTo(request.nextUrl.searchParams.get('returnTo')) ?? roleHome(role)
+       return NextResponse.redirect(new URL(destination, request.url))
     }
 
 

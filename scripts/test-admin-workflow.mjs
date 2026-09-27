@@ -37,13 +37,14 @@ function load(path) {
 }
 const auth = load('src/lib/actions/auth.actions.ts')
 const grants = load('src/lib/actions/permissions.actions.ts')
-const events = load('src/lib/actions/events.actions.ts')
+const sessions = load('src/lib/actions/sessions.actions.ts')
 const progress = load('src/lib/actions/progress.actions.ts')
 const password = 'LocalWorkflow9!'
 const run = crypto.randomUUID()
 const accounts = []
 const moduleIds = []
 let eventId
+const sessionInput = () => ({ title: `Workflow session ${run}`, startsAt: new Date(Date.now() - 600_000).toISOString(), endsAt: new Date(Date.now() + 3600_000).toISOString(), teacherIds: [accounts[1].id] })
 async function ok(query) {
   const result = await query
   assert.equal(result.error, null, result.error?.message)
@@ -81,14 +82,15 @@ try {
   assert.equal((await auth.updateUserRole({ userId: admin.id, role: 'super_admin' })).success, false)
   assert.equal((await grants.setAdminGrant({ userId: admin.id, permission: 'manage_users', enabled: true })).success, false)
   assert.equal((await grants.setAdminGrant({ userId: admin.id, moduleId: moduleIds[1], enabled: true })).success, false)
-  assert.equal((await events.createEvent(moduleIds[1], 'Denied module')).success, false)
-  eventId = (await action(events.createEvent(moduleIds[0], `Workflow session ${run}`))).eventId
+  assert.equal((await sessions.createSession(moduleIds[1], sessionInput())).success, false)
+  eventId = (await action(sessions.createSession(moduleIds[0], sessionInput()))).sessionId
+  // Enrollment: attendance recorded by the session manager (QR check-in is covered by test-session-workflow.mjs).
+  assert.equal((await action(sessions.addSessionAttendees(eventId, [learner.id]))).added, 1)
   await login(learner)
-  await action(events.enrollInEvent(eventId))
   assert.equal((await progress.markModuleComplete(learner.id, moduleIds[0])).success, false)
   await login(admin)
-  const details = await events.getEventDetails(eventId)
-  assert.ok(details?.attendances.some(row => row.users.id === learner.id), 'Admin sees enrolled learner')
+  const details = await sessions.getSessionDetails(eventId)
+  assert.ok(details?.attendees.some(row => row.learnerId === learner.id), 'Admin sees enrolled learner')
   await action(progress.markModuleComplete(learner.id, moduleIds[0]))
   const audit = await ok(service.from('activity_logs').select('id').eq('user_id', learner.id).eq('event', 'module_completed').eq('entity_id', moduleIds[0]))
   assert.equal(audit.length, 1, 'Completion activity is persisted')
@@ -99,22 +101,22 @@ try {
   await login(superAdmin)
   await action(grants.setAdminGrant({ userId: admin.id, moduleId: moduleIds[0], enabled: false }))
   await login(admin)
-  assert.equal(await events.getEventDetails(eventId), null)
+  assert.equal(await sessions.getSessionDetails(eventId), null)
   assert.equal((await progress.unmarkModuleComplete(learner.id, moduleIds[0])).success, false)
   console.log('PASS: login → promotion/grants → scoped session → learner enrollment → Admin completion → learner verification → revocation. Self-escalation and unrelated module access denied.')
 } finally {
   const ids = accounts.map(account => account.id)
-  if (eventId) {
-    await ok(service.from('event_attendances').delete().eq('event_id', eventId))
-    await ok(service.from('events').delete().eq('id', eventId))
-  }
   if (ids.length) {
     await ok(service.from('learner_progress').delete().in('learner_id', ids))
     await ok(service.from('activity_logs').delete().in('user_id', ids))
+  }
+  if (eventId) await ok(service.from('curriculum_sessions').delete().eq('id', eventId))
+  if (ids.length) {
     await ok(service.from('admin_permissions').delete().in('user_id', ids))
     await ok(service.from('module_teaching_permissions').delete().in('user_id', ids))
   }
   if (moduleIds.length) await ok(service.from('modules').delete().in('id', moduleIds))
+  if (ids.length) await ok(service.from('users').update({ role: 'user' }).eq('id', ids[0]))
   for (const account of accounts.reverse()) await ok(service.auth.admin.deleteUser(account.id))
   console.log('Workflow fixtures removed.')
 }

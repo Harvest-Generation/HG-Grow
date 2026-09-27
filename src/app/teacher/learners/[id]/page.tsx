@@ -28,18 +28,9 @@ export default async function LearnerDetailPage({ params }: { params: Promise<{ 
 
     if (!learner) return notFound()
 
-    // Get joined events to derive cohort
-    const { data: attendances } = await adminClient
-      .from('event_attendances')
-      .select('events(name)')
-      .eq('learner_id', id)
-      
-    const joinedEvents = Array.from(new Set(
-      (attendances || [])
-        .map((a: any) => a.events?.name)
-        .filter(Boolean)
-    ))
-    const cohortText = joinedEvents.length > 0 ? joinedEvents.join(', ') : 'No Cohort'
+    // A cohort is a permanent learner attribute; attended sessions are not cohorts.
+    const profile = Array.isArray(learner.learner_profiles) ? learner.learner_profiles[0] : learner.learner_profiles
+    const cohortText = profile?.cohort_label || 'No Cohort'
 
     // Progress visibility is module-scoped by RLS even for globally assigned learners.
     const supabase = await createServerClient()

@@ -1,6 +1,7 @@
 'use client'
 
 import { roleHome } from '@/lib/auth/roles'
+import { safeReturnTo } from '@/lib/auth/return-to'
 
 import React, { useState, useTransition, Suspense } from 'react'
 import { toast } from 'sonner'
@@ -16,7 +17,7 @@ type LoginStep = 'email' | 'verify' | 'name'
 function LoginContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const returnTo = searchParams.get('returnTo')
+  const returnTo = safeReturnTo(searchParams.get('returnTo'))
   const viewParam = searchParams.get('view')
   
   const [step, setStep] = useState<LoginStep>(viewParam === 'name' ? 'name' : 'email')

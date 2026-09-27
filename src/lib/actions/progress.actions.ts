@@ -1,20 +1,22 @@
 'use server'
 
-import { createServerClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { logEvent } from './activity.actions'
 import type { ActionResult } from '@/lib/types/app.types'
 import {
+  AuthorizationError,
   actionError,
   requireActiveUser,
+  requireAdmin,
   requireSuperAdmin,
-  requireAssignedTeacherOrAdmin,
 } from '@/lib/auth/authorization'
 import { z } from 'zod'
 
 const uuidSchema = z.string().uuid()
 
-export async function markModuleComplete(learnerId: string, moduleId: string): Promise<ActionResult> {
+// Manual completion is authorized, written and audited in one database
+// transaction (set_module_completion) with completion_method = manual_admin.
+async function setModuleCompletion(scope: string, learnerId: string, moduleId: string, completed: boolean): Promise<ActionResult> {
   try {
     const parsedLearnerId = uuidSchema.safeParse(learnerId)
     const parsedModuleId = uuidSchema.safeParse(moduleId)
@@ -22,42 +24,16 @@ export async function markModuleComplete(learnerId: string, moduleId: string): P
       return { success: false, error: 'Invalid learner or module ID.' }
     }
 
-    const { adminClient, user } = await requireAssignedTeacherOrAdmin(
-      parsedLearnerId.data,
-      parsedModuleId.data
-    )
-
-    const completedAt = new Date().toISOString()
-    const { data: existing, error: existingError } = await adminClient
-      .from('learner_progress')
-      .select('status, started_at')
-      .eq('learner_id', parsedLearnerId.data)
-      .eq('module_id', parsedModuleId.data)
-      .maybeSingle()
-
-    if (existingError) throw existingError
-
-    if (existing?.status === 'completed') {
-      return { success: true, data: undefined }
-    }
-
-    const { error } = await adminClient
-      .from('learner_progress')
-      .upsert({
-        learner_id: parsedLearnerId.data,
-        module_id: parsedModuleId.data,
-        status: 'completed',
-        started_at: existing?.started_at || completedAt,
-        completed_at: completedAt,
-        marked_by: user.id,
-      }, { onConflict: 'learner_id,module_id' })
-
-    if (error) throw error
-
-    await logEvent(parsedLearnerId.data, 'module_completed', 'modules', parsedModuleId.data, {
-      marked_by: user.id,
-      learner_initiated: false,
+    const { supabase } = await requireAdmin()
+    const { error } = await supabase.rpc('set_module_completion', {
+      target_learner_id: parsedLearnerId.data,
+      target_module_id: parsedModuleId.data,
+      completed,
     })
+    if (error) {
+      if (error.code === '42501') throw new AuthorizationError('FORBIDDEN', 'Learner access denied')
+      throw error
+    }
 
     revalidatePath('/learner')
     revalidatePath('/learner/modules')
@@ -66,70 +42,21 @@ export async function markModuleComplete(learnerId: string, moduleId: string): P
     revalidatePath('/admin')
     revalidatePath('/admin/analytics')
     revalidatePath('/admin/tracking')
-    
+    revalidatePath('/admin/sessions', 'layout')
+
     return { success: true, data: undefined }
   } catch (err) {
-    console.error('[markModuleComplete]', err)
+    console.error(`[${scope}]`, err)
     return { success: false, error: actionError(err, 'Operation failed. Please try again.') }
   }
 }
 
+export async function markModuleComplete(learnerId: string, moduleId: string): Promise<ActionResult> {
+  return setModuleCompletion('markModuleComplete', learnerId, moduleId, true)
+}
+
 export async function unmarkModuleComplete(learnerId: string, moduleId: string): Promise<ActionResult> {
-  try {
-    const parsedLearnerId = uuidSchema.safeParse(learnerId)
-    const parsedModuleId = uuidSchema.safeParse(moduleId)
-    if (!parsedLearnerId.success || !parsedModuleId.success) {
-      return { success: false, error: 'Invalid learner or module ID.' }
-    }
-
-    const { adminClient, user } = await requireAssignedTeacherOrAdmin(
-      parsedLearnerId.data,
-      parsedModuleId.data
-    )
-
-    const { data: existing, error: existingError } = await adminClient
-      .from('learner_progress')
-      .select('status, started_at')
-      .eq('learner_id', parsedLearnerId.data)
-      .eq('module_id', parsedModuleId.data)
-      .maybeSingle()
-
-    if (existingError) throw existingError
-
-    if (!existing || existing.status !== 'completed') {
-      return { success: true, data: undefined }
-    }
-
-    const { error } = await adminClient
-      .from('learner_progress')
-      .update({
-        status: existing.started_at ? 'in_progress' : 'not_started',
-        completed_at: null,
-        marked_by: null,
-      })
-      .eq('learner_id', parsedLearnerId.data)
-      .eq('module_id', parsedModuleId.data)
-
-    if (error) throw error
-
-    await logEvent(parsedLearnerId.data, 'module_updated', 'modules', parsedModuleId.data, {
-      action: 'unmarked_complete',
-      unmarked_by: user.id,
-    })
-
-    revalidatePath('/learner')
-    revalidatePath('/learner/modules')
-    revalidatePath('/learner/progress')
-    revalidatePath(`/teacher/learners/${parsedLearnerId.data}`)
-    revalidatePath('/admin')
-    revalidatePath('/admin/analytics')
-    revalidatePath('/admin/tracking')
-    
-    return { success: true, data: undefined }
-  } catch (err) {
-    console.error('[unmarkModuleComplete]', err)
-    return { success: false, error: actionError(err, 'Operation failed. Please try again.') }
-  }
+  return setModuleCompletion('unmarkModuleComplete', learnerId, moduleId, false)
 }
 
 export async function markModuleInProgress(moduleId: string, skipRevalidate = false): Promise<ActionResult> {

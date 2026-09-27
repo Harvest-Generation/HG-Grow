@@ -34,20 +34,6 @@ export type Database = {
   }
   public: {
     Tables: {
-      module_teaching_permissions: {
-        Row: { id: string; user_id: string; module_id: string; granted_by: string; created_at: string }
-        Insert: { id?: string; user_id: string; module_id: string; granted_by: string; created_at?: string }
-        Update: { id?: string; user_id?: string; module_id?: string; granted_by?: string; created_at?: string }
-        Relationships: []
-      }
-
-      admin_permissions: {
-        Row: { id: string; user_id: string; permission: string; granted_by: string; created_at: string }
-        Insert: { id?: string; user_id: string; permission: string; granted_by: string; created_at?: string }
-        Update: { id?: string; user_id?: string; permission?: string; granted_by?: string; created_at?: string }
-        Relationships: []
-      }
-
       activity_logs: {
         Row: {
           created_at: string
@@ -86,98 +72,125 @@ export type Database = {
           },
         ]
       }
-      events: {
+      admin_permissions: {
         Row: {
-          id: string
-          name: string
-          module_id: string
-          created_by: string
           created_at: string
-          deleted_at: string | null
-          start_date: string | null
-          end_date: string | null
-          teacher_id: string | null
+          granted_by: string
+          id: string
+          permission: string
+          user_id: string
         }
         Insert: {
-          id?: string
-          name: string
-          module_id: string
-          created_by: string
           created_at?: string
-          deleted_at?: string | null
-          start_date?: string | null
-          end_date?: string | null
-          teacher_id?: string | null
+          granted_by: string
+          id?: string
+          permission: string
+          user_id: string
         }
         Update: {
-          id?: string
-          name?: string
-          module_id?: string
-          created_by?: string
           created_at?: string
-          deleted_at?: string | null
-          start_date?: string | null
-          end_date?: string | null
-          teacher_id?: string | null
+          granted_by?: string
+          id?: string
+          permission?: string
+          user_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "events_created_by_fkey"
+            foreignKeyName: "admin_permissions_granted_by_fkey"
+            columns: ["granted_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "admin_permissions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      categories: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+        }
+        Relationships: []
+      }
+      curriculum_sessions: {
+        Row: {
+          created_at: string
+          created_by: string
+          deleted_at: string | null
+          ends_at: string
+          id: string
+          legacy_teacher_id: string | null
+          module_id: string
+          starts_at: string
+          status: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          deleted_at?: string | null
+          ends_at: string
+          id?: string
+          legacy_teacher_id?: string | null
+          module_id: string
+          starts_at: string
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          deleted_at?: string | null
+          ends_at?: string
+          id?: string
+          legacy_teacher_id?: string | null
+          module_id?: string
+          starts_at?: string
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "curriculum_sessions_created_by_fkey"
             columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "events_teacher_id_fkey"
-            columns: ["teacher_id"]
+            foreignKeyName: "curriculum_sessions_legacy_teacher_id_fkey"
+            columns: ["legacy_teacher_id"]
             isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "events_module_id_fkey"
+            foreignKeyName: "curriculum_sessions_module_id_fkey"
             columns: ["module_id"]
             isOneToOne: false
             referencedRelation: "modules"
             referencedColumns: ["id"]
-          }
-        ]
-      }
-      event_attendances: {
-        Row: {
-          id: string
-          event_id: string
-          learner_id: string
-          joined_at: string
-        }
-        Insert: {
-          id?: string
-          event_id: string
-          learner_id: string
-          joined_at?: string
-        }
-        Update: {
-          id?: string
-          event_id?: string
-          learner_id?: string
-          joined_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "event_attendances_event_id_fkey"
-            columns: ["event_id"]
-            isOneToOne: false
-            referencedRelation: "events"
-            referencedColumns: ["id"]
           },
-          {
-            foreignKeyName: "event_attendances_learner_id_fkey"
-            columns: ["learner_id"]
-            isOneToOne: false
-            referencedRelation: "users"
-            referencedColumns: ["id"]
-          }
         ]
       }
       learner_profiles: {
@@ -226,58 +239,57 @@ export type Database = {
       }
       learner_progress: {
         Row: {
+          cohort_label: string | null
           completed_at: string | null
+          completion_method: string | null
           created_at: string
           id: string
+          last_reminded_at: string | null
           learner_id: string
           marked_by: string | null
           module_id: string
           notes: string | null
+          source_session_id: string | null
           started_at: string | null
           status: string
-          updated_at: string
           teacher_id: string | null
-          cohort_label: string | null
-          last_reminded_at: string | null
+          updated_at: string
         }
         Insert: {
+          cohort_label?: string | null
           completed_at?: string | null
+          completion_method?: string | null
           created_at?: string
           id?: string
+          last_reminded_at?: string | null
           learner_id: string
           marked_by?: string | null
           module_id: string
           notes?: string | null
+          source_session_id?: string | null
           started_at?: string | null
           status?: string
-          updated_at?: string
           teacher_id?: string | null
-          cohort_label?: string | null
-          last_reminded_at?: string | null
+          updated_at?: string
         }
         Update: {
+          cohort_label?: string | null
           completed_at?: string | null
+          completion_method?: string | null
           created_at?: string
           id?: string
+          last_reminded_at?: string | null
           learner_id?: string
           marked_by?: string | null
           module_id?: string
           notes?: string | null
+          source_session_id?: string | null
           started_at?: string | null
           status?: string
-          updated_at?: string
           teacher_id?: string | null
-          cohort_label?: string | null
-          last_reminded_at?: string | null
+          updated_at?: string
         }
         Relationships: [
-          {
-            foreignKeyName: "learner_progress_teacher_id_fkey"
-            columns: ["teacher_id"]
-            isOneToOne: false
-            referencedRelation: "users"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "learner_progress_learner_id_fkey"
             columns: ["learner_id"]
@@ -299,6 +311,66 @@ export type Database = {
             referencedRelation: "modules"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "learner_progress_source_session_fkey"
+            columns: ["source_session_id", "module_id"]
+            isOneToOne: false
+            referencedRelation: "curriculum_sessions"
+            referencedColumns: ["id", "module_id"]
+          },
+          {
+            foreignKeyName: "learner_progress_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      module_teaching_permissions: {
+        Row: {
+          created_at: string
+          granted_by: string
+          id: string
+          module_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          granted_by: string
+          id?: string
+          module_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          granted_by?: string
+          id?: string
+          module_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "module_teaching_permissions_granted_by_fkey"
+            columns: ["granted_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "module_teaching_permissions_module_id_fkey"
+            columns: ["module_id"]
+            isOneToOne: false
+            referencedRelation: "modules"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "module_teaching_permissions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
         ]
       }
       module_versions: {
@@ -308,6 +380,7 @@ export type Database = {
           file_size: number | null
           id: string
           is_current: boolean
+          language: string
           module_id: string
           storage_path: string
           uploaded_by: string | null
@@ -319,6 +392,7 @@ export type Database = {
           file_size?: number | null
           id?: string
           is_current?: boolean
+          language?: string
           module_id: string
           storage_path: string
           uploaded_by?: string | null
@@ -330,6 +404,7 @@ export type Database = {
           file_size?: number | null
           id?: string
           is_current?: boolean
+          language?: string
           module_id?: string
           storage_path?: string
           uploaded_by?: string | null
@@ -362,12 +437,12 @@ export type Database = {
           estimated_minutes: number | null
           id: string
           is_published: boolean
+          module_code: string | null
           module_order: number
+          parent_id: string | null
           reminder_days: number | null
           tags: string[] | null
           title: string
-          module_code: string | null
-          parent_id: string | null
           updated_at: string
         }
         Insert: {
@@ -379,12 +454,12 @@ export type Database = {
           estimated_minutes?: number | null
           id?: string
           is_published?: boolean
+          module_code?: string | null
           module_order?: number
+          parent_id?: string | null
           reminder_days?: number | null
           tags?: string[] | null
           title: string
-          module_code?: string | null
-          parent_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -396,12 +471,12 @@ export type Database = {
           estimated_minutes?: number | null
           id?: string
           is_published?: boolean
+          module_code?: string | null
           module_order?: number
+          parent_id?: string | null
           reminder_days?: number | null
           tags?: string[] | null
           title?: string
-          module_code?: string | null
-          parent_id?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -417,6 +492,208 @@ export type Database = {
             columns: ["parent_id"]
             isOneToOne: false
             referencedRelation: "modules"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reminder_deliveries: {
+        Row: {
+          attempts: number
+          claimed_at: string
+          created_at: string
+          error_message: string | null
+          failed_at: string | null
+          id: string
+          learner_progress_id: string
+          reminder_key: string
+          sent_at: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          attempts?: number
+          claimed_at?: string
+          created_at?: string
+          error_message?: string | null
+          failed_at?: string | null
+          id?: string
+          learner_progress_id: string
+          reminder_key: string
+          sent_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          attempts?: number
+          claimed_at?: string
+          created_at?: string
+          error_message?: string | null
+          failed_at?: string | null
+          id?: string
+          learner_progress_id?: string
+          reminder_key?: string
+          sent_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reminder_deliveries_learner_progress_id_fkey"
+            columns: ["learner_progress_id"]
+            isOneToOne: false
+            referencedRelation: "learner_progress"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      session_attendances: {
+        Row: {
+          attendance_method: string
+          completion_granted_at: string | null
+          created_at: string
+          id: string
+          learner_id: string
+          manual_recorded_at: string | null
+          recorded_by: string | null
+          scanned_at: string | null
+          session_id: string
+        }
+        Insert: {
+          attendance_method: string
+          completion_granted_at?: string | null
+          created_at?: string
+          id?: string
+          learner_id: string
+          manual_recorded_at?: string | null
+          recorded_by?: string | null
+          scanned_at?: string | null
+          session_id: string
+        }
+        Update: {
+          attendance_method?: string
+          completion_granted_at?: string | null
+          created_at?: string
+          id?: string
+          learner_id?: string
+          manual_recorded_at?: string | null
+          recorded_by?: string | null
+          scanned_at?: string | null
+          session_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "session_attendances_learner_id_fkey"
+            columns: ["learner_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "session_attendances_recorded_by_fkey"
+            columns: ["recorded_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "session_attendances_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "curriculum_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      session_qr_tokens: {
+        Row: {
+          created_at: string
+          created_by: string
+          expires_at: string
+          id: string
+          revoked_at: string | null
+          session_id: string
+          token_hash: string
+          valid_from: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          expires_at: string
+          id?: string
+          revoked_at?: string | null
+          session_id: string
+          token_hash: string
+          valid_from: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          expires_at?: string
+          id?: string
+          revoked_at?: string | null
+          session_id?: string
+          token_hash?: string
+          valid_from?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "session_qr_tokens_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "session_qr_tokens_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "curriculum_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      session_teachers: {
+        Row: {
+          admin_id: string
+          assigned_by: string | null
+          created_at: string
+          id: string
+          session_id: string
+        }
+        Insert: {
+          admin_id: string
+          assigned_by?: string | null
+          created_at?: string
+          id?: string
+          session_id: string
+        }
+        Update: {
+          admin_id?: string
+          assigned_by?: string | null
+          created_at?: string
+          id?: string
+          session_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "session_teachers_admin_id_fkey"
+            columns: ["admin_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "session_teachers_assigned_by_fkey"
+            columns: ["assigned_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "session_teachers_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "curriculum_sessions"
             referencedColumns: ["id"]
           },
         ]
@@ -564,9 +841,123 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      has_admin_permission: { Args: { requested_permission: string }; Returns: boolean }
+      add_session_attendees: {
+        Args: { learner_ids: string[]; target_session_id: string }
+        Returns: number
+      }
+      can_access_module_notes: {
+        Args: { target_module_id: string }
+        Returns: boolean
+      }
       can_teach_module: { Args: { target_module_id: string }; Returns: boolean }
-      is_super_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      can_view_session: {
+        Args: { target_session_id: string }
+        Returns: boolean
+      }
+      close_curriculum_session: {
+        Args: { final_status: string; target_session_id: string }
+        Returns: undefined
+      }
+      create_curriculum_session: {
+        Args: {
+          session_ends_at: string
+          session_starts_at: string
+          session_title: string
+          target_module_id: string
+          teacher_ids: string[]
+        }
+        Returns: string
+      }
+      get_my_module_completion: {
+        Args: { target_module_id: string }
+        Returns: Json
+      }
+      has_admin_permission: {
+        Args: { requested_permission: string }
+        Returns: boolean
+      }
+      is_active_app_user: { Args: { user_id?: string }; Returns: boolean }
+      is_admin: { Args: never; Returns: boolean }
+      is_assigned_teacher: {
+        Args: { target_learner_id: string }
+        Returns: boolean
+      }
+      is_session_manager: {
+        Args: { target_session_id: string }
+        Returns: boolean
+      }
+      is_session_teacher: {
+        Args: { target_session_id: string }
+        Returns: boolean
+      }
+      is_session_teacher_for_learner: {
+        Args: { target_learner_id: string; target_module_id: string }
+        Returns: boolean
+      }
+      is_session_teacher_of_learner: {
+        Args: { target_learner_id: string }
+        Returns: boolean
+      }
+      is_super_admin: { Args: never; Returns: boolean }
+      is_teacher: { Args: never; Returns: boolean }
+      issue_session_qr_token: {
+        Args: { target_session_id: string }
+        Returns: {
+          token: string
+          token_expires_at: string
+          token_id: string
+          token_valid_from: string
+        }[]
+      }
+      list_session_attendance_candidates: {
+        Args: { target_session_id: string }
+        Returns: {
+          candidate_email: string
+          candidate_id: string
+          candidate_name: string
+        }[]
+      }
+      list_session_teacher_candidates: {
+        Args: { target_module_id: string }
+        Returns: {
+          candidate_id: string
+          candidate_is_super_admin: boolean
+          candidate_name: string
+        }[]
+      }
+      log_activity_for_user: {
+        Args: {
+          activity: Database["public"]["Enums"]["activity_event"]
+          activity_metadata?: Json
+          target_entity_id?: string
+          target_entity_type?: string
+          target_user_id: string
+        }
+        Returns: string
+      }
+      revoke_session_qr_tokens: {
+        Args: { target_session_id: string }
+        Returns: number
+      }
+      scan_session_qr: { Args: { qr_token: string }; Returns: Json }
+      set_module_completion: {
+        Args: {
+          completed: boolean
+          target_learner_id: string
+          target_module_id: string
+        }
+        Returns: Json
+      }
+      update_curriculum_session: {
+        Args: {
+          session_ends_at: string
+          session_starts_at: string
+          session_title: string
+          target_session_id: string
+          teacher_ids: string[]
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       activity_event:
@@ -580,6 +971,13 @@ export type Database = {
         | "module_created"
         | "module_updated"
         | "pdf_uploaded"
+        | "session_created"
+        | "session_updated"
+        | "session_cancelled"
+        | "session_completed"
+        | "session_qr_generated"
+        | "session_qr_revoked"
+        | "session_attendance_recorded"
       whatsapp_status: "pending" | "sent" | "failed" | "delivered"
     }
     CompositeTypes: {
@@ -722,6 +1120,13 @@ export const Constants = {
         "module_created",
         "module_updated",
         "pdf_uploaded",
+        "session_created",
+        "session_updated",
+        "session_cancelled",
+        "session_completed",
+        "session_qr_generated",
+        "session_qr_revoked",
+        "session_attendance_recorded",
       ],
       whatsapp_status: ["pending", "sent", "failed", "delivered"],
     },

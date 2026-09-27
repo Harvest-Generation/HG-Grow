@@ -14,10 +14,14 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Plus, Search } from 'lucide-react'
-import { addLearnersToEvent } from '@/lib/actions/events.actions'
+import { useRouter } from 'next/navigation'
+import { addSessionAttendees } from '@/lib/actions/sessions.actions'
 import { toast } from 'sonner'
 
-export function AddLearnerToEventDialog({ eventId, availableLearners }: { eventId: string, availableLearners: any[] }) {
+type Learner = { id: string; full_name: string | null; email: string }
+
+export function AddSessionAttendeesDialog({ sessionId, availableLearners }: { sessionId: string, availableLearners: Learner[] }) {
+  const router = useRouter()
   const [open, setOpen] = useState(false)
   const [isPending, startTransition] = useTransition()
   const [selectedLearners, setSelectedLearners] = useState<Set<string>>(new Set())
@@ -45,13 +49,14 @@ export function AddLearnerToEventDialog({ eventId, availableLearners }: { eventI
     }
 
     startTransition(async () => {
-      const result = await addLearnersToEvent(eventId, Array.from(selectedLearners))
+      const result = await addSessionAttendees(sessionId, Array.from(selectedLearners))
       if (!result.success) {
         toast.error(result.error)
         return
       }
-      toast.success(`Successfully added ${selectedLearners.size} learner(s) to the event.`)
+      toast.success(`Recorded attendance for ${result.data.added} learner(s).`)
       setOpen(false)
+      router.refresh()
       setSelectedLearners(new Set())
       setSearchQuery('')
     })
@@ -61,13 +66,13 @@ export function AddLearnerToEventDialog({ eventId, availableLearners }: { eventI
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-8 px-3 bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm font-bold">
         <Plus className="w-4 h-4 mr-2" />
-        Add Learners
+        Add Attendees
       </DialogTrigger>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Add Learners to Event</DialogTitle>
+          <DialogTitle>Record Attendance</DialogTitle>
           <DialogDescription>
-            Select learners to manually mark their attendance for this event.
+            Manually record attendance for learners who could not scan. This does not complete the module.
           </DialogDescription>
         </DialogHeader>
 

@@ -3,7 +3,16 @@ import { notFound, redirect } from 'next/navigation'
 import { PdfViewerWrapper } from '@/components/modules/PdfViewerWrapper'
 import { ModuleViewTracker } from '@/components/modules/ModuleViewTracker'
 import { MarkCompleteButton } from '@/components/modules/MarkCompleteButton'
-import { TeacherPromptDialog } from '@/components/modules/TeacherPromptDialog'
+import { format } from 'date-fns'
+import { Lock, CheckCircle2 } from 'lucide-react'
+
+type CompletionProvenance = {
+  status: string
+  completed_at: string | null
+  completion_method: string | null
+  session: { id: string; title: string; starts_at: string } | null
+  teachers: string[]
+} | null
 
 export default async function LearnerModulePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -37,30 +46,17 @@ export default async function LearnerModulePage({ params }: { params: Promise<{ 
   const enVersion = currentVersions.find((v: any) => v.language === 'en')
   const zhVersion = currentVersions.find((v: any) => v.language === 'zh')
 
-  const { createAdminClient } = await import('@/lib/supabase/admin')
-  const adminClient = createAdminClient()
-
-  // Get assigned teacher specifically for this module
-  const { data: moduleProgress } = await adminClient
-    .from('learner_progress')
-    .select('teacher_id, teacher:users!learner_progress_teacher_id_fkey(full_name)')
-    .eq('learner_id', user.id)
-    .eq('module_id', id)
-    .maybeSingle()
-
-  const assignedTeacherId = moduleProgress?.teacher_id
-
-  // We no longer fallback to legacy teacher_assignments. 
-  // If this specific module doesn't have a teacher, they MUST select one.
-
-  const { getTeachersList } = await import('@/lib/actions/teacher.actions')
-  const result = await getTeachersList(id)
-  const teachers = result.success ? result.data : []
+  // Server-side gate (same rule as storage RLS and the signed-URL route):
+  // study notes unlock only after the learner completes the module.
+  const [{ data: notesUnlocked }, { data: completion }] = await Promise.all([
+    supabase.rpc('can_access_module_notes', { target_module_id: moduleData.id }),
+    supabase.rpc('get_my_module_completion', { target_module_id: moduleData.id }),
+  ])
+  const provenance = completion as unknown as CompletionProvenance
 
   return (
     <div className="max-w-4xl mx-auto py-12 px-6 sm:px-8">
       <ModuleViewTracker moduleId={moduleData.id} />
-      <TeacherPromptDialog teachers={teachers} defaultOpen={!assignedTeacherId} moduleId={moduleData.id} />
       <div className="mb-10 text-center flex flex-col items-center">
         <h1 className="text-4xl font-extrabold text-slate-800 tracking-tight mb-4 flex items-center justify-center gap-3 flex-wrap">
           {moduleData.module_code && (
@@ -94,9 +90,28 @@ export default async function LearnerModulePage({ params }: { params: Promise<{ 
         </div>
       </div>
 
+      {provenance?.status === 'completed' && provenance.session && (
+        <div className="mb-6 flex items-start gap-3 rounded-2xl border border-emerald-100 bg-emerald-50/60 p-5 text-sm text-emerald-900">
+          <CheckCircle2 className="w-5 h-5 mt-0.5 shrink-0 text-emerald-600" />
+          <p>
+            Completed through <strong>{provenance.session.title}</strong> on {format(new Date(provenance.session.starts_at), 'd MMM yyyy')}
+            {provenance.teachers.length > 0 && <> · Taught by {provenance.teachers.join(', ')}</>}
+          </p>
+        </div>
+      )}
+
       <div className="bg-white rounded-2xl sm:rounded-xl shadow-sm border p-2 sm:p-8 overflow-hidden">
-        {(enVersion || zhVersion) ? (
-          <PdfViewerWrapper enPath={enVersion?.storage_path} zhPath={zhVersion?.storage_path} moduleId={moduleData.id} moduleTitle={moduleData.title} teachers={teachers} defaultTeacherId={assignedTeacherId || ''} />
+        <h2 className="sr-only">Study Notes</h2>
+        {!notesUnlocked ? (
+          <div className="text-center py-20 flex flex-col items-center">
+            <div className="p-4 rounded-full bg-slate-100 mb-4">
+              <Lock className="w-8 h-8 text-slate-500" />
+            </div>
+            <h3 className="text-xl font-bold text-slate-800">Study Notes</h3>
+            <p className="mt-3 text-slate-500 max-w-md">Locked — available after attendance. Scan the session QR code in class to unlock.</p>
+          </div>
+        ) : (enVersion || zhVersion) ? (
+          <PdfViewerWrapper enPath={enVersion?.storage_path} zhPath={zhVersion?.storage_path} moduleId={moduleData.id} moduleTitle={moduleData.title} />
         ) : (
             <div className="text-center py-20 flex flex-col items-center">
               <h3 className="text-xl font-bold text-slate-800">No content available</h3>

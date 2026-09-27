@@ -12,7 +12,7 @@ function compile(source, dependencies) {
   return exports
 }
 const roles = compile(read('roles'), {})
-function authorization(role, { active = true, permissions = [], modules = [], assigned = true } = {}) {
+function authorization(role, { active = true, permissions = [], modules = [], assigned = true, sessionTaught = false } = {}) {
   const profile = { id: 'actor', email: 'actor@test.invalid', role, is_active: active, deleted_at: null }
   let serviceClients = 0
   const client = {
@@ -24,7 +24,9 @@ function authorization(role, { active = true, permissions = [], modules = [], as
       }
       return chain
     },
-    rpc: async (name, args) => ({ data: active && (role === 'super_admin' || (role === 'admin' &&
+    rpc: async (name, args) => name.startsWith('is_session_teacher_')
+      ? { data: active && role === 'admin' && sessionTaught && (!args.target_module_id || modules.includes(args.target_module_id)), error: null }
+      : ({ data: active && (role === 'super_admin' || (role === 'admin' &&
       (name === 'has_admin_permission' ? permissions.includes(args.requested_permission) : modules.includes(args.target_module_id)))) }),
   }
   const api = compile(read('authorization'), {
@@ -109,4 +111,16 @@ test('role-changing server action rejects Learners and normal Admins before serv
     assert.equal(result.success, false)
     assert.equal(serviceCalls, 0)
   }
+})
+
+test('session teachers are recognised without a legacy teacher assignment', async () => {
+  const sessionTeacher = authorization('admin', { modules: ['allowed'], assigned: false, sessionTaught: true }).api
+  await sessionTeacher.requireAssignedTeacherOrAdmin('learner', 'allowed')
+  await sessionTeacher.requireAssignedTeacherOrAdmin('learner')
+  await sessionTeacher.requireSelfOrAssignedTeacherOrAdmin('learner')
+  await assert.rejects(sessionTeacher.requireAssignedTeacherOrAdmin('learner', 'other'), /teaching permission/)
+  const unrelated = authorization('admin', { modules: ['allowed'], assigned: false }).api
+  await assert.rejects(unrelated.requireAssignedTeacherOrAdmin('learner'), /Learner access denied/)
+  const learner = authorization('user', { assigned: false, sessionTaught: true }).api
+  await assert.rejects(learner.requireAssignedTeacherOrAdmin('learner'))
 })

@@ -48,7 +48,7 @@ const NAV_ITEMS = {
   super_admin: [
     { name: 'Summary', href: '/admin', icon: LayoutDashboard },
     { name: 'Curriculum', href: '/admin/modules', icon: BookOpen },
-    { name: 'Events', href: '/admin/events', icon: Calendar },
+    { name: 'Sessions', href: '/admin/sessions', icon: Calendar },
     { name: 'Members', href: '/admin/users', icon: Users },
     { name: 'Tracking', href: '/admin/tracking', icon: BarChart3 },
     { name: 'Analytics', href: '/admin/analytics', icon: Sparkles },
@@ -58,7 +58,7 @@ const NAV_ITEMS = {
     { name: 'Administration', href: '/teacher/administration', icon: Settings },
     { name: 'Summary', href: '/teacher', icon: LayoutDashboard },
     { name: 'Assigned', href: '/teacher/learners', icon: GraduationCap },
-    { name: 'Events', href: '/teacher/events', icon: Calendar },
+    { name: 'Sessions', href: '/admin/sessions', icon: Calendar },
     { name: 'My Learning', href: '/learner', icon: BookMarked },
     { name: 'My Modules', href: '/learner/modules', icon: BookOpen },
     { name: 'My Progress', href: '/learner/progress', icon: TrendingUp },

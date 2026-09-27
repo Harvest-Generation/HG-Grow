@@ -38,7 +38,7 @@ Before restoring teaching/session workflows, Super Admins must explicitly grant 
 
 ## Phase 2
 
-Consider route/helper/table terminology cleanup, finer report scopes, a dedicated export UI (the server export action is already gated), transactional database RPCs for additional service-role workflows, and richer grant audit history.
+Implemented in [phase2-curriculum-sessions.md](phase2-curriculum-sessions.md): `events` became `curriculum_sessions` with session-scoped teachers, hashed QR check-in and atomic attendance/completion. Still to consider: route/helper/table terminology cleanup, finer report scopes, a dedicated export UI (the server export action is already gated), transactional database RPCs for additional service-role workflows, and richer grant audit history.
 
 ## Release acceptance safeguards
 
