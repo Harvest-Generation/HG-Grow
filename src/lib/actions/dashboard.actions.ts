@@ -1,6 +1,6 @@
 'use server'
 
-import { createServerClient } from '@/lib/supabase/server'
+import { requirePermission } from '@/lib/auth/authorization'
 import { createAdminClient } from '@/lib/supabase/admin'
 import type { Json } from '@/lib/types/database.types'
 import type { ActionResult, ActivityEvent } from '@/lib/types/app.types'
@@ -69,18 +69,8 @@ function isLearnerOriginated(event: ActivityEvent, metadata: Json | null) {
 
 export async function getDashboardStats(): Promise<ActionResult<DashboardStats>> {
   try {
-    const supabase = await createServerClient()
-    const { data: { user }, error: userError } = await supabase.auth.getUser()
-    if (userError || !user) return { success: false, error: 'Unauthenticated' }
+    await requirePermission('view_analytics')
 
-    const { data: caller, error: callerError } = await supabase
-      .from('users')
-      .select('role')
-      .eq('id', user.id)
-      .single()
-    if (callerError || caller?.role !== 'admin') {
-      return { success: false, error: 'Unauthorized' }
-    }
 
     const admin = createAdminClient()
     const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
@@ -119,7 +109,7 @@ export async function getDashboardStats(): Promise<ActionResult<DashboardStats>>
       admin
         .from('users')
         .select('id, full_name')
-        .eq('role', 'teacher')
+        .eq('role', 'admin')
         .eq('is_active', true)
         .is('deleted_at', null),
       admin

@@ -1,3 +1,4 @@
+import { createServerClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
 import { MarkCompleteButton } from '@/components/modules/MarkCompleteButton'
 import { ArrowLeft, BookOpen, Sparkles, Mail, Users } from 'lucide-react'
@@ -27,20 +28,13 @@ export default async function LearnerDetailPage({ params }: { params: Promise<{ 
 
     if (!learner) return notFound()
 
-    // Get joined events to derive cohort
-    const { data: attendances } = await adminClient
-      .from('event_attendances')
-      .select('events(name)')
-      .eq('learner_id', id)
-      
-    const joinedEvents = Array.from(new Set(
-      (attendances || [])
-        .map((a: any) => a.events?.name)
-        .filter(Boolean)
-    ))
-    const cohortText = joinedEvents.length > 0 ? joinedEvents.join(', ') : 'No Cohort'
+    // A cohort is a permanent learner attribute; attended sessions are not cohorts.
+    const profile = Array.isArray(learner.learner_profiles) ? learner.learner_profiles[0] : learner.learner_profiles
+    const cohortText = profile?.cohort_label || 'No Cohort'
 
-    const { data: progress } = await adminClient
+    // Progress visibility is module-scoped by RLS even for globally assigned learners.
+    const supabase = await createServerClient()
+    const { data: progress } = await supabase
       .from('learner_progress')
       .select('*, modules(title)')
       .eq('learner_id', id)

@@ -1,6 +1,6 @@
 'use server'
 
-import { createServerClient } from '@/lib/supabase/server'
+import { requireActiveUser } from '@/lib/auth/authorization'
 import { logEvent } from './activity.actions'
 import type { ActionResult } from '@/lib/types/app.types'
 
@@ -33,9 +33,7 @@ export interface LearnerDashboardData {
 
 export async function getLearnerDashboardData(): Promise<ActionResult<LearnerDashboardData>> {
   try {
-    const supabase = await createServerClient()
-    const { data: { user }, error: userError } = await supabase.auth.getUser()
-    if (userError || !user) return { success: false, error: 'Unauthenticated' }
+    const { supabase, user } = await requireActiveUser()
 
     const userId = user.id
 

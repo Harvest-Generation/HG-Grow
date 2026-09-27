@@ -11,9 +11,9 @@ VALUES
   ('00000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000000', 'john@example.com', crypt('Admin@1234', gen_salt('bf')), NOW(), '{"full_name":"John Tan"}'),
   ('00000000-0000-0000-0000-000000000004', '00000000-0000-0000-0000-000000000000', 'mary@example.com', crypt('Admin@1234', gen_salt('bf')), NOW(), '{"full_name":"Mary Wong"}');
 
--- Update the public.users roles since the trigger handles the insert but defaults to 'learner'
-UPDATE public.users SET role = 'admin' WHERE id = '00000000-0000-0000-0000-000000000001';
-UPDATE public.users SET role = 'teacher' WHERE id = '00000000-0000-0000-0000-000000000002';
+-- Update the public.users roles since the trigger handles the insert but defaults to 'user'
+UPDATE public.users SET role = 'super_admin' WHERE id = '00000000-0000-0000-0000-000000000001';
+UPDATE public.users SET role = 'admin' WHERE id = '00000000-0000-0000-0000-000000000002';
 
 -- Assign teacher to learners
 INSERT INTO public.teacher_assignments (teacher_id, learner_id, assigned_by) VALUES
@@ -27,3 +27,10 @@ INSERT INTO public.modules (title, description, category, module_order, estimate
   ('Prayer & Worship',  'Developing a personal prayer and worship life.',        'Discipleship', 3, 45, TRUE),
   ('The Holy Spirit',   'The person and work of the Holy Spirit.',               'Discipleship', 4, 60, TRUE),
   ('Church & Community','Understanding the role of the local church.',           'Community',   5, 30, TRUE);
+
+-- Explicit grants for the local demonstration Admin only (not a production backfill).
+INSERT INTO public.admin_permissions (user_id, permission, granted_by) VALUES
+  ('00000000-0000-0000-0000-000000000002', 'manage_sessions', '00000000-0000-0000-0000-000000000001');
+INSERT INTO public.module_teaching_permissions (user_id, module_id, granted_by)
+SELECT '00000000-0000-0000-0000-000000000002', id, '00000000-0000-0000-0000-000000000001'
+FROM public.modules;

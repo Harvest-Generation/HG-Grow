@@ -1,3 +1,5 @@
+import 'server-only'
+
 /**
  * Service-role Supabase client — SERVER ONLY.
  * NEVER import this in a Client Component or expose SUPABASE_SERVICE_ROLE_KEY to the browser.

@@ -1,5 +1,7 @@
 'use server'
 
+import { isAdmin } from '@/lib/auth/roles'
+
 import { createServerClient } from '@/lib/supabase/server'
 import { subDays, formatDistanceToNow } from 'date-fns'
 import type { ActionResult } from '@/lib/types/app.types'
@@ -175,7 +177,7 @@ export async function getTeacherDashboardData(): Promise<ActionResult<TeacherDas
   }
 }
 
-export async function getTeachersList(): Promise<ActionResult<{ id: string; full_name: string | null }[]>> {
+export async function getTeachersList(moduleId?: string): Promise<ActionResult<{ id: string; full_name: string | null }[]>> {
   try {
     const { user } = await requireActiveUser()
 
@@ -185,7 +187,7 @@ export async function getTeachersList(): Promise<ActionResult<{ id: string; full
     const { data, error } = await adminClient
       .from('users')
       .select('id, full_name')
-      .eq('role', 'teacher')
+      .in('role', ['admin', 'super_admin'])
       .eq('is_active', true)
       .is('deleted_at', null)
       .neq('id', user.id)
@@ -193,6 +195,17 @@ export async function getTeachersList(): Promise<ActionResult<{ id: string; full
 
     if (error) throw error
 
+    if (moduleId) {
+      const parsed = uuidSchema.parse(moduleId)
+      const { data: grants, error: grantError } = await adminClient.from('module_teaching_permissions')
+        .select('user_id').eq('module_id', parsed)
+      if (grantError) throw grantError
+      const { data: superAdmins, error: superError } = await adminClient.from('users')
+        .select('id').eq('role', 'super_admin').eq('is_active', true).is('deleted_at', null)
+      if (superError) throw superError
+      const allowed = new Set([...(grants || []).map(row => row.user_id), ...(superAdmins || []).map(row => row.id)])
+      return { success: true, data: (data || []).filter(teacher => allowed.has(teacher.id)) }
+    }
     return { success: true, data: data || [] }
   } catch (err) {
     console.error('[getTeachersList]', err)
@@ -222,8 +235,15 @@ export async function autoAssignTeacher(teacherId: string, moduleId?: string): P
       .maybeSingle()
 
     if (teacherError) throw teacherError
-    if (!teacher || teacher.role !== 'teacher' || !teacher.is_active || teacher.deleted_at) {
+    if (!teacher || !isAdmin(teacher.role) || !teacher.is_active || teacher.deleted_at) {
       return { success: false, error: 'Selected teacher is not available.' }
+    }
+
+    if (parsedModuleId.data && teacher.role !== 'super_admin') {
+      const { data: grant, error: grantError } = await adminClient.from('module_teaching_permissions')
+        .select('id').eq('user_id', teacher.id).eq('module_id', parsedModuleId.data).maybeSingle()
+      if (grantError) throw grantError
+      if (!grant) return { success: false, error: 'Selected Admin cannot teach this module.' }
     }
 
     // Ensure the teacher-learner relationship is active in teacher_assignments

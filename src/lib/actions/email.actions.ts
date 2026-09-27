@@ -1,6 +1,6 @@
 'use server'
 
-import { createServerClient } from '@/lib/supabase/server'
+import { requireAssignedTeacherOrAdmin, requireModuleTeachingPermission } from '@/lib/auth/authorization'
 import { sendStudyNoteEmail } from '@/lib/email/brevo'
 import { logEvent } from './activity.actions'
 import type { ActionResult } from '@/lib/types/app.types'
@@ -8,19 +8,21 @@ import type { ActionResult } from '@/lib/types/app.types'
 export async function sendModuleEmail(learnerId: string, moduleId: string): Promise<ActionResult<void>> {
   try {
     // 1. Authenticate + authorize (admin or teacher only)
-    const supabase = await createServerClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return { success: false, error: 'Unauthenticated' }
+    const { supabase, user } = await requireModuleTeachingPermission(moduleId)
+    const { adminClient } = await requireAssignedTeacherOrAdmin(learnerId, moduleId)
 
-    const { data: caller } = await supabase
-      .from('users')
-      .select('role')
-      .eq('id', user.id)
-      .single()
-
-    if (!caller || (caller.role !== 'admin' && caller.role !== 'teacher')) {
-      return { success: false, error: 'Unauthorized' }
+    // Study notes are completion-gated; emailing them must not bypass the lock.
+    const { data: progress, error: progressError } = await adminClient
+      .from('learner_progress')
+      .select('status')
+      .eq('learner_id', learnerId)
+      .eq('module_id', moduleId)
+      .maybeSingle()
+    if (progressError) throw progressError
+    if (progress?.status !== 'completed') {
+      return { success: false, error: 'Study notes unlock after the learner completes this module.' }
     }
+
 
     // 2. Fetch learner email and name
     const { data: learner, error: userError } = await supabase

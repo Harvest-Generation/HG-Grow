@@ -1,6 +1,6 @@
 'use server'
 
-import { createServerClient } from '@/lib/supabase/server'
+import { requirePermission } from '@/lib/auth/authorization'
 import { createAdminClient } from '@/lib/supabase/admin'
 import type { Json } from '@/lib/types/database.types'
 import type { ActionResult, ActivityEvent } from '@/lib/types/app.types'
@@ -68,19 +68,8 @@ function isLearnerOriginatedActivity(event: ActivityEvent, metadata: Json | null
 
 export async function getAdminAnalytics(): Promise<ActionResult<AnalyticsData>> {
   try {
-    const supabase = await createServerClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return { success: false, error: 'Unauthenticated' }
+    await requirePermission('view_analytics')
 
-    const { data: caller, error: callerError } = await supabase
-      .from('users')
-      .select('role')
-      .eq('id', user.id)
-      .single()
-
-    if (callerError || caller?.role !== 'admin') {
-      return { success: false, error: 'Unauthorized' }
-    }
 
     // Use the service client only after authorization so analytics are not
     // silently truncated by row-level policies.
@@ -127,15 +116,15 @@ export async function getAdminAnalytics(): Promise<ActionResult<AnalyticsData>> 
       admin
         .from('users')
         .select('id, full_name')
-        .in('role', ['teacher', 'admin'])
+        .in('role', ['admin', 'super_admin'])
         .eq('is_active', true)
         .is('deleted_at', null),
       admin
-        .from('events')
+        .from('curriculum_sessions')
         .select('id', { count: 'exact' })
         .is('deleted_at', null),
       admin
-        .from('event_attendances')
+        .from('session_attendances')
         .select('id', { count: 'exact' }),
     ])
 
@@ -296,5 +285,14 @@ export async function getAdminAnalytics(): Promise<ActionResult<AnalyticsData>> 
   } catch (err) {
     console.error('[getAdminAnalytics]', err)
     return { success: false, error: 'Failed to load analytics' }
+  }
+}
+
+export async function exportAnalytics(): Promise<ActionResult<AnalyticsData>> {
+  try {
+    await requirePermission('export_analytics')
+    return await getAdminAnalytics()
+  } catch {
+    return { success: false, error: 'Analytics export permission required' }
   }
 }

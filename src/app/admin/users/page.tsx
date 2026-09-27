@@ -1,8 +1,11 @@
+import { requirePermission } from '@/lib/auth/authorization'
 import { createServerClient } from '@/lib/supabase/server'
 import { CreateUserDialog } from '@/components/admin/CreateUserDialog'
 import { UserManagementTable } from '@/components/admin/UserManagementTable'
 
 export default async function UsersPage() {
+  const { user: actor } = await requirePermission('manage_users')
+
   const supabase = await createServerClient()
   const { data: users } = await supabase
     .from('users')
@@ -24,15 +27,15 @@ export default async function UsersPage() {
             User Management
           </h2>
           <p className="text-muted-foreground text-lg">
-            Create and manage learners, teachers, and admins.
+            Create and manage Learners, Admins, and Super Admins.
           </p>
         </div>
         <div className="w-full md:w-auto">
-          <CreateUserDialog />
+          <CreateUserDialog canManageAdmins={actor.role === 'super_admin'} />
         </div>
       </div>
 
-      <UserManagementTable initialUsers={users as any[]} />
+      <UserManagementTable initialUsers={users as any[]} canManageAdmins={actor.role === 'super_admin'} />
     </div>
   )
 }

@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button'
 import { QrCode, X, Loader2 } from 'lucide-react'
 import { Scanner } from '@yudiel/react-qr-scanner'
 import { useRouter } from 'next/navigation'
+import { toast } from 'sonner'
+import { parseScannedQr } from '@/lib/sessions/qr'
 
 export function InAppQrScanner() {
   const [open, setOpen] = useState(false)
@@ -14,20 +16,15 @@ export function InAppQrScanner() {
 
   function handleScan(text: string) {
     if (isProcessing) return
-    
-    // We expect a URL like: https://lms.harvestgen.org/enroll?eventId=123
-    try {
-      const url = new URL(text)
-      const eventId = url.searchParams.get('eventId')
-      
-      if (eventId) {
-        setIsProcessing(true)
-        // Redirect to the enroll route which handles the logic
-        router.push(`/enroll?eventId=${eventId}`)
-      }
-    } catch (e) {
-      // Ignore invalid QR codes quietly
+    const scanned = parseScannedQr(text)
+    if (scanned.kind === 'check-in') {
+      setIsProcessing(true)
+      // Always an internal route: a foreign QR cannot navigate the learner away.
+      router.push(scanned.path)
+    } else if (scanned.kind === 'legacy') {
+      toast.error('This is an old QR code. Please scan the check-in code on the teacher\'s screen.')
     }
+    // Other codes are ignored quietly so scanning continues.
   }
 
   return (
@@ -37,7 +34,7 @@ export function InAppQrScanner() {
         className="w-full sm:w-auto h-12 px-6 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow-lg shadow-indigo-600/20 transition-all hover:scale-105 hover:-translate-y-0.5 active:scale-95"
       >
         <QrCode className="w-5 h-5 mr-2" />
-        Join Session
+        Check In
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
@@ -49,7 +46,7 @@ export function InAppQrScanner() {
                 Scan QR Code
               </DialogTitle>
               <DialogDescription className="text-sm text-slate-500 font-medium">
-                Point your camera at the teacher's screen to join.
+                Point your camera at the session QR code to check in.
               </DialogDescription>
             </DialogHeader>
           </div>
@@ -58,7 +55,7 @@ export function InAppQrScanner() {
             {isProcessing ? (
               <div className="flex flex-col items-center gap-4 text-white z-10">
                 <Loader2 className="w-10 h-10 animate-spin text-indigo-400" />
-                <p className="font-bold tracking-tight">Joining session...</p>
+                <p className="font-bold tracking-tight">Checking in...</p>
               </div>
             ) : (
               <div className="w-full h-full relative">

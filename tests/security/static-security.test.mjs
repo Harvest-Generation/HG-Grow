@@ -9,7 +9,8 @@ const rlsMigration = read('supabase/migrations/20260823001000_database_truth_rls
 const teacherActions = read('src/lib/actions/teacher.actions.ts')
 const progressActions = read('src/lib/actions/progress.actions.ts')
 const profileActions = read('src/lib/actions/profile.actions.ts')
-const eventsActions = read('src/lib/actions/events.actions.ts')
+const sessionsActions = read('src/lib/actions/sessions.actions.ts')
+const phase2Migration = read('supabase/migrations/20260927150100_phase2_curriculum_sessions.sql')
 const authActions = read('src/lib/actions/auth.actions.ts')
 const signedUrlRoute = read('src/app/api/storage/signed-url/route.ts')
 const cronRoute = read('src/app/api/cron/reminders/route.ts')
@@ -31,14 +32,16 @@ test('auth trigger ignores user-supplied role metadata', () => {
 })
 
 test('teacher selection lists only existing active teachers and never promotes selected users', () => {
-  assert.match(teacherActions, /\.eq\('role', 'teacher'\)/)
-  assert.match(teacherActions, /teacher\.role !== 'teacher'/)
+  assert.match(teacherActions, /\.in\('role', \['admin', 'super_admin'\]\)/)
+  assert.match(teacherActions, /!isAdmin\(teacher\.role\)/)
   assert.doesNotMatch(teacherActions, /\.update\(\{\s*role:\s*'teacher'/)
   assert.doesNotMatch(teacherActions, /Upgrade role if necessary/)
 })
 
 test('progress completion is restricted to assigned teacher or admin', () => {
-  assert.match(progressActions, /requireAssignedTeacherOrAdmin\(/)
+  // Authorization, write and audit happen atomically in set_module_completion.
+  assert.match(progressActions, /rpc\('set_module_completion'/)
+  assert.match(phase2Migration, /CREATE FUNCTION public\.set_module_completion[\s\S]*public\.is_assigned_teacher\(target_learner_id\)[\s\S]*'manual_admin'/)
   assert.doesNotMatch(progressActions, /learnerId === user\.id \|\| caller\?\.role === 'admin' \|\| caller\?\.role === 'teacher'/)
   assert.match(learnerModulePage, /currentStatus = progressData\?\.status \|\| 'not_started'/)
   assert.match(learnerModulePage, /readOnly/)
@@ -51,10 +54,13 @@ test('profile detail action requires self, assigned teacher, or admin authorizat
 })
 
 test('events enforce event-manager authorization for privileged mutations', () => {
-  assert.match(eventsActions, /requireEventManager\(parsedEventId\.data\)/)
-  assert.match(eventsActions, /One or more learners are not eligible/)
-  assert.match(eventsActions, /\.eq\('role', 'learner'\)/)
-  assert.match(eventsActions, /public|requireActiveUser/)
+  for (const rpc of ['update_curriculum_session', 'close_curriculum_session', 'issue_session_qr_token',
+    'revoke_session_qr_tokens', 'add_session_attendees']) {
+    assert.match(sessionsActions, new RegExp(`requireSessionManager\\(parsedSessionId\\)[\\s\\S]*?rpc\\('${rpc}'`))
+  }
+  assert.match(phase2Migration, /One or more learners are not eligible/)
+  assert.match(phase2Migration, /role = 'user' AND is_active AND deleted_at IS NULL/)
+  assert.match(sessionsActions, /requireActiveUser/)
 })
 
 test('storage signed URL endpoint validates module-version ownership of paths', () => {
@@ -62,7 +68,8 @@ test('storage signed URL endpoint validates module-version ownership of paths', 
   assert.match(signedUrlRoute, /path\.startsWith\('modules\/'\)/)
   assert.match(signedUrlRoute, /\.from\('module_versions'\)/)
   assert.match(signedUrlRoute, /\.eq\('storage_path', path\)/)
-  assert.match(signedUrlRoute, /moduleData\.is_published/)
+  assert.match(signedUrlRoute, /rpc\('can_access_module_notes'/)
+  assert.doesNotMatch(signedUrlRoute, /createAdminClient/)
 })
 
 test('cron endpoint fails closed without CRON_SECRET', () => {
@@ -97,6 +104,7 @@ test('activity logging uses constrained RPC instead of arbitrary direct inserts'
   assert.match(rlsMigration, /CREATE OR REPLACE FUNCTION public\.log_activity_for_user/)
   assert.match(rlsMigration, /not authorized to log activity for target user/)
   assert.match(activityActions, /log_activity_for_user/)
+  assert.match(activityActions, /supabase\.rpc\.bind\(supabase\)/)
   assert.doesNotMatch(activityActions, /\.from\('activity_logs'\)\.insert/)
 })
 

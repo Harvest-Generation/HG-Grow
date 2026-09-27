@@ -1,5 +1,7 @@
 'use client'
 
+import { roleHome, ROLE_LABELS } from '@/lib/auth/roles'
+
 import React, { useTransition, useMemo } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
@@ -43,25 +45,26 @@ interface AppLayoutProps {
 }
 
 const NAV_ITEMS = {
-  admin: [
+  super_admin: [
     { name: 'Summary', href: '/admin', icon: LayoutDashboard },
     { name: 'Curriculum', href: '/admin/modules', icon: BookOpen },
-    { name: 'Events', href: '/admin/events', icon: Calendar },
+    { name: 'Sessions', href: '/admin/sessions', icon: Calendar },
     { name: 'Members', href: '/admin/users', icon: Users },
     { name: 'Tracking', href: '/admin/tracking', icon: BarChart3 },
     { name: 'Analytics', href: '/admin/analytics', icon: Sparkles },
     { name: 'Settings', href: '/admin/settings', icon: Settings },
   ],
-  teacher: [
+  admin: [
+    { name: 'Administration', href: '/teacher/administration', icon: Settings },
     { name: 'Summary', href: '/teacher', icon: LayoutDashboard },
     { name: 'Assigned', href: '/teacher/learners', icon: GraduationCap },
-    { name: 'Events', href: '/teacher/events', icon: Calendar },
+    { name: 'Sessions', href: '/admin/sessions', icon: Calendar },
     { name: 'My Learning', href: '/learner', icon: BookMarked },
     { name: 'My Modules', href: '/learner/modules', icon: BookOpen },
     { name: 'My Progress', href: '/learner/progress', icon: TrendingUp },
     { name: 'Settings', href: '/learner/settings', icon: Settings },
   ],
-  learner: [
+  user: [
     { name: 'Today', href: '/learner', icon: LayoutDashboard },
     { name: 'Modules', href: '/learner/modules', icon: BookOpen },
     { name: 'Progress', href: '/learner/progress', icon: Sparkles },
@@ -96,7 +99,7 @@ export function AppLayout({ children, user }: AppLayoutProps) {
   const renderSidebar = () => (
     <div className="flex flex-col h-full bg-white border-r border-slate-100/80 relative z-20">
       <div className="px-10 py-12">
-        <Link href={`/${user.role}`} className="flex items-center gap-3 group transition-all hover:opacity-90">
+        <Link href={roleHome(user.role)} className="flex items-center gap-3 group transition-all hover:opacity-90">
           <div className="relative group-hover:scale-105 transition-transform duration-300">
             <Image src="/hg-logo.png" alt="Harvest Generation" width={40} height={40} className="object-cover drop-shadow-md rounded-xl" />
           </div>
@@ -157,7 +160,7 @@ export function AppLayout({ children, user }: AppLayoutProps) {
           </div>
           <div className="flex-1 min-w-0">
             <p className="text-xs font-medium text-primary truncate tracking-tight">{user.full_name || 'System User'}</p>
-            <p className="text-[9px] text-muted-foreground uppercase tracking-widest font-medium truncate">{user.role}</p>
+            <p className="text-[9px] text-muted-foreground uppercase tracking-widest font-medium truncate">{ROLE_LABELS[user.role]}</p>
           </div>
         </div>
         <button 
@@ -186,7 +189,7 @@ export function AppLayout({ children, user }: AppLayoutProps) {
       )}>
         {/* Mobile Header */}
         <header className="lg:hidden flex items-center justify-between h-16 px-4 md:px-6 border-b border-slate-100 sticky top-0 bg-white/95 backdrop-blur-md z-30">
-          <Link href={`/${user.role}`} className="flex items-center gap-2 group">
+          <Link href={roleHome(user.role)} className="flex items-center gap-2 group">
             <div className="relative group-hover:scale-105 transition-transform duration-300">
               <Image src="/hg-logo.png" alt="Harvest Generation" width={28} height={28} className="object-cover drop-shadow-sm rounded-lg" />
             </div>

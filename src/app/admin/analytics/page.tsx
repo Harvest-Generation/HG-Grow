@@ -1,3 +1,4 @@
+import { requirePermission } from '@/lib/auth/authorization'
 import { getAdminAnalytics } from '@/lib/actions/analytics.actions'
 import {
   Activity,
@@ -17,6 +18,8 @@ function formatNumber(value: number) {
 }
 
 export default async function AnalyticsDashboard() {
+  await requirePermission('view_analytics')
+
   const result = await getAdminAnalytics()
 
   if (!result.success) {

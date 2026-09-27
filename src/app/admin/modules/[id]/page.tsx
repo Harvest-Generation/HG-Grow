@@ -1,3 +1,4 @@
+import { requirePermission } from '@/lib/auth/authorization'
 import { createServerClient as createClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
 import { cn } from '@/lib/utils'
@@ -10,6 +11,8 @@ import { CreateModuleDialog } from '@/components/admin/CreateModuleDialog'
 import { ModuleEnrollmentsTable } from '@/components/admin/ModuleEnrollmentsTable'
 
 export default async function ModuleDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  await requirePermission('manage_curriculum')
+
   const { id } = await params
   const supabase = await createClient()
   const { data: module } = await supabase

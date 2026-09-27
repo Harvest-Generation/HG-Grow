@@ -15,6 +15,16 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: __dirname,
   },
+  // Phase 2: Events became Curriculum Sessions (IDs preserved). Temporary
+  // redirects until the Phase 3 route cleanup.
+  async redirects() {
+    return [
+      { source: '/admin/events', destination: '/admin/sessions', permanent: false },
+      { source: '/admin/events/:id', destination: '/admin/sessions/:id', permanent: false },
+      { source: '/teacher/events', destination: '/admin/sessions', permanent: false },
+      { source: '/teacher/events/:id', destination: '/admin/sessions/:id', permanent: false },
+    ]
+  },
 };
 
 export default withBundleAnalyzer(nextConfig);

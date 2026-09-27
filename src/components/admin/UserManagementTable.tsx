@@ -1,5 +1,6 @@
 'use client'
 
+import { ROLE_LABELS } from '@/lib/auth/roles'
 import { useState } from 'react'
 import { format } from 'date-fns'
 import { Search, Users } from 'lucide-react'
@@ -21,10 +22,11 @@ interface User {
 }
 
 interface UserManagementTableProps {
+  canManageAdmins?: boolean
   initialUsers: User[]
 }
 
-export function UserManagementTable({ initialUsers }: UserManagementTableProps) {
+export function UserManagementTable({ initialUsers, canManageAdmins = false }: UserManagementTableProps) {
   const [search, setSearch] = useState('')
   const [roleFilter, setRoleFilter] = useState('all')
 
@@ -57,9 +59,9 @@ export function UserManagementTable({ initialUsers }: UserManagementTableProps) 
             </SelectTrigger>
             <SelectContent className="rounded-xl border-slate-200 shadow-premium p-1.5">
               <SelectItem value="all" className="cursor-pointer">All Roles</SelectItem>
+              <SelectItem value="super_admin" className="cursor-pointer">Super Admin</SelectItem>
               <SelectItem value="admin" className="cursor-pointer">Admin</SelectItem>
-              <SelectItem value="teacher" className="cursor-pointer">Teacher</SelectItem>
-              <SelectItem value="learner" className="cursor-pointer">Learner</SelectItem>
+              <SelectItem value="user" className="cursor-pointer">Learner</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -96,19 +98,19 @@ export function UserManagementTable({ initialUsers }: UserManagementTableProps) 
                   return (
                     <tr key={user.id} className="hover:bg-slate-50 transition-colors">
                       <td className="px-6 py-5">
-                        <Link 
+                        {canManageAdmins ? <Link
                           href={`/admin/users/${user.id}`} 
                           className="font-semibold text-slate-900 text-sm hover:text-blue-600 hover:underline transition-colors block text-left"
                         >
                           {user.full_name || '—'}
-                        </Link>
+                        </Link> : <span className="font-semibold text-sm">{user.full_name || '—'}</span>}
                       </td>
                       <td className="px-6 py-5 text-sm text-slate-500">{user.email}</td>
                       <td className="px-6 py-5">
-                        <RoleSelector userId={user.id} currentRole={user.role as UserRole} />
+                        {canManageAdmins ? <RoleSelector userId={user.id} currentRole={user.role as UserRole} /> : ROLE_LABELS[user.role as UserRole]}
                       </td>
                       <td className="px-6 py-5 text-sm font-medium text-slate-700">
-                        {(user.role === 'learner' || user.role === 'teacher') ? (teacherName || <span className="text-slate-400 italic font-normal">None</span>) : '—'}
+                        {(user.role === 'user' || user.role === 'admin') ? (teacherName || <span className="text-slate-400 italic font-normal">None</span>) : '—'}
                       </td>
                       <td className="px-6 py-5">
                         <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border bg-white shadow-sm">
@@ -120,7 +122,7 @@ export function UserManagementTable({ initialUsers }: UserManagementTableProps) 
                         {format(new Date(user.created_at), 'd MMM yyyy')}
                       </td>
                       <td className="px-6 py-5 text-right">
-                        <DeleteUserButton userId={user.id} userName={user.full_name || user.email} />
+                        {(canManageAdmins || user.role === 'user') && <DeleteUserButton userId={user.id} userName={user.full_name || user.email} />}
                       </td>
                     </tr>
                   )
