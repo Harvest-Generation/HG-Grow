@@ -1,4 +1,4 @@
-export type UserRole = 'admin' | 'teacher' | 'learner'
+export type UserRole = 'super_admin' | 'admin' | 'user'
 
 export type ModuleStatus = 'not_started' | 'in_progress' | 'completed'
 

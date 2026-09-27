@@ -1,5 +1,7 @@
 'use client'
 
+import { roleHome } from '@/lib/auth/roles'
+
 import React, { useState, useTransition, Suspense } from 'react'
 import { toast } from 'sonner'
 import Image from 'next/image'
@@ -21,7 +23,7 @@ function LoginContent() {
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
   const [name, setName] = useState('')
-  const [userRole, setUserRole] = useState('learner')
+  const [userRole, setUserRole] = useState('user')
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState('')
   
@@ -110,12 +112,12 @@ function LoginContent() {
       }
 
       toast.success('Signed in successfully!')
-      setUserRole(result.data?.role ?? 'learner')
+      setUserRole(result.data?.role ?? 'user')
       
       if (result.data?.needsName) {
         setStep('name')
       } else {
-        router.push(returnTo || `/${result.data?.role ?? ''}`)
+        router.push(returnTo || roleHome(result.data?.role ?? 'user'))
       }
     })
   }
@@ -138,7 +140,7 @@ function LoginContent() {
       }
       
       toast.success('Profile updated!')
-      router.push(returnTo || `/${userRole}`)
+      router.push(returnTo || roleHome(userRole))
     })
   }
 

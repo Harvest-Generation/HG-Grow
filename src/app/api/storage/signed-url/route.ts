@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { requireActiveUser, actionError } from '@/lib/auth/authorization'
+import { requireActiveUser, requirePermission, actionError } from '@/lib/auth/authorization'
 import { createAdminClient } from '@/lib/supabase/admin'
 
 export async function GET(request: Request) {
@@ -11,7 +11,7 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'Missing or invalid path' }, { status: 400 })
     }
 
-    const { user } = await requireActiveUser()
+    await requireActiveUser()
     const adminClient = createAdminClient()
 
     const { data: version, error: versionError } = await adminClient
@@ -27,8 +27,8 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'Study notes not found' }, { status: 404 })
     }
 
-    if (user.role !== 'admin' && !moduleData.is_published) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    if (!moduleData.is_published) {
+      await requirePermission('manage_curriculum')
     }
 
     const { data, error } = await adminClient.storage

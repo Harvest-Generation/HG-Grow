@@ -46,9 +46,9 @@ export function RoleSelector({ userId, currentRole }: RoleSelectorProps) {
         <SelectValue placeholder="Select Role" />
       </SelectTrigger>
       <SelectContent className="bg-white border-slate-200 text-slate-900 rounded-md shadow-sm font-medium text-sm">
-        <SelectItem value="learner" className="focus:bg-slate-50 focus:text-slate-900 rounded-md cursor-pointer">Learner</SelectItem>
-        <SelectItem value="teacher" className="focus:bg-slate-50 focus:text-slate-900 rounded-md cursor-pointer">Teacher</SelectItem>
+        <SelectItem value="user" className="focus:bg-slate-50 focus:text-slate-900 rounded-md cursor-pointer">Learner</SelectItem>
         <SelectItem value="admin" className="focus:bg-slate-50 focus:text-slate-900 rounded-md cursor-pointer">Admin</SelectItem>
+        <SelectItem value="super_admin" className="focus:bg-slate-50 focus:text-slate-900 rounded-md cursor-pointer">Super Admin</SelectItem>
       </SelectContent>
     </Select>
   )

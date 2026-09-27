@@ -1,5 +1,7 @@
 'use client'
 
+import { roleHome } from '@/lib/auth/roles'
+
 import React, { useState, useTransition } from 'react'
 import { toast } from 'sonner'
 import { Loader2, ArrowRight, ShieldCheck } from 'lucide-react'
@@ -31,7 +33,7 @@ export default function AdminLoginPage() {
       }
       
       toast.success('Admin signed in successfully')
-      window.location.href = `/${result.data?.role ?? 'admin'}`
+      window.location.href = roleHome(result.data?.role ?? 'user')
     })
   }
 

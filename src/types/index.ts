@@ -1,4 +1,5 @@
-export type UserRole = 'admin' | 'teacher' | 'learner';
+import type { UserRole } from '@/lib/types/app.types';
+export type { UserRole } from '@/lib/types/app.types';
 export type ProgressStatus = 'not_started' | 'in_progress' | 'completed';
 export type WhatsAppStatus = 'queued' | 'sent' | 'failed';
 

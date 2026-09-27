@@ -34,7 +34,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 
-export function CreateUserDialog() {
+export function CreateUserDialog({ canManageAdmins = false }: { canManageAdmins?: boolean }) {
   const [open, setOpen] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [isPending, startTransition] = useTransition()
@@ -44,7 +44,7 @@ export function CreateUserDialog() {
     defaultValues: {
       email: '',
       fullName: '',
-      role: 'learner',
+      role: 'user',
       password: '',
     },
   })
@@ -132,9 +132,9 @@ export function CreateUserDialog() {
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="learner">Learner</SelectItem>
-                        <SelectItem value="teacher">Teacher</SelectItem>
-                        <SelectItem value="admin">Admin</SelectItem>
+                        <SelectItem value="user">Learner</SelectItem>
+                        {canManageAdmins && <SelectItem value="admin">Admin</SelectItem>}
+                        {canManageAdmins && <SelectItem value="super_admin">Super Admin</SelectItem>}
                       </SelectContent>
                     </Select>
                     <FormMessage />

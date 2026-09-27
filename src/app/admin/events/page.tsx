@@ -1,3 +1,4 @@
+import { requirePermission } from '@/lib/auth/authorization'
 import { getEvents } from '@/lib/actions/events.actions'
 import { getAllActiveModules } from '@/lib/actions/modules'
 import { EventsTableClient } from '@/components/admin/EventsTableClient'
@@ -5,6 +6,8 @@ import { EventsTableClient } from '@/components/admin/EventsTableClient'
 export const dynamic = 'force-dynamic'
 
 export default async function AdminEventsPage() {
+  await requirePermission('manage_sessions')
+
   const events = await getEvents()
   const allModules = await getAllActiveModules()
   

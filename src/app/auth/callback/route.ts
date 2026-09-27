@@ -1,3 +1,4 @@
+import { roleHome } from '@/lib/auth/roles'
 import { createServerClient } from '@/lib/supabase/server'
 import { logEvent } from '@/lib/actions/activity.actions'
 import { NextResponse } from 'next/server'
@@ -18,7 +19,7 @@ export async function GET(request: Request) {
         .eq('id', data.session.user.id)
         .single()
         
-      const role = userRow?.role ?? 'learner'
+      const role = userRow?.role ?? 'user'
       const needsName = !userRow?.full_name || userRow.full_name.trim() === ''
 
       await logEvent(data.session.user.id, 'user_login', 'users', data.session.user.id, {
@@ -28,14 +29,14 @@ export async function GET(request: Request) {
       const returnTo = searchParams.get('returnTo')
 
       if (needsName) {
-        return NextResponse.redirect(`${origin}/login?view=name&returnTo=${encodeURIComponent(returnTo || `/${role}`)}`)
+        return NextResponse.redirect(`${origin}/login?view=name&returnTo=${encodeURIComponent(returnTo || roleHome(role))}`)
       }
 
       if (returnTo) {
         return NextResponse.redirect(`${origin}${returnTo}`)
       }
       
-      return NextResponse.redirect(`${origin}/${role}`)
+      return NextResponse.redirect(`${origin}${roleHome(role)}`)
     }
   }
 

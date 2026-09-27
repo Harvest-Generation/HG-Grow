@@ -1,3 +1,4 @@
+import { isAdmin, isSuperAdmin, type AdminPermission } from './roles'
 import { createServerClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import type { Database } from '@/lib/types/database.types'
@@ -25,7 +26,7 @@ export class AuthorizationError extends Error {
 }
 
 function isUserRole(role: string): role is UserRole {
-  return role === 'admin' || role === 'teacher' || role === 'learner'
+  return role === 'super_admin' || role === 'admin' || role === 'user'
 }
 
 export async function requireActiveUser(): Promise<{
@@ -68,15 +69,35 @@ export async function requireActiveUser(): Promise<{
   }
 }
 
-export async function requireAdmin(): Promise<{
+export async function requireSuperAdmin(): Promise<{
   supabase: ServerClient
   admin: ActiveUser
 }> {
   const { supabase, user } = await requireActiveUser()
-  if (user.role !== 'admin') {
-    throw new AuthorizationError('FORBIDDEN', 'Admin access required')
+  if (!isSuperAdmin(user.role)) {
+    throw new AuthorizationError('FORBIDDEN', 'Super Admin access required')
   }
   return { supabase, admin: user }
+}
+
+export async function requireAdmin() {
+  const { supabase, user } = await requireActiveUser()
+  if (!isAdmin(user.role)) throw new AuthorizationError('FORBIDDEN', 'Admin access required')
+  return { supabase, user, admin: user }
+}
+
+export async function requirePermission(permission: AdminPermission) {
+  const context = await requireAdmin()
+  const { data, error } = await context.supabase.rpc('has_admin_permission', { requested_permission: permission })
+  if (error || !data) throw new AuthorizationError('FORBIDDEN', 'Permission required: ' + permission)
+  return context
+}
+
+export async function requireModuleTeachingPermission(moduleId: string) {
+  const context = await requireAdmin()
+  const { data, error } = await context.supabase.rpc('can_teach_module', { target_module_id: moduleId })
+  if (error || !data) throw new AuthorizationError('FORBIDDEN', 'Module teaching permission required')
+  return context
 }
 
 export async function requireTeacherOrAdmin(): Promise<{
@@ -84,7 +105,7 @@ export async function requireTeacherOrAdmin(): Promise<{
   user: ActiveUser
 }> {
   const { supabase, user } = await requireActiveUser()
-  if (user.role !== 'teacher' && user.role !== 'admin') {
+  if (!isAdmin(user.role)) {
     throw new AuthorizationError('FORBIDDEN', 'Teacher or admin access required')
   }
   return { supabase, user }
@@ -94,7 +115,7 @@ export async function getAuthorizedAdminClientForAdmin(): Promise<{
   adminClient: AdminClient
   admin: ActiveUser
 }> {
-  const { admin } = await requireAdmin()
+  const { admin } = await requireSuperAdmin()
   return { adminClient: createAdminClient(), admin }
 }
 
@@ -111,7 +132,7 @@ export async function requireSelfOrAdmin(targetUserId: string): Promise<{
   user: ActiveUser
 }> {
   const { supabase, user } = await requireActiveUser()
-  if (user.id !== targetUserId && user.role !== 'admin') {
+  if (user.id !== targetUserId && !isSuperAdmin(user.role)) {
     throw new AuthorizationError('FORBIDDEN', 'Self or admin access required')
   }
   return { supabase, user }
@@ -158,14 +179,15 @@ export async function requireSelfOrAssignedTeacherOrAdmin(
   const { user } = await requireActiveUser()
   const adminClient = createAdminClient()
 
-  if (user.id === learnerId || user.role === 'admin') {
+  if (user.id === learnerId || isSuperAdmin(user.role)) {
     return { adminClient, user }
   }
 
-  if (user.role !== 'teacher') {
+  if (!isAdmin(user.role)) {
     throw new AuthorizationError('FORBIDDEN', 'Learner access denied')
   }
 
+  if (moduleId) await requireModuleTeachingPermission(moduleId)
   const allowed = await teacherManagesLearner(adminClient, user.id, learnerId, moduleId)
   if (!allowed) {
     throw new AuthorizationError('FORBIDDEN', 'Learner access denied')
@@ -184,14 +206,15 @@ export async function requireAssignedTeacherOrAdmin(
   const { user } = await requireActiveUser()
   const adminClient = createAdminClient()
 
-  if (user.role === 'admin') {
+  if (isSuperAdmin(user.role)) {
     return { adminClient, user }
   }
 
-  if (user.role !== 'teacher') {
+  if (!isAdmin(user.role)) {
     throw new AuthorizationError('FORBIDDEN', 'Teacher or admin access required')
   }
 
+  if (moduleId) await requireModuleTeachingPermission(moduleId)
   const allowed = await teacherManagesLearner(adminClient, user.id, learnerId, moduleId)
   if (!allowed) {
     throw new AuthorizationError('FORBIDDEN', 'Learner access denied')
@@ -207,13 +230,13 @@ export async function requireEventManager(eventId: string): Promise<{
   const { user } = await requireTeacherOrAdmin()
   const adminClient = createAdminClient()
 
-  if (user.role === 'admin') {
+  if (isSuperAdmin(user.role)) {
     return { adminClient, user }
   }
 
   const { data: event, error } = await adminClient
     .from('events')
-    .select('created_by, teacher_id, deleted_at')
+    .select('created_by, teacher_id, deleted_at, module_id')
     .eq('id', eventId)
     .maybeSingle()
 
@@ -221,6 +244,9 @@ export async function requireEventManager(eventId: string): Promise<{
   if (!event || event.deleted_at) {
     throw new AuthorizationError('NOT_FOUND', 'Event not found')
   }
+
+  await requirePermission('manage_sessions')
+  await requireModuleTeachingPermission(event.module_id)
 
   if (event.created_by !== user.id && event.teacher_id !== user.id) {
     throw new AuthorizationError('FORBIDDEN', 'Event access denied')

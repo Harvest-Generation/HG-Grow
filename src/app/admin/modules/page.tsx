@@ -1,3 +1,4 @@
+import { requirePermission } from '@/lib/auth/authorization'
 import React from 'react'
 import { Search, Filter, Sparkles, ChevronDown, BookOpen } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -9,6 +10,8 @@ export const dynamic = 'force-dynamic'
 export const fetchCache = 'force-no-store'
 
 export default async function ModulesPage() {
+  await requirePermission('manage_curriculum')
+
   const modules = await getAllActiveModules()
 
   return (

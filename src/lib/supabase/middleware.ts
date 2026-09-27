@@ -1,3 +1,4 @@
+import { roleHome } from '@/lib/auth/roles'
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
@@ -61,7 +62,7 @@ export async function updateSession(request: NextRequest) {
       .eq('id', user.id)
       .single()
 
-    const role = profile?.role || 'learner'
+    const role = profile?.role || 'user'
 
     if (!profile?.is_active || profile.deleted_at) {
       await supabase.auth.signOut()
@@ -79,7 +80,7 @@ export async function updateSession(request: NextRequest) {
     if (isAuthPage) {
        // redirect authenticated users away from /login and /register
        const url = request.nextUrl.clone()
-       url.pathname = `/${role}`
+       url.pathname = roleHome(role)
        return NextResponse.redirect(url)
     }
 
@@ -87,13 +88,13 @@ export async function updateSession(request: NextRequest) {
     const isAdminPath = request.nextUrl.pathname.startsWith('/admin')
     const isTeacherPath = request.nextUrl.pathname.startsWith('/teacher')
 
-    if (isAdminPath && role !== 'admin') {
+    if (isAdminPath && role !== 'super_admin' && role !== 'admin') {
       const url = request.nextUrl.clone()
       url.pathname = '/login'
       return NextResponse.redirect(url)
     }
 
-    if (isTeacherPath && role !== 'admin' && role !== 'teacher') {
+    if (isTeacherPath && role !== 'super_admin' && role !== 'admin') {
       const url = request.nextUrl.clone()
       url.pathname = '/login'
       return NextResponse.redirect(url)

@@ -1,4 +1,4 @@
-import { createServerClient as createClient } from '@/lib/supabase/server'
+import { requireActiveUser } from '@/lib/auth/authorization'
 import { notFound, redirect } from 'next/navigation'
 import { PdfViewerWrapper } from '@/components/modules/PdfViewerWrapper'
 import { ModuleViewTracker } from '@/components/modules/ModuleViewTracker'
@@ -7,10 +7,7 @@ import { TeacherPromptDialog } from '@/components/modules/TeacherPromptDialog'
 
 export default async function LearnerModulePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-
-  if (!user) redirect('/login')
+  const { supabase, user } = await requireActiveUser()
 
   const { data: moduleData } = await supabase
     .from('modules')
@@ -57,7 +54,7 @@ export default async function LearnerModulePage({ params }: { params: Promise<{ 
   // If this specific module doesn't have a teacher, they MUST select one.
 
   const { getTeachersList } = await import('@/lib/actions/teacher.actions')
-  const result = await getTeachersList()
+  const result = await getTeachersList(id)
   const teachers = result.success ? result.data : []
 
   return (

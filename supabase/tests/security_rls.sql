@@ -2,6 +2,9 @@ BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 CREATE SCHEMA IF NOT EXISTS tests;
+GRANT ALL ON SCHEMA tests TO public, postgres, authenticated, anon;
+GRANT ALL ON SCHEMA extensions TO public, postgres, authenticated, anon;
+GRANT ALL ON ALL FUNCTIONS IN SCHEMA extensions TO public, postgres, authenticated, anon;
 SELECT plan(19);
 
 CREATE OR REPLACE FUNCTION tests.set_auth(test_user UUID)
@@ -9,6 +12,7 @@ RETURNS void
 LANGUAGE plpgsql
 AS $$
 BEGIN
+  RESET ROLE;
   PERFORM set_config('request.jwt.claim.sub', test_user::TEXT, TRUE);
   PERFORM set_config('request.jwt.claim.role', 'authenticated', TRUE);
   SET LOCAL ROLE authenticated;
@@ -26,6 +30,8 @@ BEGIN
 END;
 $$;
 
+GRANT ALL ON ALL FUNCTIONS IN SCHEMA tests TO public, postgres, authenticated, anon;
+
 SELECT tests.clear_auth();
 
 INSERT INTO auth.users (id, email, email_confirmed_at, raw_user_meta_data)
@@ -38,8 +44,8 @@ VALUES
   ('00000000-0000-4000-8000-000000000006', 'inactive@example.test', NOW(), '{"full_name":"Inactive"}')
 ON CONFLICT (id) DO NOTHING;
 
-UPDATE public.users SET role = 'admin' WHERE id = '00000000-0000-4000-8000-000000000001';
-UPDATE public.users SET role = 'teacher' WHERE id IN ('00000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000003');
+UPDATE public.users SET role = 'super_admin' WHERE id = '00000000-0000-4000-8000-000000000001';
+UPDATE public.users SET role = 'admin' WHERE id IN ('00000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000003');
 UPDATE public.users SET is_active = FALSE, deleted_at = NOW() WHERE id = '00000000-0000-4000-8000-000000000006';
 
 INSERT INTO public.modules (id, title, is_published, created_by)
@@ -54,6 +60,11 @@ INSERT INTO public.teacher_assignments (teacher_id, learner_id, assigned_by, is_
 VALUES ('00000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-000000000001', TRUE)
 ON CONFLICT (teacher_id, learner_id) DO NOTHING;
 
+INSERT INTO public.module_teaching_permissions (user_id, module_id, granted_by)
+VALUES ('00000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001');
+INSERT INTO public.admin_permissions (user_id, permission, granted_by)
+VALUES ('00000000-0000-4000-8000-000000000002', 'manage_sessions', '00000000-0000-4000-8000-000000000001');
+
 INSERT INTO public.learner_progress (learner_id, module_id, status, teacher_id, started_at)
 VALUES ('00000000-0000-4000-8000-000000000004', '10000000-0000-4000-8000-000000000001', 'in_progress', '00000000-0000-4000-8000-000000000002', NOW())
 ON CONFLICT (learner_id, module_id) DO NOTHING;
@@ -64,13 +75,13 @@ ON CONFLICT (id) DO NOTHING;
 
 SELECT is(
   (SELECT role FROM public.users WHERE id = '00000000-0000-4000-8000-000000000004'),
-  'learner',
+  'user',
   'malicious signup metadata does not create admin'
 );
 
 SELECT tests.set_auth('00000000-0000-4000-8000-000000000004');
 SELECT throws_ok(
-  $$ UPDATE public.users SET role = 'admin' WHERE id = '00000000-0000-4000-8000-000000000004' $$,
+  $$ UPDATE public.users SET role = 'super_admin' WHERE id = '00000000-0000-4000-8000-000000000004' $$,
   NULL,
   'learner cannot update own role'
 );
@@ -133,9 +144,10 @@ SELECT is(
   0,
   'unrelated teacher cannot read learner'
 );
-SELECT throws_ok(
-  $$ UPDATE public.events SET name = 'Hijacked' WHERE id = '20000000-0000-4000-8000-000000000001' $$,
-  NULL,
+UPDATE public.events SET name = 'Hijacked' WHERE id = '20000000-0000-4000-8000-000000000001';
+SELECT is(
+  (SELECT name FROM public.events WHERE id = '20000000-0000-4000-8000-000000000001'),
+  'Open Event',
   'unrelated teacher cannot manage unrelated event'
 );
 

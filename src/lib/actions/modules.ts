@@ -1,5 +1,6 @@
 'use server'
 
+import { requirePermission, actionError } from '@/lib/auth/authorization'
 import { createServerClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { logEvent } from './activity.actions'
@@ -22,30 +23,14 @@ const moduleSchema = z.object({
 /**
  * Authorization Helpers
  */
-async function requireAdmin(): Promise<{ error?: string; supabase: SupabaseClient; userId: string }> {
+async function requireCurriculumPermission(): Promise<{ error?: string; supabase: SupabaseClient; userId: string }> {
   const supabase = await createServerClient()
-  const { data: { user }, error: userError } = await supabase.auth.getUser()
-  
-  if (userError || !user) {
-    return { error: 'Unauthenticated', supabase, userId: '' }
+  try {
+    const { user } = await requirePermission('manage_curriculum')
+    return { supabase, userId: user.id }
+  } catch (error) {
+    return { error: actionError(error), supabase, userId: '' }
   }
-
-  // RPC-based check to prevent RLS recursion
-  const { data: isAdmin } = await (supabase.rpc as any)('is_admin')
-  
-  if (!isAdmin) {
-    const { data: profile } = await supabase
-      .from('users')
-      .select('role')
-      .eq('id', user.id)
-      .single()
-    
-    if (profile?.role !== 'admin') {
-      return { error: 'Unauthorized', supabase, userId: user.id }
-    }
-  }
-
-  return { supabase, userId: user.id }
 }
 
 /**
@@ -87,7 +72,7 @@ export async function getLessons(parentId: string) {
 }
 
 export async function createModule(input: z.infer<typeof moduleSchema>): Promise<ActionResult<{ id: string }>> {
-  const auth = await requireAdmin()
+  const auth = await requireCurriculumPermission()
   if (auth.error) return { success: false, error: auth.error }
   const { supabase, userId } = auth
 
@@ -131,7 +116,7 @@ export async function createModule(input: z.infer<typeof moduleSchema>): Promise
 }
 
 export async function updateModule(id: string, input: Partial<z.infer<typeof moduleSchema>>): Promise<ActionResult<void>> {
-  const auth = await requireAdmin()
+  const auth = await requireCurriculumPermission()
   if (auth.error) return { success: false, error: auth.error }
   const { supabase, userId } = auth
 
@@ -155,7 +140,7 @@ export async function updateModule(id: string, input: Partial<z.infer<typeof mod
 }
 
 export async function deleteModule(id: string): Promise<ActionResult<void>> {
-  const auth = await requireAdmin()
+  const auth = await requireCurriculumPermission()
   if (auth.error) return { success: false, error: auth.error }
   const { supabase, userId } = auth
 
@@ -177,7 +162,7 @@ export async function deleteModule(id: string): Promise<ActionResult<void>> {
 }
 
 export async function reorderModules(moduleIds: string[]): Promise<ActionResult<void>> {
-  const auth = await requireAdmin()
+  const auth = await requireCurriculumPermission()
   if (auth.error) return { success: false, error: auth.error }
   const { userId } = auth
 
@@ -215,7 +200,7 @@ export async function getPresignedUploadUrl(
   fileName: string,
   language: 'en' | 'zh' = 'en'
 ): Promise<ActionResult<{ signedUrl: string; path: string }>> {
-  const auth = await requireAdmin()
+  const auth = await requireCurriculumPermission()
   if (auth.error) return { success: false, error: auth.error }
   const { supabase } = auth
 
@@ -242,7 +227,7 @@ export async function createModuleVersion(
   fileName: string,
   language: 'en' | 'zh' = 'en'
 ): Promise<ActionResult<void>> {
-  const auth = await requireAdmin()
+  const auth = await requireCurriculumPermission()
   if (auth.error) return { success: false, error: auth.error }
   const { supabase, userId } = auth
 
@@ -306,7 +291,7 @@ export async function getCategories() {
 }
 
 export async function createCategory(name: string): Promise<ActionResult<{ id: string }>> {
-  const auth = await requireAdmin()
+  const auth = await requireCurriculumPermission()
   if (auth.error) return { success: false, error: auth.error }
   const { supabase } = auth
 

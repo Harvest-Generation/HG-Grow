@@ -12,7 +12,7 @@ import type { CreateUserInput, UpdateUserRoleInput } from '@/lib/schemas/user.sc
 import type { RequestResetInput, UpdatePasswordInput, SignUpInput } from '@/lib/schemas/auth.schemas'
 import { signUpSchema, verifyOtpSchema, loginOtpSchema } from '@/lib/schemas/auth.schemas'
 import type { VerifyOtpInput, LoginOtpInput } from '@/lib/schemas/auth.schemas'
-import { actionError, requireActiveUser, requireAdmin } from '@/lib/auth/authorization'
+import { actionError, requireActiveUser, requireSuperAdmin, requirePermission } from '@/lib/auth/authorization'
 
 function normalizeInternalReturnTo(returnTo?: string) {
   if (!returnTo || !returnTo.startsWith('/') || returnTo.startsWith('//')) {
@@ -83,7 +83,7 @@ export async function signInWithPassword(email: string, password: string): Promi
       return { success: false, error: 'Account is inactive.' }
     }
 
-    const role = userRow?.role ?? 'learner'
+    const role = userRow?.role ?? 'user'
 
     await logEvent(data.user.id, 'user_login', 'users', data.user.id, {
       method: 'password',
@@ -131,8 +131,8 @@ export async function signUpWithPassword(input: SignUpInput): Promise<ActionResu
       whatsapp_opt_in: false
     })
 
-    // Role will default to 'learner' as per DB trigger. Let's return 'learner'.
-    return { success: true, data: { role: 'learner' } }
+    // Role will default to 'user' as per DB trigger. Let's return 'user'.
+    return { success: true, data: { role: 'user' } }
   } catch (err) {
     console.error('[signUpWithPassword]', err)
     return { success: false, error: 'Operation failed. Please try again.' }
@@ -154,13 +154,14 @@ export async function signOut(): Promise<ActionResult<void>> {
 
 export async function createUser(input: CreateUserInput): Promise<ActionResult<{ id: string }>> {
   try {
-    const { admin } = await requireAdmin()
+    const { admin } = await requirePermission('manage_users')
 
     // 2. Validate input
     const parsed = createUserSchema.safeParse(input)
     if (!parsed.success) return { success: false, error: parsed.error.issues[0].message }
 
     const { email, fullName, role, password } = parsed.data
+    if (role !== 'user') await requireSuperAdmin()
 
     // 3. Create auth user via service role (bypasses email confirmation)
     const adminClient = createAdminClient()
@@ -193,7 +194,7 @@ export async function createUser(input: CreateUserInput): Promise<ActionResult<{
     }
 
     // 5. If learner or teacher, create learner_profile row
-    if (role === 'learner' || role === 'teacher') {
+    if (role === 'user' || role === 'admin') {
       const { error: profileError } = await adminClient
         .from('learner_profiles')
         .insert({ user_id: authData.user.id, whatsapp_opt_in: false })
@@ -216,7 +217,8 @@ export async function createUser(input: CreateUserInput): Promise<ActionResult<{
 
 export async function updateUserRole(input: UpdateUserRoleInput): Promise<ActionResult<void>> {
   try {
-    await requireAdmin()
+    const { admin } = await requireSuperAdmin()
+    if (input.userId === admin.id) return { success: false, error: 'Cannot change your own role' }
 
     const parsed = updateUserRoleSchema.safeParse(input)
     if (!parsed.success) return { success: false, error: parsed.error.issues[0].message }
@@ -239,17 +241,22 @@ export async function updateUserRole(input: UpdateUserRoleInput): Promise<Action
 
 export async function deleteUser(userId: string): Promise<ActionResult<void>> {
   try {
-    const { admin } = await requireAdmin()
+    const { admin } = await requirePermission('manage_users')
 
     if (admin.id === userId) {
       return { success: false, error: 'Cannot delete your own account' }
     }
 
     const adminClient = createAdminClient()
-    const { error } = await adminClient
+    const { data: target, error: targetError } = await adminClient.from('users').select('role').eq('id', userId).single()
+    if (targetError || !target) return { success: false, error: 'Account not found' }
+    if (target.role !== 'user') await requireSuperAdmin()
+    let deleteQuery = adminClient
       .from('users')
       .update({ deleted_at: new Date().toISOString(), is_active: false })
       .eq('id', userId)
+    if (admin.role !== 'super_admin') deleteQuery = deleteQuery.eq('role', 'user')
+    const { error } = await deleteQuery
 
     if (error) throw error
 
@@ -372,7 +379,7 @@ export async function verifyAuthOTP(input: VerifyOtpInput): Promise<ActionResult
       return { success: false, error: 'Account is inactive.' }
     }
 
-    const role = userRow?.role ?? 'learner'
+    const role = userRow?.role ?? 'user'
     const needsName = !userRow?.full_name || userRow.full_name.trim() === ''
 
     await logEvent(data.user.id, 'user_login', 'users', data.user.id, {

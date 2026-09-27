@@ -1,3 +1,4 @@
+import { requirePermission } from '@/lib/auth/authorization'
 import { getEventDetails } from '@/lib/actions/events.actions'
 import { EventDetailsClient } from '@/components/admin/EventDetailsClient'
 import { notFound } from 'next/navigation'
@@ -10,6 +11,8 @@ export default async function AdminEventDetailsPage({
 }: {
   params: Promise<{ id: string }>
 }) {
+  await requirePermission('manage_sessions')
+
   const { id } = await params
   const event = await getEventDetails(id)
 
@@ -21,7 +24,7 @@ export default async function AdminEventDetailsPage({
   const { data: allLearners } = await supabase
     .from('users')
     .select('id, full_name, email')
-    .eq('role', 'learner')
+    .eq('role', 'user')
     .eq('is_active', true)
     .is('deleted_at', null)
     .order('full_name', { ascending: true })

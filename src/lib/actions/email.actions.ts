@@ -1,6 +1,6 @@
 'use server'
 
-import { createServerClient } from '@/lib/supabase/server'
+import { requireAssignedTeacherOrAdmin, requireModuleTeachingPermission } from '@/lib/auth/authorization'
 import { sendStudyNoteEmail } from '@/lib/email/brevo'
 import { logEvent } from './activity.actions'
 import type { ActionResult } from '@/lib/types/app.types'
@@ -8,19 +8,9 @@ import type { ActionResult } from '@/lib/types/app.types'
 export async function sendModuleEmail(learnerId: string, moduleId: string): Promise<ActionResult<void>> {
   try {
     // 1. Authenticate + authorize (admin or teacher only)
-    const supabase = await createServerClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return { success: false, error: 'Unauthenticated' }
+    const { supabase, user } = await requireModuleTeachingPermission(moduleId)
+    await requireAssignedTeacherOrAdmin(learnerId, moduleId)
 
-    const { data: caller } = await supabase
-      .from('users')
-      .select('role')
-      .eq('id', user.id)
-      .single()
-
-    if (!caller || (caller.role !== 'admin' && caller.role !== 'teacher')) {
-      return { success: false, error: 'Unauthorized' }
-    }
 
     // 2. Fetch learner email and name
     const { data: learner, error: userError } = await supabase

@@ -1,3 +1,4 @@
+import { createServerClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
 import { MarkCompleteButton } from '@/components/modules/MarkCompleteButton'
 import { ArrowLeft, BookOpen, Sparkles, Mail, Users } from 'lucide-react'
@@ -40,7 +41,9 @@ export default async function LearnerDetailPage({ params }: { params: Promise<{ 
     ))
     const cohortText = joinedEvents.length > 0 ? joinedEvents.join(', ') : 'No Cohort'
 
-    const { data: progress } = await adminClient
+    // Progress visibility is module-scoped by RLS even for globally assigned learners.
+    const supabase = await createServerClient()
+    const { data: progress } = await supabase
       .from('learner_progress')
       .select('*, modules(title)')
       .eq('learner_id', id)

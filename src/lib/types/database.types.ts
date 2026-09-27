@@ -34,6 +34,20 @@ export type Database = {
   }
   public: {
     Tables: {
+      module_teaching_permissions: {
+        Row: { id: string; user_id: string; module_id: string; granted_by: string; created_at: string }
+        Insert: { id?: string; user_id: string; module_id: string; granted_by: string; created_at?: string }
+        Update: { id?: string; user_id?: string; module_id?: string; granted_by?: string; created_at?: string }
+        Relationships: []
+      }
+
+      admin_permissions: {
+        Row: { id: string; user_id: string; permission: string; granted_by: string; created_at: string }
+        Insert: { id?: string; user_id: string; permission: string; granted_by: string; created_at?: string }
+        Update: { id?: string; user_id?: string; permission?: string; granted_by?: string; created_at?: string }
+        Relationships: []
+      }
+
       activity_logs: {
         Row: {
           created_at: string
@@ -550,7 +564,9 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_admin_permission: { Args: { requested_permission: string }; Returns: boolean }
+      can_teach_module: { Args: { target_module_id: string }; Returns: boolean }
+      is_super_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
     }
     Enums: {
       activity_event:

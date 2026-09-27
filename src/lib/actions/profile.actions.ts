@@ -7,7 +7,7 @@ import { profileSchema, type ProfileInput } from '@/lib/schemas/profile.schema'
 import {
   actionError,
   requireActiveUser,
-  requireAdmin,
+  requireSuperAdmin,
   requireSelfOrAssignedTeacherOrAdmin,
 } from '@/lib/auth/authorization'
 
@@ -76,7 +76,7 @@ export async function updateCohort(userId: string, cohortLabel: string): Promise
     const parsedUserId = userIdSchema.safeParse(userId)
     if (!parsedUserId.success) return { success: false, error: 'Invalid user ID' }
 
-    await requireAdmin()
+    await requireSuperAdmin()
     const { createAdminClient } = await import('@/lib/supabase/admin')
     const adminClient = createAdminClient()
 

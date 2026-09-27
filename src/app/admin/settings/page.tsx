@@ -1,7 +1,10 @@
+import { requireSuperAdmin } from '@/lib/auth/authorization'
 import { getProfile } from '@/lib/actions/profile.actions'
 import { ProfileSettingsForm } from '@/components/learners/ProfileSettingsForm'
 
 export default async function AdminSettingsPage() {
+  await requireSuperAdmin()
+
   const result = await getProfile()
 
   if (!result.success) {

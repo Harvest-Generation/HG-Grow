@@ -56,5 +56,8 @@ node_modules/
 /blob-report/
 /playwright/.cache/
 /playwright/.auth/
-/tests/
+/tests/*
+!/tests/security/
+/tests/security/*
+!/tests/security/*.test.mjs
 playwright.config.ts

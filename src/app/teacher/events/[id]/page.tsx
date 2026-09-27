@@ -21,7 +21,7 @@ export default async function TeacherEventDetailsPage({
   const { data: allLearners } = await supabase
     .from('users')
     .select('id, full_name, email')
-    .eq('role', 'learner')
+    .eq('role', 'user')
     .eq('is_active', true)
     .is('deleted_at', null)
     .order('full_name', { ascending: true })

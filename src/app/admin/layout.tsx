@@ -1,3 +1,4 @@
+import { requireAdmin } from '@/lib/auth/authorization'
 import { redirect } from 'next/navigation'
 import { createServerClient } from '@/lib/supabase/server'
 import { AppLayout } from '@/components/layout/app-layout'
@@ -7,6 +8,7 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode
 }) {
+  await requireAdmin()
   const supabase = await createServerClient()
   const { data: { user } } = await supabase.auth.getUser()
 
@@ -21,9 +23,9 @@ export default async function AdminLayout({
     .eq('id', user.id)
     .single()
 
-  if (!profile || profile.role !== 'admin') {
+  if (!profile || !['admin', 'super_admin'].includes(profile.role)) {
     // If not admin, redirect to their respective dashboard or learner
-    if (profile?.role === 'teacher') redirect('/teacher')
+    if (profile?.role === 'admin') redirect('/teacher')
     redirect('/learner')
   }
 

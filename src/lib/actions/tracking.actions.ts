@@ -1,6 +1,6 @@
 'use server'
 
-import { createServerClient } from '@/lib/supabase/server'
+import { requirePermission } from '@/lib/auth/authorization'
 import type { ActionResult } from '@/lib/types/app.types'
 
 export interface TrackingEntry {
@@ -18,14 +18,8 @@ export interface TrackingEntry {
 
 export async function getTrackingData(): Promise<ActionResult<TrackingEntry[]>> {
   try {
-    const supabase = await createServerClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return { success: false, error: 'Unauthenticated' }
+    await requirePermission('view_session_tracking')
 
-    const { data: caller } = await supabase.from('users').select('role').eq('id', user.id).single()
-    if (!caller || caller.role !== 'admin') {
-      return { success: false, error: 'Unauthorized' }
-    }
 
     const { createAdminClient } = await import('@/lib/supabase/admin')
     const adminClient = createAdminClient()

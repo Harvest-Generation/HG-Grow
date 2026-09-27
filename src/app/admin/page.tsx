@@ -1,3 +1,4 @@
+import { requirePermission } from '@/lib/auth/authorization'
 import React from 'react'
 import { Users, AlertCircle, CheckCircle, Sparkles, Activity, ArrowRight, TrendingUp } from 'lucide-react'
 import { getDashboardStats } from '@/lib/actions/dashboard.actions'
@@ -15,6 +16,8 @@ const StatusPieChart = dynamic(() => import('@/components/admin/StatusPieChart')
 })
 
 export default async function AdminDashboard() {
+  await requirePermission('view_analytics')
+
   const result = await getDashboardStats()
   const stats = result.success ? result.data : null
 

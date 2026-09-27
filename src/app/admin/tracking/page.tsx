@@ -1,9 +1,12 @@
+import { requirePermission } from '@/lib/auth/authorization'
 import React from 'react'
 import { getTrackingData } from '@/lib/actions/tracking.actions'
 import { AlertCircle, Clock } from 'lucide-react'
 import { TrackingTableClient } from '@/components/admin/TrackingTableClient'
 
 export default async function TrackingPage() {
+  await requirePermission('view_session_tracking')
+
   const result = await getTrackingData()
   
   if (!result.success) {

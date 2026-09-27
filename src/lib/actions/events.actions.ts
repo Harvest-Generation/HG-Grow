@@ -1,5 +1,7 @@
 'use server'
 
+import { isSuperAdmin } from '@/lib/auth/roles'
+
 import { createServerClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { revalidatePath } from 'next/cache'
@@ -7,9 +9,10 @@ import type { ActionResult } from '@/lib/types/app.types'
 import {
   actionError,
   requireActiveUser,
-  requireAdmin,
+  requireSuperAdmin,
   requireEventManager,
-  requireTeacherOrAdmin,
+  requireModuleTeachingPermission,
+  requirePermission,
 } from '@/lib/auth/authorization'
 import { z } from 'zod'
 
@@ -24,20 +27,20 @@ async function assertSelectableEventTeacher(adminClient: ReturnType<typeof creat
     .maybeSingle()
 
   if (error) throw error
-  if (!teacher || !teacher.is_active || teacher.deleted_at || !['teacher', 'admin'].includes(teacher.role)) {
+  if (!teacher || !teacher.is_active || teacher.deleted_at || !['admin', 'super_admin'].includes(teacher.role)) {
     throw new Error('Selected teacher is not available.')
   }
 }
 
 export async function getTeachersForEvent() {
   try {
-    await requireAdmin()
+    await requireSuperAdmin()
     const adminClient = createAdminClient()
 
     const { data, error } = await adminClient
       .from('users')
       .select('id, full_name')
-      .in('role', ['teacher', 'admin'])
+      .in('role', ['admin', 'super_admin'])
       .eq('is_active', true)
       .is('deleted_at', null)
       .order('full_name', { ascending: true })
@@ -55,12 +58,13 @@ export async function createEvent(moduleId: string, name: string, assignedTeache
     const parsedModuleId = uuidSchema.safeParse(moduleId)
     if (!parsedModuleId.success) return { success: false, error: 'Invalid module ID.' }
 
-    const { user } = await requireTeacherOrAdmin()
+    const { user } = await requirePermission('manage_sessions')
+    await requireModuleTeachingPermission(parsedModuleId.data)
     const adminClient = createAdminClient()
 
-    const teacherId = user.role === 'teacher' ? user.id : assignedTeacherId
+    const teacherId = !isSuperAdmin(user.role) ? user.id : assignedTeacherId
 
-    if (user.role === 'admin' && !teacherId) {
+    if (isSuperAdmin(user.role) && !teacherId) {
       return { success: false, error: 'Admins must assign a teacher for the event.' }
     }
 
@@ -128,7 +132,7 @@ export async function updateEvent(
       end_date: endDate ? new Date(endDate).toISOString() : null
     }
 
-    if (user.role === 'admin' && assignedTeacherId) {
+    if (isSuperAdmin(user.role) && assignedTeacherId) {
       if (!uuidSchema.safeParse(assignedTeacherId).success) {
         return { success: false, error: 'Invalid teacher ID.' }
       }
@@ -250,7 +254,7 @@ export async function getEvents() {
       .is('deleted_at', null)
       .order('created_at', { ascending: false })
 
-    if (user.role === 'teacher') {
+    if (!isSuperAdmin(user.role)) {
       query = query.or(`teacher_id.eq.${user.id},created_by.eq.${user.id}`)
     }
 
@@ -368,7 +372,7 @@ export async function addLearnersToEvent(eventId: string, learnerIds: string[]):
       .from('users')
       .select('id')
       .in('id', uniqueLearnerIds)
-      .eq('role', 'learner')
+      .eq('role', 'user')
       .eq('is_active', true)
       .is('deleted_at', null)
 

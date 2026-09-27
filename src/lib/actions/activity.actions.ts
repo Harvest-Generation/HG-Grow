@@ -23,7 +23,7 @@ export async function logEvent(
 ) {
   try {
     const supabase = await createServerClient()
-    const rpc = supabase.rpc as unknown as LogActivityRpc
+    const rpc = supabase.rpc.bind(supabase) as unknown as LogActivityRpc
     const { error } = await rpc('log_activity_for_user', {
       target_user_id: userId,
       activity: event,

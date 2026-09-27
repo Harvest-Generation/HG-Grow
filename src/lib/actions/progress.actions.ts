@@ -7,7 +7,7 @@ import type { ActionResult } from '@/lib/types/app.types'
 import {
   actionError,
   requireActiveUser,
-  requireAdmin,
+  requireSuperAdmin,
   requireAssignedTeacherOrAdmin,
 } from '@/lib/auth/authorization'
 import { z } from 'zod'
@@ -255,7 +255,7 @@ export async function updateModuleCohort(learnerId: string, moduleId: string, co
       return { success: false, error: 'Invalid learner or module ID.' }
     }
 
-    await requireAdmin()
+    await requireSuperAdmin()
 
     const { createAdminClient } = await import('@/lib/supabase/admin')
     const adminClient = createAdminClient()
@@ -304,7 +304,7 @@ export async function assignTeacherToModule(learnerId: string, moduleId: string,
       return { success: false, error: 'Invalid learner, module, or teacher ID.' }
     }
 
-    await requireAdmin()
+    await requireSuperAdmin()
 
     const { createAdminClient } = await import('@/lib/supabase/admin')
     const adminClient = createAdminClient()
@@ -317,7 +317,7 @@ export async function assignTeacherToModule(learnerId: string, moduleId: string,
         .maybeSingle()
 
       if (teacherError) throw teacherError
-      if (!teacher || !teacher.is_active || teacher.deleted_at || !['teacher', 'admin'].includes(teacher.role)) {
+      if (!teacher || !teacher.is_active || teacher.deleted_at || !['admin', 'super_admin'].includes(teacher.role)) {
         return { success: false, error: 'Selected teacher is not available.' }
       }
     }

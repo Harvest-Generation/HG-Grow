@@ -1,3 +1,4 @@
+import { requireActiveUser } from '@/lib/auth/authorization'
 import { redirect } from 'next/navigation'
 import { createServerClient as createClient } from '@/lib/supabase/server'
 import { AppLayout } from '@/components/layout/app-layout'
@@ -7,6 +8,7 @@ export default async function LearnerLayout({
 }: {
   children: React.ReactNode
 }) {
+  await requireActiveUser()
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
@@ -25,7 +27,7 @@ export default async function LearnerLayout({
   // If the profile hasn't been created yet (e.g. trigger delay), default to learner
   if (!userProfile) {
     userProfile = {
-      role: 'learner',
+      role: 'user',
       full_name: user.user_metadata?.full_name || 'Learner',
       email: user.email!,
       avatar_url: null

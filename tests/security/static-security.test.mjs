@@ -31,8 +31,8 @@ test('auth trigger ignores user-supplied role metadata', () => {
 })
 
 test('teacher selection lists only existing active teachers and never promotes selected users', () => {
-  assert.match(teacherActions, /\.eq\('role', 'teacher'\)/)
-  assert.match(teacherActions, /teacher\.role !== 'teacher'/)
+  assert.match(teacherActions, /\.in\('role', \['admin', 'super_admin'\]\)/)
+  assert.match(teacherActions, /!isAdmin\(teacher\.role\)/)
   assert.doesNotMatch(teacherActions, /\.update\(\{\s*role:\s*'teacher'/)
   assert.doesNotMatch(teacherActions, /Upgrade role if necessary/)
 })
@@ -53,7 +53,7 @@ test('profile detail action requires self, assigned teacher, or admin authorizat
 test('events enforce event-manager authorization for privileged mutations', () => {
   assert.match(eventsActions, /requireEventManager\(parsedEventId\.data\)/)
   assert.match(eventsActions, /One or more learners are not eligible/)
-  assert.match(eventsActions, /\.eq\('role', 'learner'\)/)
+  assert.match(eventsActions, /\.eq\('role', 'user'\)/)
   assert.match(eventsActions, /public|requireActiveUser/)
 })
 
@@ -97,6 +97,7 @@ test('activity logging uses constrained RPC instead of arbitrary direct inserts'
   assert.match(rlsMigration, /CREATE OR REPLACE FUNCTION public\.log_activity_for_user/)
   assert.match(rlsMigration, /not authorized to log activity for target user/)
   assert.match(activityActions, /log_activity_for_user/)
+  assert.match(activityActions, /supabase\.rpc\.bind\(supabase\)/)
   assert.doesNotMatch(activityActions, /\.from\('activity_logs'\)\.insert/)
 })
 
