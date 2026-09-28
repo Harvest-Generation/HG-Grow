@@ -5,9 +5,9 @@ import { safeReturnTo } from '@/lib/auth/return-to'
 
 import React, { useState, useTransition, Suspense } from 'react'
 import { toast } from 'sonner'
-import Image from 'next/image'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { Loader2, KeyRound, ArrowRight, ChevronLeft, UserCircle } from 'lucide-react'
+import { Loader2, ArrowRight, ChevronLeft } from 'lucide-react'
+import { OtpInput } from '@/components/auth/OtpInput'
 import { sendAuthOTP, verifyAuthOTP, updateProfileName } from '@/lib/actions/auth.actions'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
@@ -145,39 +145,37 @@ function LoginContent() {
     })
   }
 
+  const inputClass = 'h-12 rounded-[12px] border-slate-300 bg-white px-4 text-base shadow-none focus-visible:border-slate-900 focus-visible:ring-slate-900/10'
+  const buttonClass = 'w-full h-12 rounded-[12px] bg-slate-900 hover:bg-slate-800 text-white font-semibold text-base disabled:opacity-50'
+  const labelClass = 'block text-sm font-medium text-slate-700'
+
   return (
-    <div className="w-full relative z-10 mx-auto">
-      <div className="bg-white rounded-[32px] border border-slate-100 shadow-2xl overflow-hidden transition-all duration-500 p-10 relative">
-        {/* Header */}
-        <div className="text-center mb-8 relative z-10">
-          <div className="flex justify-center mb-6">
-            <div className="relative w-16 h-16 bg-slate-50 rounded-2xl flex items-center justify-center p-1">
-              <Image src="/hg-logo.png" alt="Harvest Generation" fill sizes="64px" className="object-cover rounded-xl grayscale opacity-90" />
-            </div>
-          </div>
-          <h1 className="text-3xl font-bold tracking-tighter text-slate-900">
-            {step === 'name' ? 'Welcome to Harvest' : 'Welcome back.'}
-          </h1>
-          <p className="text-slate-500 font-medium text-sm mt-3 tracking-tight">
-            {step === 'name' ? 'Please complete your profile to continue.' : 'Sign in securely without a password.'}
+    <div className="w-full mx-auto">
+      <div className="bg-white rounded-[20px] border border-slate-200 shadow-sm p-6 sm:p-8">
+        <div className="mb-6">
+          <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
+            {step === 'name' ? 'Finish setting up' : step === 'verify' ? 'Check your email' : 'Sign in'}
+          </h2>
+          <p className="text-slate-500 text-sm mt-1.5">
+            {step === 'name' && 'Add your name so your class leaders know who you are.'}
+            {step === 'email' && "We'll email you a 6-digit code. No password needed."}
+            {step === 'verify' && <>Enter the 6-digit code sent to <span className="font-medium text-slate-900 break-all">{email}</span></>}
           </p>
         </div>
 
-        {/* Form Content */}
-        <div className="space-y-6 relative z-10">
+        <div className="space-y-5">
           {error && (
-            <p className="text-xs text-red-600 bg-red-50 border border-red-100 rounded-xl px-4 py-3 text-center font-bold tracking-wide animate-in fade-in zoom-in duration-300">
+            <p role="alert" className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-[12px] px-4 py-3">
               {error}
             </p>
           )}
 
           {step === 'email' && (
-            <form onSubmit={handleEmailSubmit} noValidate className="space-y-5 animate-in fade-in slide-in-from-bottom-4 duration-500">
-              <div className="space-y-2">
-                <label className="block text-sm font-bold tracking-tight text-slate-900 ml-1">
-                  Email Address
-                </label>
+            <form onSubmit={handleEmailSubmit} noValidate className="space-y-5">
+              <div className="space-y-1.5">
+                <label htmlFor="login-email" className={labelClass}>Email address</label>
                 <Input
+                  id="login-email"
                   type="email"
                   value={email}
                   onChange={e => setEmail(e.target.value)}
@@ -185,109 +183,67 @@ function LoginContent() {
                   autoComplete="email"
                   autoFocus
                   disabled={isPending}
-                  className="h-14 px-6 rounded-full border-slate-200 bg-slate-50 text-base font-medium focus-visible:ring-slate-900/10 focus-visible:border-slate-400 transition-colors shadow-none"
+                  className={inputClass}
                 />
               </div>
-              <Button
-                type="submit"
-                disabled={isPending}
-                className="w-full h-14 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-bold text-base transition-all duration-300 disabled:opacity-50"
-              >
-                {isPending ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : null}
-                {isPending ? 'Sending...' : 'Continue'} <ArrowRight className="w-5 h-5 ml-2" />
+              <Button type="submit" disabled={isPending} className={buttonClass}>
+                {isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+                {isPending ? 'Sending code…' : 'Continue'} {!isPending && <ArrowRight className="w-4 h-4 ml-2" />}
               </Button>
             </form>
           )}
 
           {step === 'verify' && (
-            <form onSubmit={handleVerifySubmit} className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-500">
-              <div className="text-center space-y-3 mb-6">
-                <div className="w-14 h-14 bg-slate-50 text-slate-900 rounded-full flex items-center justify-center mx-auto mb-4 border border-slate-100">
-                  <KeyRound className="w-6 h-6" />
-                </div>
-                <p className="text-sm text-slate-500 font-medium tracking-tight">
-                  We sent a secure code to <br/>
-                  <strong className="text-slate-900 mt-1 inline-block">{email}</strong>
-                </p>
-              </div>
+            <form onSubmit={handleVerifySubmit} className="space-y-5">
+              <OtpInput value={code} onChange={setCode} disabled={isPending} autoFocus />
 
-              <div className="space-y-2">
-                <Input
-                  type="text"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  maxLength={6}
-                  value={code}
-                  onChange={e => setCode(e.target.value.replace(/\D/g, ''))}
-                  placeholder="000000"
-                  autoComplete="one-time-code"
-                  autoFocus
-                  disabled={isPending}
-                  className="h-16 text-center text-3xl tracking-[0.4em] font-extrabold rounded-2xl border-slate-200 bg-slate-50 focus-visible:ring-slate-900/10 focus-visible:border-slate-400 transition-colors shadow-none"
-                />
-              </div>
-
-              <Button
-                type="submit"
-                disabled={isPending || code.length !== 6}
-                className="w-full h-14 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-bold text-base transition-all duration-300 disabled:opacity-50"
-              >
-                {isPending ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : null}
-                {isPending ? 'Verifying...' : 'Verify Code'}
+              <Button type="submit" disabled={isPending || code.length !== 6} className={buttonClass}>
+                {isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+                {isPending ? 'Verifying…' : 'Verify and sign in'}
               </Button>
-              
-              <div className="text-center pt-2 flex flex-col items-center gap-4">
-                <button 
-                  type="button" 
-                  onClick={handleResend} 
-                  disabled={countdown > 0 || isPending}
-                  className="text-sm font-semibold tracking-tight text-slate-600 hover:text-slate-900 transition-colors disabled:opacity-50 disabled:hover:text-slate-600"
-                >
-                  {countdown > 0 ? `Resend Code in ${countdown}s` : 'Resend Code'}
-                </button>
-                <button 
-                  type="button" 
+
+              <div className="flex items-center justify-between gap-4 border-t border-slate-100 pt-4 text-sm">
+                <button
+                  type="button"
                   onClick={() => {
                     setStep('email')
                     setCode('')
-                  }} 
-                  className="text-sm font-semibold tracking-tight text-slate-400 hover:text-slate-900 transition-colors inline-flex items-center"
+                  }}
+                  className="inline-flex items-center py-1 text-slate-500 hover:text-slate-900 transition-colors"
                 >
-                  <ChevronLeft className="w-4 h-4 mr-1" /> Use a different email
+                  <ChevronLeft className="w-4 h-4 mr-1" /> Different email
+                </button>
+                <button
+                  type="button"
+                  onClick={handleResend}
+                  disabled={countdown > 0 || isPending}
+                  className="py-1 font-medium text-slate-900 hover:underline underline-offset-4 disabled:text-slate-400 disabled:no-underline"
+                >
+                  {countdown > 0 ? `Resend in ${countdown}s` : 'Resend code'}
                 </button>
               </div>
             </form>
           )}
 
           {step === 'name' && (
-            <form onSubmit={handleNameSubmit} noValidate className="space-y-5 animate-in fade-in slide-in-from-right-4 duration-500">
-              <div className="text-center space-y-3 mb-6">
-                <div className="w-14 h-14 bg-slate-50 text-slate-900 rounded-full flex items-center justify-center mx-auto mb-4 border border-slate-100">
-                  <UserCircle className="w-6 h-6" />
-                </div>
-              </div>
-              <div className="space-y-2">
-                <label className="block text-sm font-bold tracking-tight text-slate-900 ml-1">
-                  Full Name
-                </label>
+            <form onSubmit={handleNameSubmit} noValidate className="space-y-5">
+              <div className="space-y-1.5">
+                <label htmlFor="login-name" className={labelClass}>Full name</label>
                 <Input
+                  id="login-name"
                   type="text"
                   value={name}
                   onChange={e => setName(e.target.value)}
-                  placeholder="John Doe"
+                  placeholder="Your full name"
                   autoComplete="name"
                   autoFocus
                   disabled={isPending}
-                  className="h-14 px-6 rounded-full border-slate-200 bg-slate-50 text-base font-medium focus-visible:ring-slate-900/10 focus-visible:border-slate-400 transition-colors shadow-none"
+                  className={inputClass}
                 />
               </div>
-              <Button
-                type="submit"
-                disabled={isPending || name.trim().length < 2}
-                className="w-full h-14 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-bold text-base transition-all duration-300 disabled:opacity-50"
-              >
-                {isPending ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : null}
-                {isPending ? 'Saving...' : 'Finish Setup'} <ArrowRight className="w-5 h-5 ml-2" />
+              <Button type="submit" disabled={isPending || name.trim().length < 2} className={buttonClass}>
+                {isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+                {isPending ? 'Saving…' : 'Continue'} {!isPending && <ArrowRight className="w-4 h-4 ml-2" />}
               </Button>
             </form>
           )}
