@@ -23,7 +23,9 @@ INSERT INTO auth.users (id, email, email_confirmed_at, raw_user_meta_data) VALUE
  ('d2000000-0000-4000-8000-000000000013','af-l3@test.invalid',now(),'{"full_name":"AF L3"}');
 UPDATE public.users SET role='super_admin' WHERE id='d2000000-0000-4000-8000-000000000001';
 UPDATE public.users SET role='admin' WHERE id IN ('d2000000-0000-4000-8000-000000000002','d2000000-0000-4000-8000-000000000003');
-INSERT INTO public.modules (id, title, is_published) VALUES ('d2100000-0000-4000-8000-000000000001','AF Module',true);
+-- Phase 3: Modules live inside a Track (teaching grants/sessions target Modules).
+INSERT INTO public.modules (id, title, is_published) VALUES ('d21000ff-0000-4000-8000-000000000001','AF Track',true);
+INSERT INTO public.modules (id, parent_id, title, is_published) VALUES ('d2100000-0000-4000-8000-000000000001','d21000ff-0000-4000-8000-000000000001','AF Module',true);
 INSERT INTO public.admin_permissions (user_id, permission, granted_by) VALUES
  ('d2000000-0000-4000-8000-000000000002','manage_sessions','d2000000-0000-4000-8000-000000000001');
 INSERT INTO public.module_teaching_permissions (user_id, module_id, granted_by) VALUES

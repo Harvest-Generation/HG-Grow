@@ -6,6 +6,7 @@ import ts from 'typescript'
 import vm from 'node:vm'
 
 const nativeRequire = createRequire(import.meta.url)
+const warnings = []
 const read = path => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8')
 function compile(path, dependencies = {}) {
   const exports = {}
@@ -13,7 +14,7 @@ function compile(path, dependencies = {}) {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText
   vm.runInNewContext(output, {
-    exports, URL, Error, console: { error() {}, log() {} }, process,
+    exports, URL, Error, console: { error() {}, log() {}, warn: line => warnings.push(String(line)) }, process,
     require: name => name in dependencies ? dependencies[name] : nativeRequire(name),
   })
   return exports
@@ -23,6 +24,7 @@ const qr = compile('src/lib/sessions/qr.ts')
 const returnTo = compile('src/lib/auth/return-to.ts')
 const roles = compile('src/lib/auth/roles.ts')
 const status = compile('src/lib/sessions/status.ts')
+const paginate = compile('src/lib/supabase/paginate.ts')
 const TOKEN = 'Abcdefghijklmnopqrstuvwxyz0123456789_-ABCDE'
 const SESSION_ID = '5e551011-0000-4000-8000-000000000001'
 
@@ -87,10 +89,13 @@ class AuthorizationError extends Error {
 function fakeAuthorization({ role = 'user', active = true, authenticated = true, rpc = {} } = {}) {
   const calls = []
   const client = {
-    rpc: async (name, args) => {
+    // Thenable like supabase-js; .range() serves page 0 and then an empty page.
+    rpc: (name, args) => {
       calls.push({ name, args })
       const handler = rpc[name]
-      return handler ? handler(args) : { data: null, error: { message: 'unexpected rpc ' + name } }
+      const result = Promise.resolve(handler ? handler(args) : { data: null, error: { message: 'unexpected rpc ' + name } })
+      result.range = from => from === 0 ? result : Promise.resolve({ data: [], error: null })
+      return result
     },
   }
   const user = { id: 'actor', role, email: 'a@test.invalid', fullName: null }
@@ -134,6 +139,7 @@ function loadSessionActions(authorization) {
     '@/lib/auth/roles': roles,
     '@/lib/auth/authorization': authorization.api,
     '@/lib/sessions/qr': qr,
+    '@/lib/supabase/paginate': paginate,
     '@/lib/supabase/admin': { createAdminClient: () => { serviceClients++; throw new Error('unexpected service client') } },
   })
   return { actions, serviceClients: () => serviceClients }
@@ -192,6 +198,8 @@ test('scan failures map to explicit states without touching the database unneces
     const authorization = fakeAuthorization({ rpc: { scan_session_qr: () => ({ data: { result }, error: null }) } })
     assert.deepEqual({ ...await loadSessionActions(authorization).actions.scanSessionQr(TOKEN) }, { ok: false, result })
   }
+  assert.ok(warnings.some(line => line.includes('"qr_scan_rejected"') && line.includes('token_fingerprint')), 'rejected scans are logged')
+  assert.ok(warnings.every(line => !line.includes(TOKEN)), 'the raw token is never logged')
   const unknown = fakeAuthorization({ rpc: { scan_session_qr: () => ({ data: { result: 'surprise' }, error: null }) } })
   assert.deepEqual({ ...await loadSessionActions(unknown).actions.scanSessionQr(TOKEN) }, { ok: false, result: 'error' })
 })
@@ -404,6 +412,6 @@ test('attendee picker is authorized by session management, not legacy assignment
     list_session_attendance_candidates: () => ({ data: [{ candidate_id: 'l1', candidate_name: 'L One', candidate_email: 'l1@x' }], error: null }),
   } })
   const { actions, serviceClients } = loadSessionActions(manager)
-  assert.deepEqual((await actions.getAttendanceCandidates(SESSION_ID)).map(row => ({ ...row })), [{ id: 'l1', full_name: 'L One', email: 'l1@x' }])
+  assert.deepEqual([...(await actions.getAttendanceCandidates(SESSION_ID))].map(row => ({ ...row })), [{ id: 'l1', full_name: 'L One', email: 'l1@x' }])
   assert.equal(serviceClients(), 0)
 })

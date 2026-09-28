@@ -1,61 +1,120 @@
-import { requirePermission } from '@/lib/auth/authorization'
-import React from 'react'
-import { getTrackingData } from '@/lib/actions/tracking.actions'
-import { AlertCircle, Clock } from 'lucide-react'
-import { TrackingTableClient } from '@/components/admin/TrackingTableClient'
+import { formatInAppZone } from '@/lib/datetime'
+import Link from 'next/link'
+import { CalendarCheck, CheckCircle2, Layers } from 'lucide-react'
+import { requireAdmin } from '@/lib/auth/authorization'
+import { getTrackingReport } from '@/lib/actions/tracking.actions'
+import { parseReportFilters } from '@/lib/reporting/filters'
+import { APP_TIME_ZONE } from '@/lib/datetime'
+import { ReportFilterForm } from '@/components/reporting/ReportFilterForm'
+import { SessionPhaseBadge } from '@/components/sessions/SessionPhaseBadge'
+import { sessionPhase } from '@/lib/sessions/status'
 
-export default async function TrackingPage() {
-  await requirePermission('view_session_tracking')
+export const dynamic = 'force-dynamic'
 
-  const result = await getTrackingData()
-  
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+type SearchParams = Promise<Record<string, string | string[] | undefined>>
+
+export default async function TrackingPage({ searchParams }: { searchParams: SearchParams }) {
+  await requireAdmin()
+  const params = await searchParams
+  const filters = parseReportFilters(params, new Date(), APP_TIME_ZONE)
+  const result = await getTrackingReport(filters)
+
   if (!result.success) {
-    return (
-      <div className="p-12 text-center border bg-white rounded-xl">
-        <p className="text-slate-500 font-medium">Failed to retrieve tracking data: {result.error}</p>
-      </div>
-    )
+    return <div className="p-12 text-center border bg-white rounded-xl text-slate-500">{result.error}</div>
   }
+  const report = result.data
+  const raw = (key: string) => (typeof params[key] === 'string' ? params[key] as string : undefined)
 
-  const entries = result.data
-  const overdueCount = entries.filter(e => e.status === 'overdue').length
-  const activeCount = entries.filter(e => e.status === 'in_progress').length
+  const kpis = [
+    { label: `Sessions in ${MONTHS[report.sessionsThisMonth.month - 1]} ${report.sessionsThisMonth.year}`, value: report.sessionsThisMonth.count, icon: CalendarCheck, hint: 'Non-cancelled sessions starting that month' },
+    { label: `Module completions in ${report.annualCompletions.year}`, value: report.annualCompletions.count, icon: CheckCircle2, hint: report.scope === 'organization' ? 'Unique learner + Module completions' : 'Unique completions granted by your sessions' },
+    { label: 'Sessions in view', value: report.sessions.length, icon: Layers, hint: 'Matching the filters below' },
+  ]
 
   return (
-    <div className="space-y-12 md:space-y-20 max-w-6xl mx-auto pb-20 animate-in fade-in duration-700">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b pb-10">
-        <div className="space-y-2 max-w-2xl">
-          <h2 className="text-4xl md:text-5xl font-extrabold tracking-tight text-slate-800">
-            Cohort Tracking
-          </h2>
-          <p className="text-slate-500 text-lg">
-            Monitor teacher assignments and identify learners who are falling behind.
-          </p>
-        </div>
-        
-        <div className="flex gap-4">
-          <div className="bg-white border p-4 px-6 rounded-xl shadow-sm flex items-center gap-4">
-             <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600">
-                <Clock className="w-5 h-5" />
-             </div>
-             <div>
-                <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest leading-none mb-1">Active</p>
-                <p className="text-2xl font-extrabold text-slate-800 leading-none">{activeCount}</p>
-             </div>
-          </div>
-          <div className="bg-white border p-4 px-6 rounded-xl shadow-sm flex items-center gap-4">
-             <div className="w-10 h-10 rounded-full bg-rose-100 flex items-center justify-center text-rose-700">
-                <AlertCircle className="w-5 h-5" />
-             </div>
-             <div>
-                <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest leading-none mb-1">Overdue</p>
-                <p className="text-2xl font-extrabold text-slate-800 leading-none">{overdueCount}</p>
-             </div>
-          </div>
-        </div>
+    <div className="space-y-8 pb-20">
+      <div className="border-b pb-6">
+        <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight text-slate-800">Session Tracking</h1>
+        <p className="text-slate-500 mt-2 max-w-3xl">
+          Curriculum Sessions, attendance and Module completion.
+          {report.scope === 'organization' ? ' Showing the whole organization.' : ' Showing sessions you host or teach.'}
+        </p>
       </div>
 
-      <TrackingTableClient entries={entries} />
+      <ReportFilterForm action="/admin/tracking" filters={filters} dates={{ from: raw('from'), to: raw('to') }}
+        tracks={report.options.tracks} modules={report.options.modules} teachers={report.options.teachers} />
+
+      <section aria-label="Key figures" className="grid gap-4 sm:grid-cols-3">
+        {kpis.map(kpi => (
+          <div key={kpi.label} className="rounded-2xl border bg-white p-5 shadow-sm">
+            <kpi.icon className="w-5 h-5 text-indigo-600" aria-hidden="true" />
+            <p className="mt-3 text-xs font-bold uppercase tracking-wider text-slate-500">{kpi.label}</p>
+            <p className="text-3xl font-extrabold text-slate-900 tabular-nums">{kpi.value}</p>
+            <p className="text-xs text-slate-500 mt-1">{kpi.hint}</p>
+          </div>
+        ))}
+      </section>
+
+      <section className="rounded-2xl border bg-white shadow-sm overflow-hidden">
+        <h2 className="px-6 py-4 border-b text-lg font-bold text-slate-800">Session participation</h2>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
+              <tr>
+                <th className="px-6 py-3">Session</th><th className="px-4 py-3">Track</th><th className="px-4 py-3">Module</th>
+                <th className="px-4 py-3">Date</th><th className="px-4 py-3">Session teachers</th>
+                <th className="px-4 py-3 text-right">Attendees</th><th className="px-4 py-3 text-right">Completions granted</th><th className="px-4 py-3">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {report.sessions.length === 0 && <tr><td colSpan={8} className="px-6 py-10 text-center text-slate-500">No sessions match these filters.</td></tr>}
+              {report.sessions.map(session => (
+                <tr key={session.id} className="hover:bg-slate-50">
+                  <td className="px-6 py-3 font-semibold"><Link href={`/admin/sessions/${session.id}`} className="hover:text-indigo-600 hover:underline">{session.title}</Link></td>
+                  <td className="px-4 py-3 text-slate-600">{session.trackTitle ?? '—'}</td>
+                  <td className="px-4 py-3 text-slate-700">{session.moduleCode && <span className="font-mono text-xs text-slate-500 mr-1">{session.moduleCode}</span>}{session.moduleTitle}</td>
+                  <td className="px-4 py-3 text-slate-600 whitespace-nowrap">{formatInAppZone(session.starts_at, 'd MMM yyyy')}</td>
+                  <td className="px-4 py-3 text-slate-600">{session.teacherNames.join(', ') || '—'}</td>
+                  <td className="px-4 py-3 text-right tabular-nums">{session.attendees}</td>
+                  <td className="px-4 py-3 text-right tabular-nums">{session.completionsGranted}</td>
+                  <td className="px-4 py-3"><SessionPhaseBadge phase={sessionPhase({ status: session.status, startsAt: session.starts_at, endsAt: session.ends_at })} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="rounded-2xl border bg-white shadow-sm overflow-hidden">
+        <div className="px-6 py-4 border-b">
+          <h2 className="text-lg font-bold text-slate-800">Module performance</h2>
+          <p className="text-xs text-slate-500">Sessions held in the period; unique learners attending and completing. No completion rate is shown because Modules have no fixed enrolment.</p>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
+              <tr>
+                <th className="px-6 py-3">Track</th><th className="px-4 py-3">Module</th><th className="px-4 py-3 text-right">Sessions held</th>
+                <th className="px-4 py-3 text-right">Unique attendees</th><th className="px-4 py-3 text-right">Unique completions</th><th className="px-4 py-3">Latest session</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {report.modules.length === 0 && <tr><td colSpan={6} className="px-6 py-10 text-center text-slate-500">No Modules match these filters.</td></tr>}
+              {report.modules.map(module => (
+                <tr key={module.moduleId}>
+                  <td className="px-6 py-3 text-slate-600">{module.trackTitle ?? '—'}</td>
+                  <td className="px-4 py-3 text-slate-800">{module.moduleCode && <span className="font-mono text-xs text-slate-500 mr-1">{module.moduleCode}</span>}{module.moduleTitle}</td>
+                  <td className="px-4 py-3 text-right tabular-nums">{module.sessionsHeld}</td>
+                  <td className="px-4 py-3 text-right tabular-nums">{module.uniqueAttendees}</td>
+                  <td className="px-4 py-3 text-right tabular-nums">{module.uniqueCompleted}</td>
+                  <td className="px-4 py-3 text-slate-600">{module.latestSession ? formatInAppZone(module.latestSession, 'd MMM yyyy') : '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
   )
 }

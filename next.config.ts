@@ -15,14 +15,17 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: __dirname,
   },
-  // Phase 2: Events became Curriculum Sessions (IDs preserved). Temporary
-  // redirects until the Phase 3 route cleanup.
+  // Legacy routes (Phase 2 events, Phase 3 /teacher retirement). Temporary
+  // redirects keep old bookmarks working; IDs are preserved.
   async redirects() {
     return [
       { source: '/admin/events', destination: '/admin/sessions', permanent: false },
       { source: '/admin/events/:id', destination: '/admin/sessions/:id', permanent: false },
       { source: '/teacher/events', destination: '/admin/sessions', permanent: false },
       { source: '/teacher/events/:id', destination: '/admin/sessions/:id', permanent: false },
+      { source: '/teacher/learners/:id', destination: '/admin/learners/:id', permanent: false },
+      { source: '/teacher', destination: '/admin', permanent: false },
+      { source: '/teacher/:path*', destination: '/admin', permanent: false },
     ]
   },
 };

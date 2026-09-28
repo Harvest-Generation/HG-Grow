@@ -24,12 +24,10 @@ interface PdfViewerProps {
   zhPath?: string
   moduleId: string
   moduleTitle?: string
-  teachers?: { id: string, full_name: string | null }[]
-  defaultTeacherId?: string
   allowDownload?: boolean
 }
 
-export function PdfViewer({ enPath, zhPath, moduleId, moduleTitle, teachers = [], defaultTeacherId = '', allowDownload }: PdfViewerProps) {
+export function PdfViewer({ enPath, zhPath, moduleId, moduleTitle, allowDownload }: PdfViewerProps) {
   const [language, setLanguage] = useState<'en' | 'zh'>(enPath ? 'en' : 'zh')
   const [url, setUrl] = useState<string | null>(null)
   const [numPages, setNumPages] = useState<number | null>(null)
@@ -134,14 +132,14 @@ export function PdfViewer({ enPath, zhPath, moduleId, moduleTitle, teachers = []
     }
   }
 
-  async function processDownload(selectedTeacherId: string) {
+  async function processDownload() {
     if (!url) return
     setIsDownloading(true)
     
     await triggerDownload(url)
 
     // Log the download asynchronously (fire-and-forget)
-    logPdfDownload(moduleId, selectedTeacherId).finally(() => {
+    logPdfDownload(moduleId).finally(() => {
       setIsDownloading(false)
     })
   }
@@ -232,7 +230,7 @@ export function PdfViewer({ enPath, zhPath, moduleId, moduleTitle, teachers = []
           ) : (
             <Button 
               variant="outline" 
-              onClick={() => processDownload(defaultTeacherId)}
+              onClick={() => processDownload()}
               disabled={isDownloading}
               className={cn("h-9 px-4 transition-all", (!url || isDownloading) && "opacity-0 pointer-events-none hidden sm:inline-flex")}
             >

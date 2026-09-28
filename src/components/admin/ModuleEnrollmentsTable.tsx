@@ -20,10 +20,12 @@ interface ModuleEnrollmentsTableProps {
   moduleId: string
   learners: Learner[]
   basePath?: string
+  /** Hide manual completion overrides (viewer lacks authority; the server enforces it regardless). */
+  readOnly?: boolean
 }
 
-export function ModuleEnrollmentsTable({ moduleId, learners, basePath = '/admin' }: ModuleEnrollmentsTableProps) {
-  const profileBasePath = basePath === '/admin' ? '/admin/users' : '/teacher/learners'
+export function ModuleEnrollmentsTable({ moduleId, learners, basePath = '/admin', readOnly = false }: ModuleEnrollmentsTableProps) {
+  const profileBasePath = basePath === '/admin' ? '/admin/users' : '/admin/learners'
   const [search, setSearch] = useState('')
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [isPending, startTransition] = useTransition()
@@ -66,7 +68,7 @@ export function ModuleEnrollmentsTable({ moduleId, learners, basePath = '/admin'
       }
 
       if (successCount > 0) {
-        toast.success(`Successfully marked complete for ${successCount} learners.`)
+        toast.success(`Manual completion recorded for ${successCount} learner(s).`)
       }
       if (errorCount > 0) {
         toast.error(`Failed to update ${errorCount} learners.`)
@@ -90,6 +92,8 @@ export function ModuleEnrollmentsTable({ moduleId, learners, basePath = '/admin'
         </div>
       </div>
 
+      {!readOnly && (
+        <>
       {/* Table Header Action Bar */}
       <div className="bg-slate-50 px-8 py-4 border-b flex items-center justify-between">
         <div className="flex items-center gap-4">
@@ -113,9 +117,12 @@ export function ModuleEnrollmentsTable({ moduleId, learners, basePath = '/admin'
           size="sm"
           className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold"
         >
-          {isPending ? 'Processing...' : 'Bulk Mark Complete'}
+          {isPending ? 'Processing...' : 'Manual Completion Override'}
         </Button>
       </div>
+
+        </>
+      )}
 
       <div className="overflow-x-auto">
         <table className="w-full text-left">
@@ -124,14 +131,14 @@ export function ModuleEnrollmentsTable({ moduleId, learners, basePath = '/admin'
               <th className="w-16 px-8 py-5"></th>
               <th className="px-8 py-5 text-[10px] font-bold text-slate-500 uppercase tracking-widest">Learner</th>
               <th className="px-8 py-5 text-[10px] font-bold text-slate-500 uppercase tracking-widest">Status</th>
-              <th className="px-8 py-5 text-[10px] font-bold text-slate-500 uppercase tracking-widest text-right">Admin Action</th>
+              <th className="px-8 py-5 text-[10px] font-bold text-slate-500 uppercase tracking-widest text-right">Manual Override</th>
             </tr>
           </thead>
           <tbody className="divide-y">
             {filteredLearners.map((l: any) => (
               <tr key={l.id} className={`hover:bg-slate-50 transition-colors ${selectedIds.has(l.id) ? 'bg-indigo-50/30' : ''}`}>
                 <td className="px-8 py-6">
-                  <button 
+                  {!readOnly && <button
                     onClick={() => toggleSelection(l.id)}
                     className="flex items-center justify-center text-slate-500 hover:text-slate-600 transition-colors"
                   >
@@ -140,7 +147,7 @@ export function ModuleEnrollmentsTable({ moduleId, learners, basePath = '/admin'
                     ) : (
                       <Square className="w-5 h-5" />
                     )}
-                  </button>
+                  </button>}
                 </td>
                 <td className="px-8 py-6">
                   <Link href={`${profileBasePath}/${l.id}`} className="block hover:opacity-80 transition-opacity">
@@ -158,7 +165,7 @@ export function ModuleEnrollmentsTable({ moduleId, learners, basePath = '/admin'
                   </span>
                 </td>
                 <td className="px-8 py-6 text-right">
-                  <MarkCompleteButton learnerId={l.id} moduleId={moduleId} currentStatus={l.status} allowUncomplete={true} />
+                  <MarkCompleteButton learnerId={l.id} moduleId={moduleId} currentStatus={l.status} allowUncomplete={true} readOnly={readOnly} />
                 </td>
               </tr>
             ))}

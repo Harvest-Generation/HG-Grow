@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { format } from 'date-fns'
+import { formatInAppZone } from '@/lib/datetime'
 import { AlertCircle, CheckCircle2, Loader2, BookOpen, LogIn } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { scanSessionQr, type ScanOutcome } from '@/lib/actions/sessions.actions'
@@ -67,7 +67,7 @@ export function CheckInClient({ token }: { token: string }) {
           {data.module.moduleCode && <span className="font-mono mr-2">{data.module.moduleCode} —</span>}{data.module.title}
         </p>
         <p className="text-sm text-slate-600"><span className="font-semibold">Session:</span> {data.session.title}</p>
-        <p className="text-sm text-slate-600"><span className="font-semibold">Date:</span> {format(new Date(data.session.startsAt), 'EEE d MMM yyyy, HH:mm')}</p>
+        <p className="text-sm text-slate-600"><span className="font-semibold">Date:</span> {formatInAppZone(data.session.startsAt, 'EEE d MMM yyyy, HH:mm')}</p>
         {data.teachers.length > 0 && (
           <p className="text-sm text-slate-600"><span className="font-semibold">Taught by:</span> {data.teachers.join(', ')}</p>
         )}

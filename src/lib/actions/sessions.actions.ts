@@ -1,15 +1,19 @@
 'use server'
 
+import { createHash } from 'node:crypto'
 import { z } from 'zod'
 import { revalidatePath } from 'next/cache'
 import { isSuperAdmin } from '@/lib/auth/roles'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { chunk, fetchAllRows } from '@/lib/supabase/paginate'
 import {
   AuthorizationError,
   actionError,
   requireActiveUser,
   requirePermission,
+  requireAdmin,
   requireSessionManager,
+  requireSessionViewer,
 } from '@/lib/auth/authorization'
 import {
   checkInPath,
@@ -55,10 +59,13 @@ async function displayNames(ids: string[]) {
   // Called only after an authorization check; ids come from RLS-visible rows.
   const unique = Array.from(new Set(ids))
   if (unique.length === 0) return new Map<string, { full_name: string | null; email: string }>()
-  const { data, error } = await createAdminClient()
-    .from('users').select('id, full_name, email').in('id', unique)
-  if (error) throw error
-  return new Map((data || []).map(row => [row.id, { full_name: row.full_name, email: row.email }]))
+  const service = createAdminClient()
+  const rows = (await Promise.all(chunk(unique).map(async part => {
+    const { data, error } = await service.from('users').select('id, full_name, email').in('id', part)
+    if (error) throw error
+    return data || []
+  }))).flat()
+  return new Map(rows.map(row => [row.id, { full_name: row.full_name, email: row.email }]))
 }
 
 export type TeacherCandidate = { id: string; fullName: string | null; isSuperAdmin: boolean }
@@ -80,7 +87,7 @@ export async function getSessionTeacherCandidates(moduleId: string): Promise<Act
   }
 }
 
-export type SessionModuleOption = { id: string; title: string; module_code: string | null; parent_id: string | null }
+export type SessionModuleOption = { id: string; title: string; module_code: string | null; parent_id: string | null; module_order: number }
 
 // Modules offered in the create form: those the actor may teach. The RPC
 // re-checks on submit; this only avoids offering impossible choices.
@@ -88,7 +95,7 @@ export async function getSessionModuleOptions(): Promise<SessionModuleOption[]> 
   try {
     const { supabase, user } = await requirePermission('manage_sessions')
     const { data: modules, error } = await supabase.from('modules')
-      .select('id, title, module_code, parent_id').is('deleted_at', null).order('module_order')
+      .select('id, title, module_code, parent_id, module_order').is('deleted_at', null).order('module_order')
     if (error) throw error
     let teachable = (_moduleId: string) => true
     if (!isSuperAdmin(user.role)) {
@@ -248,13 +255,14 @@ function summarize(row: SessionRow, names: Map<string, { full_name: string | nul
 
 const SESSION_SELECT = 'id, title, module_id, starts_at, ends_at, status, created_by, modules(title, module_code), session_teachers(admin_id), session_attendances(completion_granted_at)'
 
+// Every Admin may list sessions relevant to them (teaching-only Admins need
+// their assigned sessions). RLS decides visibility; management stays gated.
 export async function listSessions(): Promise<SessionSummary[]> {
   try {
-    const { supabase, user } = await requirePermission('manage_sessions')
-    const { data, error } = await supabase.from('curriculum_sessions').select(SESSION_SELECT)
-      .is('deleted_at', null).order('starts_at', { ascending: false })
-    if (error) throw error
-    const rows = (data || []) as unknown as SessionRow[]
+    const { supabase, user } = await requireAdmin()
+    const data = await fetchAllRows((from, to) => supabase.from('curriculum_sessions').select(SESSION_SELECT)
+      .is('deleted_at', null).order('starts_at', { ascending: false }).order('id').range(from, to))
+    const rows = data as unknown as SessionRow[]
     // RLS also exposes sessions a staff member attended as a learner; the
     // management list shows only sessions they host (all, for Super Admins).
     const hosted = isSuperAdmin(user.role) ? rows : rows.filter(row => row.created_by === user.id
@@ -279,12 +287,20 @@ export type SessionAttendee = {
   moduleStatus: string
 }
 export type SessionQrState = { tokenId: string; validFrom: string; expiresAt: string; revokedAt: string | null } | null
-export type SessionDetails = SessionSummary & { createdBy: string; attendees: SessionAttendee[]; qr: SessionQrState }
+export type SessionDetails = SessionSummary & {
+  createdBy: string
+  attendees: SessionAttendee[]
+  qr: SessionQrState
+  /** Viewer may edit/QR/close/add attendance (is_session_manager). */
+  canManage: boolean
+  /** Viewer may record manual completion overrides for attendees. */
+  canOverride: boolean
+}
 
 export async function getSessionDetails(sessionId: string): Promise<SessionDetails | null> {
   try {
     const parsedSessionId = uuidSchema.parse(sessionId)
-    const { supabase } = await requireSessionManager(parsedSessionId)
+    const { supabase, canManage, isTeacher } = await requireSessionViewer(parsedSessionId)
     const [sessionResult, attendanceResult, qrResult] = await Promise.all([
       supabase.from('curriculum_sessions').select(SESSION_SELECT).eq('id', parsedSessionId).maybeSingle(),
       supabase.from('session_attendances')
@@ -320,12 +336,16 @@ export async function getSessionDetails(sessionId: string): Promise<SessionDetai
         manualRecordedAt: attendance.manual_recorded_at,
         method: attendance.attendance_method,
         completionGrantedAt: attendance.completion_granted_at,
-        moduleStatus: statusByLearner.get(attendance.learner_id) ?? 'not_started',
+        // Progress is visible to session staff; tracking-only viewers fall back to attendance.
+        moduleStatus: statusByLearner.get(attendance.learner_id)
+          ?? (attendance.completion_granted_at ? 'completed' : canManage || isTeacher ? 'not_started' : 'unknown'),
       })),
       qr: qrResult.data ? {
         tokenId: qrResult.data.id, validFrom: qrResult.data.valid_from,
         expiresAt: qrResult.data.expires_at, revokedAt: qrResult.data.revoked_at,
       } : null,
+      canManage,
+      canOverride: canManage || isTeacher,
     }
   } catch (err) {
     if (!(err instanceof AuthorizationError)) console.error('[getSessionDetails]', err)
@@ -371,9 +391,13 @@ export async function getAttendanceCandidates(sessionId: string) {
   try {
     const parsedSessionId = uuidSchema.parse(sessionId)
     const { supabase } = await requireSessionManager(parsedSessionId)
-    const { data, error } = await supabase.rpc('list_session_attendance_candidates', { target_session_id: parsedSessionId })
-    throwIfError(error)
-    return (data || []).map(row => ({ id: row.candidate_id, full_name: row.candidate_name, email: row.candidate_email }))
+    // The RPC's result set is also subject to the API row cap, so page it.
+    const data = await fetchAllRows(async (from, to) => {
+      const result = await supabase.rpc('list_session_attendance_candidates', { target_session_id: parsedSessionId }).range(from, to)
+      throwIfError(result.error)
+      return result
+    })
+    return data.map(row => ({ id: row.candidate_id, full_name: row.candidate_name, email: row.candidate_email }))
   } catch (err) {
     console.error('[getAttendanceCandidates]', err)
     return []
@@ -405,8 +429,9 @@ type ScanRpcPayload = {
 // database from auth.uid() and the token; the client supplies only the token.
 export async function scanSessionQr(token: string): Promise<ScanOutcome> {
   let supabase
+  let user
   try {
-    ({ supabase } = await requireActiveUser())
+    ({ supabase, user } = await requireActiveUser())
   } catch (err) {
     if (err instanceof AuthorizationError) {
       return { ok: false, result: err.code === 'INACTIVE_ACCOUNT' ? 'inactive_account' : 'unauthenticated' }
@@ -423,6 +448,12 @@ export async function scanSessionQr(token: string): Promise<ScanOutcome> {
   }
   const payload = data as unknown as ScanRpcPayload
   if (!isScanSuccess(payload.result)) {
+    // Rejected scans write nothing to the database; log enough to diagnose
+    // without the credential (a short hash fingerprint, never the raw token).
+    console.warn(JSON.stringify({
+      event: 'qr_scan_rejected', result: payload.result, user_id: user.id,
+      token_fingerprint: createHash('sha256').update(token).digest('hex').slice(0, 12),
+    }))
     const known = (SCAN_FAILURE_RESULTS as readonly string[]).includes(payload.result)
     return { ok: false, result: known ? payload.result as ScanFailureResult : 'error' }
   }

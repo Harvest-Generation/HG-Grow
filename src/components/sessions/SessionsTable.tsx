@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
-import { format } from 'date-fns'
+import { formatInAppZone } from '@/lib/datetime'
 import { Calendar, Plus, Users, CheckCircle2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -18,7 +18,7 @@ const FILTERS = [
 ] as const
 type Filter = typeof FILTERS[number]['key']
 
-export function SessionsTable({ sessions, currentUserId }: { sessions: SessionSummary[]; currentUserId: string }) {
+export function SessionsTable({ sessions, currentUserId, canCreate }: { sessions: SessionSummary[]; currentUserId: string; canCreate: boolean }) {
   const [filter, setFilter] = useState<Filter>('upcoming')
   const [isCreateOpen, setIsCreateOpen] = useState(false)
 
@@ -48,10 +48,12 @@ export function SessionsTable({ sessions, currentUserId }: { sessions: SessionSu
             </button>
           ))}
         </div>
-        <Button onClick={() => setIsCreateOpen(true)} className="rounded-full bg-slate-900 hover:bg-slate-800 text-white shadow-sm">
-          <Plus className="w-4 h-4 mr-2" />
-          Create Session
-        </Button>
+        {canCreate && (
+          <Button onClick={() => setIsCreateOpen(true)} className="rounded-full bg-slate-900 hover:bg-slate-800 text-white shadow-sm">
+            <Plus className="w-4 h-4 mr-2" />
+            Create Session
+          </Button>
+        )}
       </div>
 
       {visible.length === 0 ? (
@@ -70,7 +72,7 @@ export function SessionsTable({ sessions, currentUserId }: { sessions: SessionSu
                   <th className="px-6 py-4 text-xs font-semibold text-slate-600 uppercase tracking-wider">Session</th>
                   <th className="px-6 py-4 text-xs font-semibold text-slate-600 uppercase tracking-wider">Module</th>
                   <th className="px-6 py-4 text-xs font-semibold text-slate-600 uppercase tracking-wider">When</th>
-                  <th className="px-6 py-4 text-xs font-semibold text-slate-600 uppercase tracking-wider">Teachers</th>
+                  <th className="px-6 py-4 text-xs font-semibold text-slate-600 uppercase tracking-wider">Session teachers</th>
                   <th className="px-6 py-4 text-xs font-semibold text-slate-600 uppercase tracking-wider">Attendance</th>
                   <th className="px-6 py-4 text-xs font-semibold text-slate-600 uppercase tracking-wider">Status</th>
                 </tr>
@@ -88,7 +90,7 @@ export function SessionsTable({ sessions, currentUserId }: { sessions: SessionSu
                       {session.moduleTitle}
                     </td>
                     <td className="px-6 py-4 text-sm text-slate-600 whitespace-nowrap">
-                      {format(new Date(session.startsAt), 'd MMM yyyy, HH:mm')}
+                      {formatInAppZone(session.startsAt, 'd MMM yyyy, HH:mm')}
                     </td>
                     <td className="px-6 py-4 text-sm text-slate-600">
                       {session.teachers.map(teacher => teacher.fullName || 'Admin').join(', ')}
@@ -106,7 +108,7 @@ export function SessionsTable({ sessions, currentUserId }: { sessions: SessionSu
         </div>
       )}
 
-      <SessionFormDialog open={isCreateOpen} onOpenChange={setIsCreateOpen} currentUserId={currentUserId} />
+      {canCreate && <SessionFormDialog open={isCreateOpen} onOpenChange={setIsCreateOpen} currentUserId={currentUserId} />}
     </div>
   )
 }

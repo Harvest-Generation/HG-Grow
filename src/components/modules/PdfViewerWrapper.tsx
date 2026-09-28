@@ -48,11 +48,9 @@ interface PdfViewerWrapperProps {
   zhPath?: string
   moduleId: string
   moduleTitle?: string
-  teachers?: { id: string, full_name: string | null }[]
-  defaultTeacherId?: string
   allowDownload?: boolean
 }
 
-export function PdfViewerWrapper({ enPath, zhPath, moduleId, moduleTitle, teachers = [], defaultTeacherId = '', allowDownload }: PdfViewerWrapperProps) {
-  return <DynamicPdfViewer enPath={enPath} zhPath={zhPath} moduleId={moduleId} moduleTitle={moduleTitle} teachers={teachers} defaultTeacherId={defaultTeacherId} allowDownload={allowDownload} />
+export function PdfViewerWrapper({ enPath, zhPath, moduleId, moduleTitle, allowDownload }: PdfViewerWrapperProps) {
+  return <DynamicPdfViewer enPath={enPath} zhPath={zhPath} moduleId={moduleId} moduleTitle={moduleTitle} allowDownload={allowDownload} />
 }

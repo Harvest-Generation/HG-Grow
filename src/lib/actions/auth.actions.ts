@@ -1,5 +1,7 @@
 'use server'
 
+import { randomBytes } from 'node:crypto'
+import { createClient } from '@supabase/supabase-js'
 import { createServerClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { revalidatePath } from 'next/cache'
@@ -14,6 +16,7 @@ import { signUpSchema, verifyOtpSchema, loginOtpSchema } from '@/lib/schemas/aut
 import type { VerifyOtpInput, LoginOtpInput } from '@/lib/schemas/auth.schemas'
 import { actionError, requireActiveUser, requireSuperAdmin, requirePermission } from '@/lib/auth/authorization'
 import { safeReturnTo } from '@/lib/auth/return-to'
+import { parseCsv } from '@/lib/reporting/csv'
 
 
 export async function getSessionUser(): Promise<ActionResult<SessionUser>> {
@@ -141,66 +144,170 @@ export async function signOut(): Promise<ActionResult<void>> {
   }
 }
 
-export async function createUser(input: CreateUserInput): Promise<ActionResult<{ id: string }>> {
+type ProvisionResult = { status: 'created'; id: string } | { status: 'exists' } | { status: 'failed' }
+
+// Creates a confirmed account with an unguessable random password that is never
+// shown, emailed or stored; the person signs in with an emailed one-time code.
+async function provisionAccount(adminClient: ReturnType<typeof createAdminClient>,
+  account: { email: string; fullName: string; role: UserRole }): Promise<ProvisionResult> {
+  const { data: authData, error: authError } = await adminClient.auth.admin.createUser({
+    email: account.email,
+    password: randomBytes(32).toString('base64url'),
+    email_confirm: true,
+    user_metadata: { full_name: account.fullName },
+  })
+  if (authError || !authData.user) {
+    if (authError?.message?.toLowerCase().includes('already')) return { status: 'exists' }
+    console.error('[provisionAccount] auth.admin.createUser failed:', authError)
+    return { status: 'failed' }
+  }
+  // handle_new_user created the public.users row as a Learner; apply the chosen role.
+  const { error: updateError } = await adminClient.from('users')
+    .update({ role: account.role, full_name: account.fullName }).eq('id', authData.user.id)
+  if (updateError) {
+    console.error('[provisionAccount] role update failed:', updateError)
+    return { status: 'failed' }
+  }
+  if (account.role === 'user' || account.role === 'admin') {
+    const { error: profileError } = await adminClient.from('learner_profiles')
+      .upsert({ user_id: authData.user.id, whatsapp_opt_in: false }, { onConflict: 'user_id', ignoreDuplicates: true })
+    if (profileError) console.error('[provisionAccount] learner profile failed:', profileError)
+  }
+  return { status: 'created', id: authData.user.id }
+}
+
+// Sends the standard sign-in email (link + one-time code). Uses a cookie-less
+// anon client so the sender's own session is untouched.
+async function sendSignInInvitation(email: string) {
+  const anon = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  })
+  const { error } = await anon.auth.signInWithOtp({
+    email,
+    options: { shouldCreateUser: false, emailRedirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback` },
+  })
+  if (error) console.error('[sendSignInInvitation]', error)
+  return !error
+}
+
+export async function createUser(input: CreateUserInput): Promise<ActionResult<{ id: string; invited: boolean }>> {
   try {
     const { admin } = await requirePermission('manage_users')
-
-    // 2. Validate input
     const parsed = createUserSchema.safeParse(input)
     if (!parsed.success) return { success: false, error: parsed.error.issues[0].message }
+    // manage_users covers Learners only; staff accounts need a Super Admin.
+    if (parsed.data.role !== 'user') await requireSuperAdmin()
 
-    const { email, fullName, role, password } = parsed.data
-    if (role !== 'user') await requireSuperAdmin()
+    const result = await provisionAccount(createAdminClient(), parsed.data)
+    if (result.status === 'exists') return { success: false, error: 'A user with this email already exists.' }
+    if (result.status === 'failed') return { success: false, error: 'Failed to create user account. Please try again.' }
+    const invited = parsed.data.sendInvite ? await sendSignInInvitation(parsed.data.email) : false
 
-    // 3. Create auth user via service role (bypasses email confirmation)
-    const adminClient = createAdminClient()
-    const { data: authData, error: authError } = await adminClient.auth.admin.createUser({
-      email,
-      password,
-      email_confirm: true,
-      user_metadata: { full_name: fullName },
-    })
-
-    if (authError || !authData.user) {
-      console.error('[createUser] auth.admin.createUser failed:', authError)
-      // Surface duplicate email as a friendly message
-      if (authError?.message?.includes('already registered')) {
-        return { success: false, error: 'A user with this email already exists.' }
-      }
-      return { success: false, error: 'Failed to create user account. Please try again.' }
-    }
-
-    // 4. The handle_new_user trigger has inserted a public.users row.
-    //    Update it to set the correct role (trigger defaults to no role/learner).
-    const { error: updateError } = await adminClient
-      .from('users')
-      .update({ role, full_name: fullName })
-      .eq('id', authData.user.id)
-
-    if (updateError) {
-      console.error('[createUser] Failed to set role:', updateError)
-      return { success: false, error: 'User was created, but role provisioning failed.' }
-    }
-
-    // 5. If learner or teacher, create learner_profile row
-    if (role === 'user' || role === 'admin') {
-      const { error: profileError } = await adminClient
-        .from('learner_profiles')
-        .insert({ user_id: authData.user.id, whatsapp_opt_in: false })
-      if (profileError) throw profileError
-    }
-
-    // 6. Log + revalidate
-    await logEvent(admin.id, 'user_login', 'users', authData.user.id, {
-      action: 'admin_created',
-      created_role: role,
+    await logEvent(admin.id, 'account_provisioned', 'users', result.id, {
+      account_id: result.id, created_role: parsed.data.role, invited, method: 'single',
     })
     revalidatePath('/admin/users')
-
-    return { success: true, data: { id: authData.user.id } }
+    return { success: true, data: { id: result.id, invited } }
   } catch (err) {
     console.error('[createUser]', err)
-    return { success: false, error: 'Operation failed. Please try again.' }
+    return { success: false, error: actionError(err, 'Operation failed. Please try again.') }
+  }
+}
+
+// Resend the sign-in email (link + one-time code) to an existing active account.
+export async function sendSignInEmail(userId: string): Promise<ActionResult> {
+  try {
+    const { admin } = await requirePermission('manage_users')
+    const adminClient = createAdminClient()
+    const { data: target, error } = await adminClient.from('users')
+      .select('id, email, role, is_active, deleted_at').eq('id', userId).maybeSingle()
+    if (error) throw error
+    if (!target || !target.is_active || target.deleted_at) return { success: false, error: 'Account is not active.' }
+    if (target.role !== 'user') await requireSuperAdmin()
+    if (!await sendSignInInvitation(target.email)) {
+      return { success: false, error: 'Could not send the email. Wait a minute and try again.' }
+    }
+    await logEvent(admin.id, 'account_updated', 'users', target.id, { action: 'sign_in_email_sent', account_id: target.id })
+    return { success: true, data: undefined }
+  } catch (err) {
+    console.error('[sendSignInEmail]', err)
+    return { success: false, error: actionError(err, 'Could not send the email.') }
+  }
+}
+
+export type ImportRowResult = {
+  line: number
+  email: string
+  status: 'created' | 'exists' | 'invalid' | 'forbidden' | 'duplicate' | 'failed'
+  message: string
+}
+const MAX_IMPORT_ROWS = 200
+
+/**
+ * CSV import: header row with email, full_name and optional role
+ * (learner/user, admin, super_admin). Validates every row first, creates the
+ * valid ones and returns a per-row summary. Staff roles require a Super Admin.
+ */
+export async function importUsersFromCsv(csvText: string, sendInvite: boolean): Promise<ActionResult<{ created: number; rows: ImportRowResult[] }>> {
+  try {
+    const { admin } = await requirePermission('manage_users')
+    if (typeof csvText !== 'string' || csvText.length > 200_000) return { success: false, error: 'CSV is too large.' }
+    const table = parseCsv(csvText)
+    if (table.length < 2) return { success: false, error: 'Add a header row and at least one account.' }
+    const header = table[0].map(cell => cell.trim().toLowerCase().replace(/\s+/g, '_'))
+    const emailColumn = header.indexOf('email')
+    const nameColumn = header.findIndex(cell => cell === 'full_name' || cell === 'name')
+    const roleColumn = header.indexOf('role')
+    if (emailColumn < 0 || nameColumn < 0) return { success: false, error: 'Header must include "email" and "full_name".' }
+    if (table.length - 1 > MAX_IMPORT_ROWS) return { success: false, error: `Import at most ${MAX_IMPORT_ROWS} accounts at a time.` }
+
+    const roleAliases: Record<string, UserRole> = { '': 'user', user: 'user', learner: 'user', admin: 'admin', super_admin: 'super_admin', 'super admin': 'super_admin' }
+    const seen = new Set<string>()
+    const rows: ImportRowResult[] = []
+    const valid: { line: number; email: string; fullName: string; role: UserRole }[] = []
+    for (const [index, cells] of table.slice(1).entries()) {
+      const line = index + 2
+      const role = roleAliases[(cells[roleColumn] ?? '').trim().toLowerCase()]
+      const parsed = createUserSchema.safeParse({ email: cells[emailColumn] ?? '', fullName: cells[nameColumn] ?? '', role: role ?? 'user', sendInvite })
+      const email = (cells[emailColumn] ?? '').trim().toLowerCase()
+      if (!role) { rows.push({ line, email, status: 'invalid', message: 'Unknown role' }); continue }
+      if (!parsed.success) { rows.push({ line, email, status: 'invalid', message: parsed.error.issues[0].message }); continue }
+      if (seen.has(parsed.data.email)) { rows.push({ line, email, status: 'duplicate', message: 'Repeated in this file' }); continue }
+      seen.add(parsed.data.email)
+      if (role !== 'user' && admin.role !== 'super_admin') {
+        rows.push({ line, email, status: 'forbidden', message: 'Only a Super Admin can create Admin accounts' }); continue
+      }
+      valid.push({ line, email: parsed.data.email, fullName: parsed.data.fullName, role })
+    }
+
+    const adminClient = createAdminClient()
+    const { data: existing, error: existingError } = valid.length
+      ? await adminClient.from('users').select('email').in('email', valid.map(row => row.email))
+      : { data: [], error: null }
+    if (existingError) throw existingError
+    const taken = new Set((existing || []).map(row => row.email.toLowerCase()))
+
+    let created = 0
+    for (const row of valid) {
+      if (taken.has(row.email)) { rows.push({ line: row.line, email: row.email, status: 'exists', message: 'Account already exists' }); continue }
+      const result = await provisionAccount(adminClient, row)
+      if (result.status !== 'created') {
+        rows.push({ line: row.line, email: row.email, status: result.status, message: result.status === 'exists' ? 'Account already exists' : 'Could not create account' })
+        continue
+      }
+      created++
+      const invited = sendInvite ? await sendSignInInvitation(row.email) : false
+      rows.push({ line: row.line, email: row.email, status: 'created', message: invited ? 'Created and invited' : 'Created' })
+      await logEvent(admin.id, 'account_provisioned', 'users', result.id, {
+        account_id: result.id, created_role: row.role, invited, method: 'csv_import',
+      })
+    }
+    rows.sort((a, b) => a.line - b.line)
+    revalidatePath('/admin/users')
+    return { success: true, data: { created, rows } }
+  } catch (err) {
+    console.error('[importUsersFromCsv]', err)
+    return { success: false, error: actionError(err, 'Import failed. Please try again.') }
   }
 }
 
@@ -213,13 +320,24 @@ export async function updateUserRole(input: UpdateUserRoleInput): Promise<Action
     if (!parsed.success) return { success: false, error: parsed.error.issues[0].message }
 
     const adminClient = createAdminClient()
+    const { data: previous, error: previousError } = await adminClient
+      .from('users').select('role').eq('id', parsed.data.userId).single()
+    if (previousError || !previous) return { success: false, error: 'Account not found' }
     const { error } = await adminClient
       .from('users')
       .update({ role: parsed.data.role })
       .eq('id', parsed.data.userId)
 
-    if (error) throw error
+    if (error) {
+      // e.g. the last-Super-Admin guard (23514) explains itself.
+      if (error.code === '23514') return { success: false, error: error.message }
+      throw error
+    }
 
+    // Grants are cleared by the database on any role change; record who did it.
+    await logEvent(admin.id, 'account_updated', 'users', parsed.data.userId, {
+      action: 'role_changed', account_id: parsed.data.userId, previous_role: previous.role, new_role: parsed.data.role,
+    })
     revalidatePath('/admin/users')
     return { success: true, data: undefined }
   } catch (err) {
@@ -247,8 +365,14 @@ export async function deleteUser(userId: string): Promise<ActionResult<void>> {
     if (admin.role !== 'super_admin') deleteQuery = deleteQuery.eq('role', 'user')
     const { error } = await deleteQuery
 
-    if (error) throw error
+    if (error) {
+      if (error.code === '23514') return { success: false, error: error.message }
+      throw error
+    }
 
+    await logEvent(admin.id, 'account_updated', 'users', userId, {
+      action: 'deactivated', account_id: userId, role: target.role,
+    })
     revalidatePath('/admin/users')
     return { success: true, data: undefined }
   } catch (err) {

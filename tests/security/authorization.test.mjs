@@ -39,7 +39,8 @@ function authorization(role, { active = true, permissions = [], modules = [], as
 
 test('role homes preserve legacy URLs and display Learner', () => {
   assert.equal(roles.roleHome('user'), '/learner')
-  assert.equal(roles.roleHome('admin'), '/teacher')
+  // Phase 3 retired /teacher; Admins share the canonical /admin area (old URLs redirect).
+  assert.equal(roles.roleHome('admin'), '/admin')
   assert.equal(roles.roleHome('super_admin'), '/admin')
   assert.equal(roles.ROLE_LABELS.user, 'Learner')
 })

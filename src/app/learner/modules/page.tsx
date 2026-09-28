@@ -1,110 +1,89 @@
-import React from 'react'
-import { getLearnerDashboardData } from '@/lib/actions/learner.actions'
-import { BookOpen, Clock, CheckCircle, ArrowRight, Download, FileText } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
 import Link from 'next/link'
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from '@/components/ui/accordion'
+import { formatInAppZone } from '@/lib/datetime'
+import { CheckCircle2, Circle, Lock, BookOpen } from 'lucide-react'
+import { getLearnerDashboardData } from '@/lib/actions/learner.actions'
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 
-export default async function LearnerModulesPage() {
+export default async function LearnerCurriculumPage() {
   const result = await getLearnerDashboardData()
-  
   if (!result.success) {
-    return (
-      <div className="p-12 text-center border bg-white rounded-xl">
-        <p className="text-slate-500 font-medium">Failed to retrieve curriculum: {result.error}</p>
-      </div>
-    )
+    return <div className="p-12 text-center border bg-white rounded-xl text-slate-500 font-medium">{result.error}</div>
   }
-
-  const { modules } = result.data
+  const { tracks, journey } = result.data
+  const progressByTrack = new Map(journey.map(track => [track.trackId, track]))
 
   return (
-    <div className="space-y-8 md:space-y-12 max-w-5xl mx-auto animate-in fade-in duration-700 pb-20">
-      <div className="border-b pb-10">
-        <h2 className="text-4xl md:text-5xl font-extrabold tracking-tight text-slate-800">Study Curriculum</h2>
-        <p className="text-slate-500 text-lg mt-2">Explore the foundations and depth of our shared faith.</p>
+    <div className="space-y-8 max-w-5xl mx-auto pb-20 animate-in fade-in duration-700">
+      <div className="border-b pb-8">
+        <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight text-slate-800">Curriculum</h1>
+        <p className="text-slate-500 text-lg mt-2">Each Track contains Modules. Attend a Module&apos;s session to complete it and unlock its study notes.</p>
       </div>
 
+      {tracks.length === 0 && <p className="text-slate-500">No Tracks have been published yet.</p>}
       <div className="bg-white border shadow-sm rounded-xl overflow-hidden">
         <Accordion className="w-full">
-          {modules.map((curriculum, idx) => (
-            <AccordionItem value={curriculum.id} key={curriculum.id} className="border-b border-slate-100 last:border-0 px-8">
-              <AccordionTrigger className="hover:no-underline py-8 group">
-                <div className="flex flex-col text-left space-y-2">
-                  <div className="flex items-center gap-3 mb-2">
-                    <span className="text-[10px] font-bold uppercase tracking-[0.15em] text-blue-600 bg-blue-50 px-3 py-1 rounded-full border border-blue-100">
-                      {curriculum.category || 'Foundations'}
-                    </span>
-                    <div className="text-xs font-bold text-slate-500 uppercase tracking-widest leading-none">Track {idx + 1}</div>
+          {tracks.map(track => {
+            const progress = progressByTrack.get(track.id)
+            return (
+              <AccordionItem value={track.id} key={track.id} className="border-b border-slate-100 last:border-0 px-6 md:px-8">
+                <AccordionTrigger className="hover:no-underline py-6 group">
+                  <div className="flex flex-col text-left gap-1.5">
+                    <span className="text-[10px] font-bold uppercase tracking-[0.15em] text-blue-600">Track</span>
+                    <h2 className="text-2xl font-bold text-slate-800 tracking-tight group-hover:text-blue-600">{track.title}</h2>
+                    {track.description && <p className="text-slate-500 text-sm line-clamp-2">{track.description}</p>}
+                    <p className="text-xs font-semibold text-slate-500 tabular-nums">
+                      {progress ? `${progress.completed} / ${progress.total} Modules completed` : 'No Modules yet'}
+                    </p>
                   </div>
-                  <h4 className="text-2xl font-bold text-slate-800 leading-snug group-hover:text-blue-600 transition-colors tracking-tight flex items-center gap-2 flex-wrap">
-                    {curriculum.module_code && (
-                      <span className="text-sm bg-slate-100 text-slate-500 px-2.5 py-1 rounded-md font-sans tracking-widest">
-                        {curriculum.module_code}
-                      </span>
-                    )}
-                    {curriculum.title}
-                  </h4>
-                  <p className="text-slate-500 text-sm font-medium line-clamp-2 leading-relaxed">
-                    {curriculum.description || 'No description provided for this study area.'}
-                  </p>
-                </div>
-              </AccordionTrigger>
-              <AccordionContent className="pb-8">
-                <div className="grid gap-6 grid-cols-1 md:grid-cols-2 pt-4">
-                  {(curriculum.lessons || []).map((lesson, lIdx) => (
-                    <div key={lesson.id} className="bg-slate-50 border border-slate-100 p-6 rounded-[1.5rem] hover:shadow-md transition-all flex flex-col justify-between">
-                      <div className="mb-6 space-y-3">
-                        <div className="flex justify-between items-start">
-                           <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500 bg-white px-2.5 py-1 border border-slate-100 rounded-full">
-                             Module {lIdx + 1}
-                           </span>
-                           {lesson.status === 'completed' ? (
-                            <div className="w-6 h-6 bg-emerald-100 flex items-center justify-center text-emerald-700 rounded-full shadow-inner">
-                               <CheckCircle className="w-3 h-3" strokeWidth={3} />
+                </AccordionTrigger>
+                <AccordionContent className="pb-6">
+                  {track.modules.length === 0 ? (
+                    <p className="py-6 text-center text-sm text-slate-500 border border-dashed rounded-xl">No Modules published in this Track yet.</p>
+                  ) : (
+                    <ul className="grid gap-4 md:grid-cols-2 pt-2">
+                      {track.modules.map(module => {
+                        const done = module.status === 'completed'
+                        return (
+                          <li key={module.id} className="flex flex-col justify-between rounded-2xl border border-slate-100 bg-slate-50 p-5">
+                            <div className="space-y-2">
+                              <div className="flex items-start justify-between gap-3">
+                                <h3 className="font-bold text-slate-800 leading-tight">
+                                  {module.module_code && <span className="mr-2 font-mono text-xs text-slate-500">{module.module_code}</span>}
+                                  {module.title}
+                                </h3>
+                                <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${done ? 'bg-emerald-50 text-emerald-700' : 'bg-white text-slate-500 border'}`}>
+                                  {done ? <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" /> : <Circle className="h-3.5 w-3.5" aria-hidden="true" />}
+                                  {done ? 'Completed' : 'Not Completed'}
+                                </span>
+                              </div>
+                              {module.description && <p className="text-sm text-slate-500 line-clamp-2">{module.description}</p>}
+                              {done && (
+                                <dl className="text-xs text-slate-600 space-y-0.5">
+                                  {module.completed_at && <div><dt className="inline font-semibold">Completed </dt><dd className="inline">{formatInAppZone(module.completed_at, 'd MMM yyyy')}</dd></div>}
+                                  {module.provenance?.sessionTitle && <div><dt className="inline font-semibold">Session </dt><dd className="inline">{module.provenance.sessionTitle}</dd></div>}
+                                  {module.provenance && module.provenance.teachers.length > 0 && <div><dt className="inline font-semibold">Taught by </dt><dd className="inline">{module.provenance.teachers.join(', ')}</dd></div>}
+                                </dl>
+                              )}
                             </div>
-                           ) : lesson.status === 'in_progress' ? (
-                            <div className="w-6 h-6 bg-blue-100 flex items-center justify-center text-blue-600 rounded-full animate-pulse">
-                               <Clock className="w-3 h-3" strokeWidth={3} />
+                            <div className="mt-4 flex items-center justify-between gap-3 border-t pt-3">
+                              <span className="text-xs font-semibold text-slate-600 flex items-center gap-1.5">
+                                {done ? <BookOpen className="h-4 w-4 text-blue-600" aria-hidden="true" /> : <Lock className="h-4 w-4" aria-hidden="true" />}
+                                Study Notes{done ? '' : ' · Locked — available after attendance'}
+                              </span>
+                              <Link href={`/learner/modules/${module.id}`}
+                                className={`rounded-lg px-3 py-1.5 text-xs font-bold ${done ? 'bg-blue-600 text-white hover:bg-blue-700' : 'border bg-white text-slate-700 hover:bg-slate-100'}`}>
+                                {done ? 'View Notes' : 'View Module'}
+                              </Link>
                             </div>
-                           ) : null}
-                        </div>
-                        <h5 className="font-bold text-slate-800 text-lg leading-tight tracking-tight">
-                           {lesson.module_code && <span className="mr-2 text-slate-500 text-xs font-sans bg-slate-200/50 px-1.5 py-0.5 rounded">{lesson.module_code}</span>}
-                           {lesson.title}
-                        </h5>
-                        <p className="text-xs text-slate-500 font-medium line-clamp-2">{lesson.description}</p>
-                      </div>
-                      <Link href={`/learner/modules/${lesson.id}`} className="block mt-auto">
-                        <Button 
-                          className={cn(
-                            "w-full h-10 rounded-xl text-xs font-bold transition-all shadow-sm",
-                            lesson.status === 'completed' 
-                              ? "bg-white border border-slate-200 text-slate-600 hover:bg-slate-100" 
-                              : "bg-blue-600 hover:bg-blue-700 text-white"
-                          )}
-                        >
-                          {lesson.status === 'completed' ? 'Re-examine' : 
-                           lesson.status === 'in_progress' ? 'Resume Study' : 'Begin Study'}
-                        </Button>
-                      </Link>
-                    </div>
-                  ))}
-                  {(!curriculum.lessons || curriculum.lessons.length === 0) && (
-                    <div className="col-span-full py-10 text-center text-slate-500 font-serif italic text-sm border border-dashed border-slate-200 rounded-[1.5rem]">
-                      No modules published in this track yet.
-                    </div>
+                          </li>
+                        )
+                      })}
+                    </ul>
                   )}
-                </div>
-              </AccordionContent>
-            </AccordionItem>
-          ))}
+                </AccordionContent>
+              </AccordionItem>
+            )
+          })}
         </Accordion>
       </div>
     </div>

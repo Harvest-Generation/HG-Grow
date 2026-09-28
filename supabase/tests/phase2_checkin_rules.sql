@@ -18,7 +18,9 @@ INSERT INTO auth.users (id, email, email_confirmed_at, raw_user_meta_data) VALUE
  ('c2000000-0000-4000-8000-000000000017','ck-l7@test.invalid',now(),'{"full_name":"CK L7"}');
 UPDATE public.users SET role='super_admin' WHERE id='c2000000-0000-4000-8000-000000000001';
 UPDATE public.users SET role='admin' WHERE id IN ('c2000000-0000-4000-8000-000000000002','c2000000-0000-4000-8000-000000000003','c2000000-0000-4000-8000-000000000004');
-INSERT INTO public.modules (id, title, module_code, is_published) VALUES ('c2100000-0000-4000-8000-000000000001','CK Module','CK1',true);
+-- Phase 3: Modules live inside a Track (teaching grants/sessions target Modules).
+INSERT INTO public.modules (id, title, is_published) VALUES ('c21000ff-0000-4000-8000-000000000001','CK Track',true);
+INSERT INTO public.modules (id, parent_id, title, module_code, is_published) VALUES ('c2100000-0000-4000-8000-000000000001','c21000ff-0000-4000-8000-000000000001','CK Module','CK1',true);
 INSERT INTO public.admin_permissions (user_id, permission, granted_by) VALUES
  ('c2000000-0000-4000-8000-000000000002','manage_sessions','c2000000-0000-4000-8000-000000000001'),
  ('c2000000-0000-4000-8000-000000000003','manage_sessions','c2000000-0000-4000-8000-000000000001');

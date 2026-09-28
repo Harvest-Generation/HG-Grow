@@ -1,137 +1,79 @@
 'use server'
 
-import { requirePermission } from '@/lib/auth/authorization'
+import { requireAdmin } from '@/lib/auth/authorization'
+import { loadReportData } from '@/lib/reporting/data'
+import {
+  filterSessions, inRange, modulePerformance, sessionParticipation, sessionsInMonth, uniqueCompletions, yearRange, zonedParts,
+  type ModulePerformance, type SessionParticipation,
+} from '@/lib/reporting/metrics'
+import type { ParsedReportFilters } from '@/lib/reporting/filters'
+import { APP_TIME_ZONE } from '@/lib/datetime'
 import type { ActionResult } from '@/lib/types/app.types'
 
-export interface TrackingEntry {
-  learnerId: string
-  learnerName: string
-  learnerEmail: string
-  teacherName: string
-  latestModuleTitle: string | null
-  latestModuleId: string | null
-  daysSinceActivity: number
-  status: 'not_started' | 'in_progress' | 'completed' | 'overdue'
-  reminderDays: number | null
-  cohortLabel: string | null
+export type TrackingReport = {
+  scope: 'organization' | 'own'
+  sessionsThisMonth: { year: number; month: number; count: number }
+  annualCompletions: { year: number; count: number }
+  sessions: (SessionParticipation & { teacherNames: string[] })[]
+  modules: ModulePerformance[]
+  options: {
+    tracks: { id: string; title: string }[]
+    modules: { id: string; title: string; module_code: string | null; parent_id: string }[]
+    teachers: { id: string; name: string }[]
+  }
 }
 
-export async function getTrackingData(): Promise<ActionResult<TrackingEntry[]>> {
+// Session-based tracking. Admins with view_session_tracking (and Super Admins)
+// see the organization; other Admins see only sessions they host or teach.
+export async function getTrackingReport(filters: ParsedReportFilters, now = new Date()): Promise<ActionResult<TrackingReport>> {
   try {
-    await requirePermission('view_session_tracking')
+    const { supabase, user } = await requireAdmin()
+    const { data: organizationWide, error } = await supabase.rpc('has_admin_permission', { requested_permission: 'view_session_tracking' })
+    if (error) throw error
+    const data = await loadReportData(organizationWide ? { kind: 'organization' } : { kind: 'own', supabase, userId: user.id })
 
+    const filtered = filterSessions(data.sessions, data.modules, filters)
+    const reportModules = data.modules.filter(module =>
+      module.parent_id === null
+        ? !filters.trackId || module.id === filters.trackId
+        : (!filters.trackId || module.parent_id === filters.trackId) && (!filters.moduleId || module.id === filters.moduleId))
+    // Module performance respects the period and Track/Module/teacher filters.
+    const periodAttendances = data.attendances.filter(row => filtered.some(session => session.id === row.session_id))
+    // With a teacher/status filter, only completions granted by the matching sessions count;
+    // otherwise every completion recorded in the period (QR or manual) counts once.
+    const moduleOfSession = new Map(filtered.map(session => [session.id, session.module_id]))
+    const periodCompletions = filters.teacherId || filters.status
+      ? periodAttendances.filter(row => row.completion_granted_at).map(row => ({
+        learner_id: row.learner_id, module_id: moduleOfSession.get(row.session_id)!, completed_at: row.completion_granted_at,
+      }))
+      : data.completions.filter(row => inRange(row.completed_at, filters.from, filters.to))
 
-    const { createAdminClient } = await import('@/lib/supabase/admin')
-    const adminClient = createAdminClient()
+    const month = filters.month ?? zonedParts(now, APP_TIME_ZONE).month
+    const monthSessions = filterSessions(data.sessions, data.modules, { ...filters, from: undefined, to: undefined })
+    const { from, to } = yearRange(filters.year, APP_TIME_ZONE)
+    const yearModules = reportModules
 
-    // Get learners and their active teachers
-    const { data: learners, error: learnersError } = await adminClient
-      .from('users')
-      .select(`
-        id, 
-        email, 
-        full_name,
-        teacher_assignments!teacher_assignments_learner_id_fkey(
-          is_active,
-          teacher:users!teacher_assignments_teacher_id_fkey(full_name)
-        )
-      `)
-      .eq('is_active', true)
-      .is('deleted_at', null)
-
-    if (learnersError) throw learnersError
-
-    // Get progress and modules
-    const { data: progressList, error: progressError } = await adminClient
-      .from('learner_progress')
-      .select(`
-        learner_id,
-        status,
-        started_at,
-        completed_at,
-        updated_at,
-        cohort_label,
-        teacher_id,
-        teacher:users!learner_progress_teacher_id_fkey(full_name),
-        modules(id, title, reminder_days)
-      `)
-      .order('updated_at', { ascending: false })
-
-    if (progressError) throw progressError
-
-    const entries: TrackingEntry[] = []
-    const now = new Date()
-
-    for (const learner of learners) {
-      const learnerModules = progressList.filter(p => p.learner_id === learner.id)
-      // An open module is the actionable tracking state. Fall back to the most
-      // recently changed record only when there is no module in progress.
-      const learnerProgress =
-        learnerModules.find(p => p.status === 'in_progress') ?? learnerModules[0]
-      
-      const activeAssignment = (learner.teacher_assignments as any[])?.find(a => a.is_active)
-      let teacherName = activeAssignment?.teacher?.full_name
-
-      if (!teacherName && learnerProgress?.teacher?.full_name) {
-        teacherName = learnerProgress.teacher.full_name
-      }
-      
-      teacherName = teacherName || 'Unassigned'
-
-      let daysSinceActivity = 0
-      let computedStatus: TrackingEntry['status'] = 'not_started'
-      let latestModuleTitle = null
-      let latestModuleId = null
-      let reminderDays = null
-      let cohortLabel = null
-
-      if (learnerProgress) {
-        cohortLabel = learnerProgress.cohort_label
-        const statusTimestamp =
-          learnerProgress.status === 'completed'
-            ? learnerProgress.completed_at
-            : learnerProgress.started_at
-        const lastMeaningfulChange = new Date(statusTimestamp ?? learnerProgress.updated_at)
-        daysSinceActivity = Math.max(
-          0,
-          Math.floor((now.getTime() - lastMeaningfulChange.getTime()) / (1000 * 60 * 60 * 24))
-        )
-        computedStatus = learnerProgress.status as 'in_progress' | 'completed' | 'not_started'
-        
-        // @ts-ignore
-        const module = learnerProgress.modules
-        if (module) {
-          latestModuleTitle = module.title
-          latestModuleId = module.id
-          reminderDays = module.reminder_days
-        }
-
-        // Check if overdue
-        if (computedStatus === 'in_progress' && reminderDays !== null && daysSinceActivity >= reminderDays) {
-          computedStatus = 'overdue'
-        }
-      }
-
-      entries.push({
-        learnerId: learner.id,
-        learnerName: learner.full_name || 'Unknown Learner',
-        learnerEmail: learner.email,
-        teacherName,
-        latestModuleTitle,
-        latestModuleId,
-        daysSinceActivity,
-        status: computedStatus,
-        reminderDays,
-        cohortLabel
-      })
+    return {
+      success: true,
+      data: {
+        scope: organizationWide ? 'organization' : 'own',
+        sessionsThisMonth: { year: filters.year, month, count: sessionsInMonth(monthSessions, filters.year, month, APP_TIME_ZONE) },
+        annualCompletions: { year: filters.year, count: uniqueCompletions(data.completions, yearModules, from, to) },
+        sessions: sessionParticipation(filtered, data.modules, data.attendances).map(session => ({
+          ...session, teacherNames: session.teacher_ids.map(id => data.names.get(id) ?? 'Admin'),
+        })),
+        modules: modulePerformance(reportModules, filtered, periodAttendances, periodCompletions, now),
+        options: {
+          tracks: data.modules.filter(module => module.parent_id === null).map(module => ({ id: module.id, title: module.title })),
+          modules: data.modules.filter(module => module.parent_id !== null).map(module => ({
+            id: module.id, title: module.title, module_code: module.module_code ?? null, parent_id: module.parent_id!,
+          })),
+          teachers: Array.from(data.names, ([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name)),
+        },
+      },
     }
-
-    // Sort by daysSinceActivity (descending - those waiting longest first)
-    entries.sort((a, b) => b.daysSinceActivity - a.daysSinceActivity)
-
-    return { success: true, data: entries }
   } catch (err) {
-    console.error('[getTrackingData]', err)
-    return { success: false, error: 'Failed to retrieve tracking data.' }
+    console.error('[getTrackingReport]', err)
+    return { success: false, error: 'Failed to load tracking data.' }
   }
 }

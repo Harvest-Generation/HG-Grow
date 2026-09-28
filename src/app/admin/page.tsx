@@ -1,254 +1,123 @@
-import { requirePermission } from '@/lib/auth/authorization'
-import React from 'react'
-import { Users, AlertCircle, CheckCircle, Sparkles, Activity, ArrowRight, TrendingUp } from 'lucide-react'
-import { getDashboardStats } from '@/lib/actions/dashboard.actions'
-import { formatDistanceToNow } from 'date-fns'
-import { cn } from '@/lib/utils'
-import dynamic from 'next/dynamic'
 import Link from 'next/link'
+import { formatInAppZone } from '@/lib/datetime'
+import { ArrowRight, CalendarCheck, CheckCircle2, Plus, Users, Activity } from 'lucide-react'
+import { requireAdmin } from '@/lib/auth/authorization'
+import { isSuperAdmin } from '@/lib/auth/roles'
+import { listSessions } from '@/lib/actions/sessions.actions'
+import { getAdminAnalytics } from '@/lib/actions/analytics.actions'
+import { sessionPhase } from '@/lib/sessions/status'
+import { SessionPhaseBadge } from '@/components/sessions/SessionPhaseBadge'
+import type { SessionSummary } from '@/lib/actions/sessions.actions'
 
-const CompletionChart = dynamic(() => import('@/components/admin/CompletionChart').then(mod => mod.CompletionChart), {
-  loading: () => <div className="w-full h-[300px] bg-slate-50/50 animate-pulse rounded-2xl" />
-})
+export const dynamic = 'force-dynamic'
 
-const StatusPieChart = dynamic(() => import('@/components/admin/StatusPieChart').then(mod => mod.StatusPieChart), {
-  loading: () => <div className="w-full h-[300px] bg-slate-50/50 animate-pulse rounded-2xl" />
-})
+function SessionList({ title, sessions, empty }: { title: string; sessions: SessionSummary[]; empty: string }) {
+  return (
+    <section className="rounded-2xl border bg-white shadow-sm overflow-hidden">
+      <h2 className="px-6 py-4 border-b text-lg font-bold text-slate-800">{title}</h2>
+      {sessions.length === 0 ? <p className="px-6 py-8 text-sm text-slate-500">{empty}</p> : (
+        <ul className="divide-y">
+          {sessions.map(session => (
+            <li key={session.id}>
+              <Link href={`/admin/sessions/${session.id}`} className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 hover:bg-slate-50">
+                <div className="min-w-0">
+                  <p className="font-semibold text-slate-900 truncate">{session.title}</p>
+                  <p className="text-sm text-slate-500">
+                    {session.moduleCode && <span className="font-mono text-xs mr-1">{session.moduleCode}</span>}{session.moduleTitle}
+                    {' · '}{formatInAppZone(session.startsAt, 'EEE d MMM, HH:mm')}
+                  </p>
+                </div>
+                <div className="flex items-center gap-4 text-sm text-slate-600">
+                  <span className="inline-flex items-center gap-1" title="Attendees"><Users className="w-4 h-4" aria-hidden="true" />{session.attendeeCount}</span>
+                  <span className="inline-flex items-center gap-1 text-emerald-700" title="Completions granted"><CheckCircle2 className="w-4 h-4" aria-hidden="true" />{session.completionCount}</span>
+                  <SessionPhaseBadge phase={sessionPhase(session)} />
+                </div>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
 
-export default async function AdminDashboard() {
-  await requirePermission('view_analytics')
+// Dashboard for Admins and Super Admins: sessions they host/teach (all, for
+// Super Admins), plus an organization snapshot when View Analytics is granted.
+export default async function AdminDashboardPage() {
+  const { supabase, user } = await requireAdmin()
+  const [sessions, { data: canHost }, { data: canViewAnalytics }] = await Promise.all([
+    listSessions(),
+    supabase.rpc('has_admin_permission', { requested_permission: 'manage_sessions' }),
+    supabase.rpc('has_admin_permission', { requested_permission: 'view_analytics' }),
+  ])
+  const analytics = canViewAnalytics ? await getAdminAnalytics() : null
 
-  const result = await getDashboardStats()
-  const stats = result.success ? result.data : null
-
-  const statCards = [
-    {
-      name: 'Community Size',
-      value: stats?.totalLearners ?? '—',
-      description: 'Total active learners',
-      icon: Users,
-      color: 'text-blue-600',
-      bg: 'bg-blue-100'
-    },
-    {
-      name: 'Weekly Engagement',
-      value: stats?.activeLearners ?? '—',
-      description: 'Active in last 7 days',
-      icon: Activity,
-      color: 'text-emerald-700',
-      bg: 'bg-emerald-100'
-    },
-    {
-      name: 'Learning the Word',
-      value: stats ? `${stats.completionRate}%` : '—',
-      description: 'Learners actively engaged',
-      icon: TrendingUp,
-      color: 'text-amber-700',
-      bg: 'bg-amber-100'
-    },
-    {
-      name: 'Status Check',
-      value: stats?.inactiveLearners ?? '—',
-      description: 'Require follow-up',
-      icon: AlertCircle,
-      color: 'text-rose-700',
-      bg: 'bg-rose-100'
-    },
-  ]
-
-  function friendlyEvent(event: string): string {
-    return event
-      .replace(/_/g, ' ')
-      .replace(/\b\w/g, c => c.toUpperCase())
-  }
-
-  const hasStatusData = stats?.learnerStatuses && (stats.learnerStatuses.completed > 0 || stats.learnerStatuses.inProgress > 0 || stats.learnerStatuses.notStarted > 0)
-  
-  const learnerStatusData = [
-    { name: 'Completed', value: stats?.learnerStatuses?.completed ?? 0, color: '#10b981' },
-    { name: 'In Progress', value: stats?.learnerStatuses?.inProgress ?? 0, color: '#3b82f6' },
-    { name: 'Not Started', value: stats?.learnerStatuses?.notStarted ?? 0, color: '#f43f5e' },
-  ].filter(d => d.value > 0) // Recharts pie fails or looks weird with only 0s
+  const now = new Date()
+  const upcoming = sessions.filter(session => session.status !== 'cancelled' && new Date(session.endsAt) >= now)
+    .sort((a, b) => a.startsAt.localeCompare(b.startsAt)).slice(0, 5)
+  const recent = sessions.filter(session => session.status !== 'cancelled' && new Date(session.endsAt) < now).slice(0, 5)
+  const taught = sessions.filter(session => session.teachers.some(teacher => teacher.id === user.id))
+  const scope = isSuperAdmin(user.role) ? 'All sessions' : 'Your sessions'
 
   return (
-    <div className="space-y-12 md:space-y-20 animate-in fade-in duration-700 pb-20">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b pb-10">
-        <div className="space-y-2 max-w-2xl">
-          <h2 className="text-4xl md:text-5xl font-extrabold tracking-tight text-slate-800">
-            System Overview
-          </h2>
-          <p className="text-slate-500 text-lg">
-            Tracking the spiritual progression and engagement of the Harvest Generation community.
-          </p>
+    <div className="space-y-8 pb-20">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b pb-6">
+        <div>
+          <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight text-slate-800">Dashboard</h1>
+          <p className="text-slate-500 mt-2">Welcome back{user.fullName ? `, ${user.fullName}` : ''}.</p>
         </div>
-      </div>
-
-      {/* Modern Grid Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {statCards.map((stat) => (
-          <div key={stat.name} className="glass-panel p-8 rounded-2xl shadow-sm hover:shadow-bespoke hover:-translate-y-1 transition-all duration-300 relative overflow-hidden group">
-            <div className={`absolute top-0 right-0 w-24 h-24 ${stat.bg} rounded-full blur-2xl -mr-8 -mt-8 opacity-50 group-hover:scale-105 transition-transform duration-700`} />
-            <div className="relative z-10 space-y-4">
-              <div className="flex items-center justify-between">
-                <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">{stat.name}</p>
-                <div className={`w-8 h-8 rounded-full ${stat.bg} ${stat.color} flex items-center justify-center`}>
-                   <stat.icon className="w-4 h-4" />
-                </div>
-              </div>
-              <p className="text-5xl font-extrabold text-slate-800 tracking-tighter tabular-nums">{stat.value}</p>
-              <p className="text-xs text-slate-500 font-medium">{stat.description}</p>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* Main Analytics Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
-        <div className="lg:col-span-8 space-y-6">
-          <div className="flex items-center gap-4 bg-slate-50 p-4 px-6 rounded-3xl border justify-between">
-            <div className="flex items-center gap-4">
-               <div className="p-3 bg-blue-100 text-blue-600 rounded-full"><TrendingUp className="w-6 h-6" /></div>
-               <h3 className="text-2xl font-bold text-slate-800 tracking-tight">Growth Velocity</h3>
-            </div>
-            <span className="text-xs font-bold uppercase tracking-widest text-slate-500 bg-slate-50 px-3 py-1 rounded-full">Metric</span>
-          </div>
-          
-          <div className="glass-panel p-8 rounded-2xl shadow-sm h-[400px] flex flex-col">
-             {stats?.moduleAnalytics && stats.moduleAnalytics.length > 0 ? (
-               <div className="-ml-4 flex-1 overflow-hidden"><CompletionChart data={stats.moduleAnalytics} /></div>
-             ) : (
-               <div className="h-full flex items-center justify-center border bg-white rounded-3xl flex-1">
-                  <p className="text-slate-500 font-medium">Awaiting community data...</p>
-               </div>
-             )}
-          </div>
-        </div>
-
-        <div className="lg:col-span-4 space-y-6">
-          <div className="flex items-center gap-4 bg-slate-50 p-4 px-6 rounded-3xl border">
-             <div className="p-3 bg-slate-200 text-slate-600 rounded-full"><Activity className="w-6 h-6" /></div>
-             <h3 className="text-2xl font-bold text-slate-800 tracking-tight">Recent Ledger</h3>
-          </div>
-          
-          <div className="glass-panel p-8 rounded-2xl shadow-sm h-[400px] overflow-hidden flex flex-col">
-            <div className="space-y-6 overflow-y-auto pr-4 flex-1">
-              {!stats || stats.recentActivity.length === 0 ? (
-                <div className="h-full flex items-center justify-center">
-                  <p className="text-slate-500 font-medium">The ledger is empty.</p>
-                </div>
-              ) : (
-                stats.recentActivity.map((activity) => (
-                  <div key={activity.id} className="group flex gap-4">
-                    <div className="w-2 h-2 rounded-full bg-slate-200 mt-2 flex-shrink-0 group-hover:bg-blue-500 transition-colors shadow-sm" />
-                    <div>
-                      <p className="text-sm font-medium text-slate-800 leading-tight mb-1">
-                        <span className="font-bold">{activity.userFullName || 'User'}</span>{' '}
-                        <span className="text-slate-500">{friendlyEvent(activity.event)}</span>
-                      </p>
-                      <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">
-                        {formatDistanceToNow(new Date(activity.createdAt), { addSuffix: true })}
-                      </p>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Secondary Analytics Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
-        <div className="space-y-6">
-          <div className="flex items-center gap-4 bg-slate-50 p-4 px-6 rounded-3xl border justify-between">
-            <div className="flex items-center gap-4">
-               <div className="p-3 bg-indigo-100 text-indigo-600 rounded-full"><Users className="w-6 h-6" /></div>
-               <h3 className="text-2xl font-bold text-slate-800 tracking-tight">Learner Status</h3>
-            </div>
-          </div>
-          
-          <div className="glass-panel p-8 rounded-2xl shadow-sm h-[400px] flex flex-col items-center justify-center">
-            {hasStatusData ? (
-              <StatusPieChart data={learnerStatusData} />
-            ) : (
-              <div className="h-full flex items-center justify-center w-full border bg-white rounded-3xl flex-1">
-                  <p className="text-slate-500 font-medium">Awaiting progress data...</p>
-              </div>
-            )}
-          </div>
-        </div>
-
-        <div className="space-y-6">
-          <div className="flex items-center gap-4 bg-slate-50 p-4 px-6 rounded-3xl border justify-between">
-            <div className="flex items-center gap-4">
-               <div className="p-3 bg-violet-100 text-violet-600 rounded-full"><Sparkles className="w-6 h-6" /></div>
-               <h3 className="text-2xl font-bold text-slate-800 tracking-tight">Drop-off Risk</h3>
-            </div>
-          </div>
-          
-          <div className="glass-panel p-8 rounded-2xl shadow-sm h-[400px] overflow-hidden flex flex-col">
-            <div className="space-y-4 overflow-y-auto flex-1 pr-2">
-              {!stats?.moduleDropOff || stats.moduleDropOff.length === 0 ? (
-                <div className="h-full flex items-center justify-center">
-                  <p className="text-slate-500 font-medium">No drop-off data available.</p>
-                </div>
-              ) : (
-                stats.moduleDropOff.map((mod) => (
-                  <div key={mod.id} className="bg-white border rounded-xl p-4 shadow-sm flex items-center justify-between">
-                    <div>
-                      <h4 className="font-bold text-slate-800 text-sm mb-1">{mod.title}</h4>
-                      <p className="text-xs text-slate-500">{mod.completedCount} / {mod.totalLearners} completed</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-lg font-extrabold text-rose-600">{mod.dropOffRate}%</p>
-                      <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Drop-off</p>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Leadership Section */}
-      <div className="space-y-8">
-        <div className="flex items-center gap-4 bg-slate-50 p-4 px-6 rounded-3xl border justify-between">
-           <div className="flex items-center gap-4">
-              <div className="p-3 bg-amber-100 text-amber-700 rounded-full"><Users className="w-6 h-6" /></div>
-              <h3 className="text-2xl font-bold text-slate-800 tracking-tight">Leadership Impact</h3>
-           </div>
-           <Link href="/admin/users" className="text-xs font-bold text-blue-600 hover:text-blue-700 uppercase tracking-widest flex items-center gap-2">
-              Directory <ArrowRight className="w-4 h-4" />
-           </Link>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {!stats?.teacherSummaries || stats.teacherSummaries.length === 0 ? (
-            <div className="col-span-full py-20 text-center border bg-white rounded-xl">
-               <p className="text-slate-500 font-medium">No teacher records found.</p>
-            </div>
-          ) : (
-            stats.teacherSummaries.map((teacher) => (
-              <div key={teacher.teacherName} className="glass-panel p-8 rounded-[2rem] shadow-sm hover:shadow-bespoke hover:-translate-y-1 transition-all duration-300 group">
-                <div className="space-y-4">
-                  <h4 className="text-xl font-bold text-slate-800 group-hover:text-blue-600 transition-colors">{teacher.teacherName}</h4>
-                  <div className="flex justify-between items-center text-xs text-slate-500 uppercase tracking-widest font-bold">
-                    <span className="bg-slate-100 px-3 py-1 rounded-full">{teacher.learnerCount} Learners</span>
-                    <span className="text-blue-600">{teacher.avgProgress}% Avg</span>
-                  </div>
-                  <div className="h-2 bg-slate-100 w-full rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-blue-500 transition-all duration-1000 ease-out rounded-full"
-                      style={{ width: `${teacher.avgProgress}%` }}
-                    />
-                  </div>
-                </div>
-              </div>
-            ))
+        <div className="flex gap-2">
+          {canHost && (
+            <Link href="/admin/sessions" className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-5 py-2.5 text-sm font-bold text-white hover:bg-slate-800">
+              <Plus className="w-4 h-4" aria-hidden="true" />Host a Session
+            </Link>
           )}
+          <Link href="/admin/sessions" className="inline-flex items-center gap-2 rounded-full border px-5 py-2.5 text-sm font-semibold hover:bg-slate-50">
+            {scope}<ArrowRight className="w-4 h-4" aria-hidden="true" />
+          </Link>
         </div>
+      </div>
+
+      <section aria-label="Your teaching" className="grid gap-4 sm:grid-cols-3">
+        <div className="rounded-2xl border bg-white p-5 shadow-sm">
+          <CalendarCheck className="w-5 h-5 text-indigo-600" aria-hidden="true" />
+          <p className="mt-3 text-xs font-bold uppercase tracking-wider text-slate-500">Sessions you teach</p>
+          <p className="text-3xl font-extrabold text-slate-900 tabular-nums">{taught.length}</p>
+        </div>
+        <div className="rounded-2xl border bg-white p-5 shadow-sm">
+          <Users className="w-5 h-5 text-indigo-600" aria-hidden="true" />
+          <p className="mt-3 text-xs font-bold uppercase tracking-wider text-slate-500">Check-ins at your sessions</p>
+          <p className="text-3xl font-extrabold text-slate-900 tabular-nums">{taught.reduce((sum, session) => sum + session.attendeeCount, 0)}</p>
+        </div>
+        <div className="rounded-2xl border bg-white p-5 shadow-sm">
+          <CheckCircle2 className="w-5 h-5 text-emerald-600" aria-hidden="true" />
+          <p className="mt-3 text-xs font-bold uppercase tracking-wider text-slate-500">Completions granted</p>
+          <p className="text-3xl font-extrabold text-slate-900 tabular-nums">{taught.reduce((sum, session) => sum + session.completionCount, 0)}</p>
+        </div>
+      </section>
+
+      {analytics?.success && (
+        <section aria-label="Organization snapshot" className="rounded-2xl border bg-slate-50 p-5">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-slate-600 flex items-center gap-2"><Activity className="w-4 h-4" aria-hidden="true" />Organization</h2>
+            <Link href="/admin/analytics" className="text-sm font-semibold text-indigo-600 hover:underline">Analytics</Link>
+          </div>
+          <dl className="mt-3 grid grid-cols-2 md:grid-cols-4 gap-4">
+            {[
+              ['Active learners (7 days)', analytics.data.activeLearners],
+              ['Sessions held', analytics.data.sessionsHeld],
+              ['Completions this year', analytics.data.completionsThisYear],
+              ['Published Modules', analytics.data.totalModules],
+            ].map(([label, value]) => (
+              <div key={label}><dt className="text-xs text-slate-500">{label}</dt><dd className="text-2xl font-extrabold text-slate-900 tabular-nums">{value}</dd></div>
+            ))}
+          </dl>
+        </section>
+      )}
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <SessionList title="Upcoming sessions" sessions={upcoming} empty="No upcoming sessions." />
+        <SessionList title="Recent sessions" sessions={recent} empty="No past sessions yet." />
       </div>
     </div>
   )

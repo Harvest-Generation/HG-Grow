@@ -38,7 +38,7 @@ async function setModuleCompletion(scope: string, learnerId: string, moduleId: s
     revalidatePath('/learner')
     revalidatePath('/learner/modules')
     revalidatePath('/learner/progress')
-    revalidatePath(`/teacher/learners/${parsedLearnerId.data}`)
+    revalidatePath(`/admin/learners/${parsedLearnerId.data}`)
     revalidatePath('/admin')
     revalidatePath('/admin/analytics')
     revalidatePath('/admin/tracking')
@@ -126,20 +126,13 @@ export async function markModuleInProgress(moduleId: string, skipRevalidate = fa
   }
 }
 
-export async function logPdfDownload(moduleId: string, teacherId?: string): Promise<ActionResult> {
+export async function logPdfDownload(moduleId: string): Promise<ActionResult> {
   try {
     const parsedModuleId = uuidSchema.safeParse(moduleId)
     if (!parsedModuleId.success) return { success: false, error: 'Invalid module ID.' }
 
     const { user } = await requireActiveUser()
-
-    if (teacherId) {
-      const { autoAssignTeacher } = await import('./teacher.actions')
-      const result = await autoAssignTeacher(teacherId)
-      if (!result.success) return result
-    }
-
-    await logEvent(user.id, 'pdf_downloaded', 'modules', parsedModuleId.data, { teacher_id: teacherId || null })
+    await logEvent(user.id, 'pdf_downloaded', 'modules', parsedModuleId.data)
 
     return { success: true, data: undefined }
   } catch (err) {
@@ -219,67 +212,5 @@ export async function updateModuleCohort(learnerId: string, moduleId: string, co
   } catch (err) {
     console.error('[updateModuleCohort]', err)
     return { success: false, error: actionError(err, 'Failed to update cohort') }
-  }
-}
-
-export async function assignTeacherToModule(learnerId: string, moduleId: string, teacherId: string): Promise<ActionResult> {
-  try {
-    const parsedLearnerId = uuidSchema.safeParse(learnerId)
-    const parsedModuleId = uuidSchema.safeParse(moduleId)
-    const parsedTeacherId = teacherId ? uuidSchema.safeParse(teacherId) : { success: true, data: '' }
-    if (!parsedLearnerId.success || !parsedModuleId.success || !parsedTeacherId.success) {
-      return { success: false, error: 'Invalid learner, module, or teacher ID.' }
-    }
-
-    await requireSuperAdmin()
-
-    const { createAdminClient } = await import('@/lib/supabase/admin')
-    const adminClient = createAdminClient()
-
-    if (parsedTeacherId.data) {
-      const { data: teacher, error: teacherError } = await adminClient
-        .from('users')
-        .select('id, role, is_active, deleted_at')
-        .eq('id', parsedTeacherId.data)
-        .maybeSingle()
-
-      if (teacherError) throw teacherError
-      if (!teacher || !teacher.is_active || teacher.deleted_at || !['admin', 'super_admin'].includes(teacher.role)) {
-        return { success: false, error: 'Selected teacher is not available.' }
-      }
-    }
-
-    // check if progress exists
-    const { data: existing } = await adminClient
-      .from('learner_progress')
-      .select('id')
-      .eq('learner_id', parsedLearnerId.data)
-      .eq('module_id', parsedModuleId.data)
-      .maybeSingle()
-
-    if (existing) {
-      const { error } = await adminClient
-        .from('learner_progress')
-        .update({ teacher_id: parsedTeacherId.data || null })
-        .eq('id', existing.id)
-      if (error) throw error
-    } else {
-      const { error } = await adminClient
-        .from('learner_progress')
-        .insert({
-          learner_id: parsedLearnerId.data,
-          module_id: parsedModuleId.data,
-          teacher_id: parsedTeacherId.data || null,
-          status: 'not_started'
-        })
-      if (error) throw error
-    }
-
-    const { revalidatePath } = await import('next/cache');
-    revalidatePath(`/admin/users/${parsedLearnerId.data}`)
-    return { success: true, data: undefined }
-  } catch (err) {
-    console.error('[assignTeacherToModule]', err)
-    return { success: false, error: actionError(err, 'Failed to update teacher') }
   }
 }

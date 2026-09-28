@@ -7,5 +7,10 @@ export const ROLE_LABELS: Record<UserRole, string> = { user: 'Learner', admin: '
 export function isSuperAdmin(role: string) { return role === 'super_admin' }
 export function isAdmin(role: string) { return role === 'admin' || isSuperAdmin(role) }
 export function roleHome(role: string) {
-  return isSuperAdmin(role) ? '/admin' : isAdmin(role) ? '/teacher' : '/learner'
+  return isAdmin(role) ? '/admin' : '/learner'
+}
+export const PERMISSION_LABELS: Record<AdminPermission, string> = {
+  manage_sessions: 'Host / Manage Sessions', view_session_tracking: 'View Session Tracking',
+  view_analytics: 'View Analytics', export_analytics: 'Export Analytics',
+  manage_curriculum: 'Manage Curriculum', manage_users: 'Manage Learners',
 }

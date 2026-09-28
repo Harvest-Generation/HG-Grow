@@ -8,31 +8,34 @@ import Image from 'next/image'
 import { usePathname, useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { signOut } from '@/lib/actions/auth.actions'
-import { 
-  LayoutDashboard, 
-  BookOpen, 
-  Users, 
-  Settings, 
+import {
+  LayoutDashboard,
+  BookOpen,
+  Users,
+  Settings,
   LogOut,
   Menu,
   Bell,
   Sparkles,
   BarChart3,
-  GraduationCap,
   BookMarked,
   TrendingUp,
-  Calendar
+  Calendar,
+  ShieldCheck,
+  type LucideIcon,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { 
-  Sheet, 
-  SheetContent, 
+import {
+  Sheet,
+  SheetContent,
   SheetTrigger,
   SheetTitle
 } from '@/components/ui/sheet'
-import { UserRole } from '@/types'
+import type { UserRole } from '@/lib/types/app.types'
+import type { AdminPermission } from '@/lib/auth/roles'
+import { buildNavigation, type NavKey } from '@/lib/navigation'
 
 interface AppLayoutProps {
   children: React.ReactNode
@@ -42,37 +45,17 @@ interface AppLayoutProps {
     full_name: string | null
     avatar_url?: string | null
   }
+  /** Granted permissions, used only to decide which navigation items to show. */
+  permissions?: AdminPermission[]
 }
 
-const NAV_ITEMS = {
-  super_admin: [
-    { name: 'Summary', href: '/admin', icon: LayoutDashboard },
-    { name: 'Curriculum', href: '/admin/modules', icon: BookOpen },
-    { name: 'Sessions', href: '/admin/sessions', icon: Calendar },
-    { name: 'Members', href: '/admin/users', icon: Users },
-    { name: 'Tracking', href: '/admin/tracking', icon: BarChart3 },
-    { name: 'Analytics', href: '/admin/analytics', icon: Sparkles },
-    { name: 'Settings', href: '/admin/settings', icon: Settings },
-  ],
-  admin: [
-    { name: 'Administration', href: '/teacher/administration', icon: Settings },
-    { name: 'Summary', href: '/teacher', icon: LayoutDashboard },
-    { name: 'Assigned', href: '/teacher/learners', icon: GraduationCap },
-    { name: 'Sessions', href: '/admin/sessions', icon: Calendar },
-    { name: 'My Learning', href: '/learner', icon: BookMarked },
-    { name: 'My Modules', href: '/learner/modules', icon: BookOpen },
-    { name: 'My Progress', href: '/learner/progress', icon: TrendingUp },
-    { name: 'Settings', href: '/learner/settings', icon: Settings },
-  ],
-  user: [
-    { name: 'Today', href: '/learner', icon: LayoutDashboard },
-    { name: 'Modules', href: '/learner/modules', icon: BookOpen },
-    { name: 'Progress', href: '/learner/progress', icon: Sparkles },
-    { name: 'Settings', href: '/learner/settings', icon: Settings },
-  ],
+const NAV_ICONS: Record<NavKey, LucideIcon> = {
+  dashboard: LayoutDashboard, curriculum: BookOpen, sessions: Calendar, tracking: BarChart3,
+  analytics: Sparkles, members: Users, permissions: ShieldCheck, settings: Settings,
+  learning: BookMarked, 'my-curriculum': BookOpen, progress: TrendingUp,
 }
 
-export function AppLayout({ children, user }: AppLayoutProps) {
+export function AppLayout({ children, user, permissions = [] }: AppLayoutProps) {
   const pathname = usePathname()
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
@@ -83,7 +66,10 @@ export function AppLayout({ children, user }: AppLayoutProps) {
     setIsMobileMenuOpen(false)
   }, [pathname])
   
-  const items = useMemo(() => NAV_ITEMS[user.role] || [], [user.role])
+  const items = useMemo(
+    () => buildNavigation(user.role, permissions).map(item => ({ ...item, icon: NAV_ICONS[item.key] })),
+    [user.role, permissions]
+  )
 
   function handleSignOut() {
     startTransition(async () => {
@@ -117,7 +103,7 @@ export function AppLayout({ children, user }: AppLayoutProps) {
       <ScrollArea className="flex-1 px-6">
         <nav className="space-y-1" aria-label="Sidebar Navigation">
           {items.map((item) => {
-            const isRootPath = ['/admin', '/teacher', '/learner'].includes(item.href)
+            const isRootPath = ['/admin', '/learner'].includes(item.href)
             const isActive = pathname === item.href || (!isRootPath && pathname.startsWith(item.href + '/'))
             return (
               <Link
@@ -187,23 +173,30 @@ export function AppLayout({ children, user }: AppLayoutProps) {
         "flex-1 relative z-10 min-h-screen flex flex-col transition-all duration-300 w-full overflow-x-hidden",
         "lg:pl-72"
       )}>
-        {/* Mobile Header */}
-        <header className="lg:hidden flex items-center justify-between h-16 px-4 md:px-6 border-b border-slate-100 sticky top-0 bg-white/95 backdrop-blur-md z-30">
-          <Link href={roleHome(user.role)} className="flex items-center gap-2 group">
-            <div className="relative group-hover:scale-105 transition-transform duration-300">
-              <Image src="/hg-logo.png" alt="Harvest Generation" width={28} height={28} className="object-cover drop-shadow-sm rounded-lg" />
-            </div>
-            <h1 className="text-lg font-extrabold tracking-tight group-hover:text-blue-600 transition-colors text-slate-800">Harvest Generation</h1>
-          </Link>
+        {/* Mobile Header: menu, brand, account */}
+        <header className="lg:hidden flex items-center gap-3 h-16 px-4 md:px-6 border-b border-slate-100 sticky top-0 bg-white/95 backdrop-blur-md z-30">
           <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
-            <SheetTrigger className="inline-flex items-center justify-center p-2 text-primary hover:bg-slate-50 hover:text-blue-600 rounded-md transition-colors" aria-label="Open menu">
-              <Menu className="w-6 h-6" />
+            <SheetTrigger className="inline-flex items-center justify-center p-2 -ml-2 text-primary hover:bg-slate-50 hover:text-blue-600 rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500" aria-label="Open navigation menu">
+              <Menu className="w-6 h-6" aria-hidden="true" />
             </SheetTrigger>
             <SheetContent side="left" className="p-0 w-72 bg-white border-r border-slate-100">
               <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
               {renderSidebar()}
             </SheetContent>
           </Sheet>
+          <Link href={roleHome(user.role)} className="flex items-center gap-2 group min-w-0">
+            <Image src="/hg-logo.png" alt="" width={28} height={28} className="object-cover drop-shadow-sm rounded-lg shrink-0" />
+            <span className="text-lg font-extrabold tracking-tight group-hover:text-blue-600 transition-colors text-slate-800 truncate">Harvest Generation</span>
+          </Link>
+          <Link
+            href={user.role === 'super_admin' ? '/admin/settings' : '/learner/settings'}
+            className="ml-auto w-9 h-9 shrink-0 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 text-sm font-bold overflow-hidden relative border-2 border-white shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+            aria-label={`Account settings for ${user.full_name || user.email}`}
+          >
+            {user.avatar_url
+              ? <Image src={user.avatar_url} alt="" fill className="object-cover" unoptimized />
+              : <span aria-hidden="true">{user.full_name?.[0] || user.email[0].toUpperCase()}</span>}
+          </Link>
         </header>
 
         {/* Minimalist Header */}

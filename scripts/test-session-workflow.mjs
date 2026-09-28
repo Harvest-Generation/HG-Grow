@@ -45,6 +45,7 @@ const run = crypto.randomUUID()
 const accounts = []
 const moduleIds = []
 const sessionIds = []
+let trackId
 let notePath
 const log = message => console.log('  ✓ ' + message)
 
@@ -79,9 +80,12 @@ try {
   }
   const [superAdmin, admin, learner, walkin] = accounts
   await ok(service.from('users').update({ role: 'super_admin' }).eq('id', superAdmin.id))
+  // Phase 3: Modules live inside a Track; grants and sessions target Modules.
+  const [track] = await ok(service.from('modules').insert({ title: `Foundations ${run}`, is_published: true, created_by: superAdmin.id }).select('id'))
+  trackId = track.id
   const modules = await ok(service.from('modules').insert([
-    { title: `Salvation ${run}`, module_code: 'HG101', is_published: true, created_by: superAdmin.id },
-    { title: `Other ${run}`, module_code: 'HG102', is_published: true, created_by: superAdmin.id },
+    { title: `Salvation ${run}`, module_code: 'HG101', parent_id: track.id, is_published: true, created_by: superAdmin.id },
+    { title: `Other ${run}`, module_code: 'HG102', parent_id: track.id, is_published: true, created_by: superAdmin.id },
   ]).select('id'))
   moduleIds.push(...modules.map(row => row.id))
   notePath = `modules/${moduleIds[0]}/en/1/workflow-${run}.pdf`
@@ -195,7 +199,8 @@ try {
   const afterRevoke = await sessions.createSession(moduleIds[0], { ...input, title: 'After revoke' })
   assert.equal(afterRevoke.success, false)
   assert.match(afterRevoke.error, /teaching permission/i)
-  assert.equal(await sessions.getSessionDetails(sessionId), null, 'revoked Admin can no longer manage the session')
+  // Phase 3: a listed session teacher keeps read-only visibility; management is revoked.
+  assert.equal((await sessions.getSessionDetails(sessionId))?.canManage ?? false, false, 'revoked Admin can no longer manage the session')
   assert.equal((await sessions.issueSessionQr(sessionId)).success, false)
   assert.equal((await noteUrl()).status, 403, 'revoked Admin loses teaching access to notes')
   log('Teaching grant revoked → Admin cannot create/manage sessions for the module')
@@ -224,6 +229,7 @@ try {
   }
   if (notePath) await service.storage.from('study-notes').remove([notePath])
   if (moduleIds.length) await ok(service.from('modules').delete().in('id', moduleIds))
+  if (trackId) await ok(service.from('modules').delete().eq('id', trackId))
   if (ids.length) await ok(service.from('users').update({ role: 'user' }).eq('id', ids[0]))
   for (const account of accounts.reverse()) await ok(service.auth.admin.deleteUser(account.id))
   console.log('Workflow fixtures removed.')

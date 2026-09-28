@@ -7,6 +7,8 @@ import { requireAssignedTeacherOrAdmin } from '@/lib/auth/authorization'
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
+// Learner detail for staff: Super Admins, or Admins with the learner's Module
+// teaching grant and a session (or legacy) relationship to the learner.
 export default async function LearnerDetailPage({ params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params
@@ -41,8 +43,8 @@ export default async function LearnerDetailPage({ params }: { params: Promise<{ 
 
     return (
       <div className="max-w-7xl mx-auto space-y-12 pb-24 px-4 sm:px-6 md:px-8 animate-in fade-in duration-700">
-        <Link href="/teacher/learners" className="inline-flex items-center text-sm font-bold text-slate-500 hover:text-slate-800 transition-colors uppercase tracking-widest mt-8">
-          <ArrowLeft className="w-4 h-4 mr-2" /> Back to Learners
+        <Link href="/admin/sessions" className="inline-flex items-center text-sm font-bold text-slate-500 hover:text-slate-800 transition-colors uppercase tracking-widest mt-8">
+          <ArrowLeft className="w-4 h-4 mr-2" /> Back to Sessions
         </Link>
         
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-slate-100 pb-10">

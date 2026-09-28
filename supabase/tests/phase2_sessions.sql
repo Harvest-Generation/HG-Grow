@@ -22,9 +22,11 @@ UPDATE public.users SET role='super_admin' WHERE id='a2000000-0000-4000-8000-000
 UPDATE public.users SET role='admin' WHERE id IN ('a2000000-0000-4000-8000-000000000002','a2000000-0000-4000-8000-000000000003',
   'a2000000-0000-4000-8000-000000000004','a2000000-0000-4000-8000-000000000005','a2000000-0000-4000-8000-000000000006',
   'a2000000-0000-4000-8000-000000000007');
-INSERT INTO public.modules (id, title, module_code, is_published) VALUES
- ('a2100000-0000-4000-8000-000000000001','P2 Salvation','HG101',true),
- ('a2100000-0000-4000-8000-000000000002','P2 Other','HG102',true);
+-- Phase 3: Modules live inside a Track (teaching grants/sessions target Modules).
+INSERT INTO public.modules (id, title, is_published) VALUES ('a21000ff-0000-4000-8000-000000000001','P2 Track',true);
+INSERT INTO public.modules (id, parent_id, title, module_code, is_published) VALUES
+ ('a2100000-0000-4000-8000-000000000001','a21000ff-0000-4000-8000-000000000001','P2 Salvation','HG101',true),
+ ('a2100000-0000-4000-8000-000000000002','a21000ff-0000-4000-8000-000000000001','P2 Other','HG102',true);
 INSERT INTO public.module_versions (id, module_id, version, storage_path, file_name, is_current, language) VALUES
  ('a2200000-0000-4000-8000-000000000001','a2100000-0000-4000-8000-000000000001',1,
   'modules/a2100000-0000-4000-8000-000000000001/en/1/notes.pdf','notes.pdf',true,'en');

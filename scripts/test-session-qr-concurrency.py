@@ -77,9 +77,10 @@ def new_id():
     return str(uuid.uuid4())
 
 
-super_admin, manager, module, session_id = new_id(), new_id(), new_id(), new_id()
+super_admin, manager, track, module, session_id = new_id(), new_id(), new_id(), new_id(), new_id()
 learners = []
 processes = []
+extra_sessions = []
 
 
 def create_learner(label):
@@ -161,7 +162,8 @@ try:
         ('{super_admin}', 'super-{run}@qr.invalid', now()), ('{manager}', 'manager-{run}@qr.invalid', now());
       UPDATE public.users SET role = 'super_admin' WHERE id = '{super_admin}';
       UPDATE public.users SET role = 'admin' WHERE id = '{manager}';
-      INSERT INTO public.modules (id, title, is_published) VALUES ('{module}', 'QR concurrency {run}', true);
+      INSERT INTO public.modules (id, title, is_published) VALUES ('{track}', 'QR concurrency track {run}', true);
+      INSERT INTO public.modules (id, parent_id, title, is_published) VALUES ('{module}', '{track}', 'QR concurrency {run}', true);
       INSERT INTO public.admin_permissions (user_id, permission, granted_by) VALUES ('{manager}', 'manage_sessions', '{super_admin}');
       INSERT INTO public.module_teaching_permissions (user_id, module_id, granted_by) VALUES ('{manager}', '{module}', '{super_admin}');
       INSERT INTO public.curriculum_sessions (id, module_id, title, starts_at, ends_at, status, created_by)
@@ -308,6 +310,61 @@ try:
             assert audit_count(learner, 'module_completed') == 1
             winner = 'QR' if qr_first else 'manual'
             print(f'PASS: {winner} completion wins the race ({label}); loser leaves time and provenance untouched')
+    # 9. Cancelling / ending a session while a scan is in flight (own sessions).
+    for final_status in ('cancelled', 'completed'):
+        extra = new_id()
+        extra_sessions.append(extra)
+        sql(f"""INSERT INTO public.curriculum_sessions (id, module_id, title, starts_at, ends_at, status, created_by)
+          VALUES ('{extra}', '{module}', 'Race {final_status}', now() - interval '10 minutes', now() + interval '1 hour', 'active', '{manager}');
+          INSERT INTO public.session_teachers (session_id, admin_id, assigned_by) VALUES ('{extra}', '{manager}', '{manager}');""")
+        raw = secrets.token_urlsafe(32)
+        sql(f"INSERT INTO public.session_qr_tokens (session_id, token_hash, valid_from, expires_at, created_by) VALUES "
+            f"('{extra}', decode('{hashlib.sha256(raw.encode()).hexdigest()}', 'hex'), now() - interval '1 hour', now() + interval '1 hour', '{manager}')")
+        # a) close first, scan waits -> rejected, nothing written
+        learner = create_learner(f'close-first-{final_status}')
+        closer_out, scan_out = race(manager, f"SELECT public.close_curriculum_session('{extra}', '{final_status}');", learner, scan_statement(raw))
+        assert 'result=revoked_token' in scan_out or 'result=session_' in scan_out, scan_out
+        assert counts(learner)[0] == 0, 'no attendance after the session closed'
+        print(f'PASS: scan racing session {final_status} (close first) waits and is rejected; no partial state')
+    # b) scan first, close waits -> scan fully committed, then the session closes
+    extra = new_id()
+    extra_sessions.append(extra)
+    sql(f"""INSERT INTO public.curriculum_sessions (id, module_id, title, starts_at, ends_at, status, created_by)
+      VALUES ('{extra}', '{module}', 'Race scan-first', now() - interval '10 minutes', now() + interval '1 hour', 'active', '{manager}');
+      INSERT INTO public.session_teachers (session_id, admin_id, assigned_by) VALUES ('{extra}', '{manager}', '{manager}');""")
+    raw = secrets.token_urlsafe(32)
+    sql(f"INSERT INTO public.session_qr_tokens (session_id, token_hash, valid_from, expires_at, created_by) VALUES "
+        f"('{extra}', decode('{hashlib.sha256(raw.encode()).hexdigest()}', 'hex'), now() - interval '1 hour', now() + interval '1 hour', '{manager}')")
+    learner = create_learner('scan-first-close')
+    scan_out, closer_out = race(learner, scan_statement(raw), manager, f"SELECT public.close_curriculum_session('{extra}', 'cancelled');")
+    assert 'result=' in scan_out and sql(f"SELECT status FROM public.curriculum_sessions WHERE id = '{extra}'") == 'cancelled'
+    assert sql(f"SELECT count(*) FROM public.session_attendances WHERE session_id = '{extra}' AND learner_id = '{learner}'") == '1'
+    print('PASS: session cancelled while a scan is in flight: the scan commits whole, then the session closes')
+
+    # 10. Editing the roster while a first scan is in flight: the edit waits, then is refused.
+    extra = new_id()
+    extra_sessions.append(extra)
+    sql(f"""INSERT INTO public.curriculum_sessions (id, module_id, title, starts_at, ends_at, status, created_by)
+      VALUES ('{extra}', '{module}', 'Race roster', now() - interval '10 minutes', now() + interval '1 hour', 'active', '{manager}');
+      INSERT INTO public.session_teachers (session_id, admin_id, assigned_by) VALUES ('{extra}', '{manager}', '{manager}');""")
+    raw = secrets.token_urlsafe(32)
+    sql(f"INSERT INTO public.session_qr_tokens (session_id, token_hash, valid_from, expires_at, created_by) VALUES "
+        f"('{extra}', decode('{hashlib.sha256(raw.encode()).hexdigest()}', 'hex'), now() - interval '1 hour', now() + interval '1 hour', '{manager}')")
+    learner = create_learner('roster-race')
+    editor = session()
+    scanner = session()
+    processes.extend([editor, scanner])
+    scan_held = []
+    send(scanner, f"BEGIN;\n{as_user(learner)}\n{scan_statement(raw)}\n\\echo held")
+    ready(scanner, 'held', scan_held)
+    send(editor, f"BEGIN;\n{as_user(manager)}\nSELECT public.update_curriculum_session('{extra}', 'Race roster', now() - interval '10 minutes', now() + interval '1 hour', ARRAY['{super_admin}','{manager}']::uuid[]);\nCOMMIT;")
+    wait_until_blocked()
+    send(scanner, 'COMMIT;\n\\q')
+    assert finish(scanner)[2] == 0
+    out, err, code = finish(editor)
+    assert code != 0 and 'cannot be changed after attendance' in err, (out, err)
+    assert sql(f"SELECT count(*) FROM public.session_teachers WHERE session_id = '{extra}'") == '1'
+    print('PASS: roster edit racing a first scan waits, then is refused; provenance unchanged')
 finally:
     for process in processes:
         if process.poll() is None:
@@ -317,10 +374,11 @@ finally:
     sql(f"""
       DELETE FROM public.activity_logs WHERE user_id IN ('{ids}');
       DELETE FROM public.learner_progress WHERE learner_id IN ('{ids}');
-      DELETE FROM public.curriculum_sessions WHERE id = '{session_id}';
+      DELETE FROM public.curriculum_sessions WHERE id IN ('{"', '".join([session_id, *extra_sessions])}');
       DELETE FROM public.admin_permissions WHERE user_id IN ('{ids}');
       DELETE FROM public.module_teaching_permissions WHERE user_id IN ('{ids}');
       DELETE FROM public.modules WHERE id = '{module}';
+      DELETE FROM public.modules WHERE id = '{track}';
       UPDATE public.users SET role = 'user' WHERE id = '{super_admin}';
       DELETE FROM auth.users WHERE id IN ('{ids}');
     """)

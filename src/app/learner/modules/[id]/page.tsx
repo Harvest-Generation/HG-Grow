@@ -3,7 +3,7 @@ import { notFound, redirect } from 'next/navigation'
 import { PdfViewerWrapper } from '@/components/modules/PdfViewerWrapper'
 import { ModuleViewTracker } from '@/components/modules/ModuleViewTracker'
 import { MarkCompleteButton } from '@/components/modules/MarkCompleteButton'
-import { format } from 'date-fns'
+import { formatInAppZone } from '@/lib/datetime'
 import { Lock, CheckCircle2 } from 'lucide-react'
 
 type CompletionProvenance = {
@@ -94,7 +94,7 @@ export default async function LearnerModulePage({ params }: { params: Promise<{ 
         <div className="mb-6 flex items-start gap-3 rounded-2xl border border-emerald-100 bg-emerald-50/60 p-5 text-sm text-emerald-900">
           <CheckCircle2 className="w-5 h-5 mt-0.5 shrink-0 text-emerald-600" />
           <p>
-            Completed through <strong>{provenance.session.title}</strong> on {format(new Date(provenance.session.starts_at), 'd MMM yyyy')}
+            Completed through <strong>{provenance.session.title}</strong> on {formatInAppZone(provenance.session.starts_at, 'd MMM yyyy')}
             {provenance.teachers.length > 0 && <> · Taught by {provenance.teachers.join(', ')}</>}
           </p>
         </div>
@@ -116,7 +116,7 @@ export default async function LearnerModulePage({ params }: { params: Promise<{ 
             <div className="text-center py-20 flex flex-col items-center">
               <h3 className="text-xl font-bold text-slate-800">No content available</h3>
               <p className="mt-3 text-slate-500 max-w-md">
-                The teacher hasn't uploaded a PDF for this module yet.
+                Study notes have not been uploaded for this Module yet.
               </p>
             </div>
           )}

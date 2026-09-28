@@ -48,8 +48,10 @@ UPDATE public.users SET role = 'super_admin' WHERE id = '00000000-0000-4000-8000
 UPDATE public.users SET role = 'admin' WHERE id IN ('00000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000003');
 UPDATE public.users SET is_active = FALSE, deleted_at = NOW() WHERE id = '00000000-0000-4000-8000-000000000006';
 
-INSERT INTO public.modules (id, title, is_published, created_by)
-VALUES ('10000000-0000-4000-8000-000000000001', 'Published Module', TRUE, '00000000-0000-4000-8000-000000000001')
+-- Phase 3: Modules live inside a Track (teaching grants/sessions target Modules).
+INSERT INTO public.modules (id, title, is_published) VALUES ('100000ff-0000-4000-8000-000000000001','RLS Track',true);
+INSERT INTO public.modules (id, parent_id, title, is_published, created_by)
+VALUES ('10000000-0000-4000-8000-000000000001', '100000ff-0000-4000-8000-000000000001', 'Published Module', TRUE, '00000000-0000-4000-8000-000000000001')
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.module_versions (id, module_id, version, storage_path, file_name, is_current, language)

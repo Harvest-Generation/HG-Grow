@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react'
 import QRCode from 'react-qr-code'
-import { format, formatDistanceToNowStrict } from 'date-fns'
+import { formatDistanceToNowStrict } from 'date-fns'
+import { formatInAppZone } from '@/lib/datetime'
 import { X, Maximize, RefreshCw, Ban, Users, CheckCircle2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { getSessionLiveStats, type IssuedQr, type SessionLiveStats } from '@/lib/actions/sessions.actions'
@@ -94,7 +95,7 @@ export function SessionQrDisplay({ session, issued, onClose, onRegenerate, onRev
             <div className="space-y-1">
               <p className="text-xl sm:text-2xl font-bold">Scan to check in</p>
               <p className="text-sm text-slate-400">
-                QR active · expires {format(new Date(issued.expiresAt), 'HH:mm')} ({formatDistanceToNowStrict(new Date(issued.expiresAt), { addSuffix: true })})
+                QR active · expires {formatInAppZone(issued.expiresAt, 'HH:mm')} ({formatDistanceToNowStrict(new Date(issued.expiresAt), { addSuffix: true })})
               </p>
             </div>
           </>

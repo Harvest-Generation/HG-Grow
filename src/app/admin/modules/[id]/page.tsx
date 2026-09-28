@@ -74,7 +74,7 @@ export default async function ModuleDetailPage({ params }: { params: Promise<{ i
           <TabsList className={cn("grid w-full max-w-2xl", isCurriculum ? "grid-cols-4" : "grid-cols-4")}>
             {isCurriculum && (
               <TabsTrigger value="lessons">
-                Lessons
+                Modules
               </TabsTrigger>
             )}
             {!isCurriculum && (
@@ -98,7 +98,7 @@ export default async function ModuleDetailPage({ params }: { params: Promise<{ i
           <TabsContent value="lessons" className="mt-0 outline-none">
             <div className="bg-white border rounded-xl shadow-sm p-6 md:p-8">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8 border-b pb-6">
-                <h3 className="text-xl font-semibold">Lessons</h3>
+                <h3 className="text-xl font-semibold">Modules</h3>
                 <CreateModuleDialog parentId={module.id} />
               </div>
               <ModuleSortableList initialModules={lessons as any[]} />
