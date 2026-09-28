@@ -147,7 +147,7 @@ function LoginContent() {
 
   return (
     <div className="w-full relative z-10 mx-auto">
-      <div className="bg-white rounded-[32px] border border-slate-100 shadow-2xl shadow-slate-200/50 overflow-hidden transition-all duration-500 p-10 relative">
+      <div className="bg-white rounded-[32px] border border-slate-100 shadow-2xl overflow-hidden transition-all duration-500 p-10 relative">
         {/* Header */}
         <div className="text-center mb-8 relative z-10">
           <div className="flex justify-center mb-6">
@@ -191,7 +191,7 @@ function LoginContent() {
               <Button
                 type="submit"
                 disabled={isPending}
-                className="w-full h-14 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-bold text-base transition-all duration-300 hover:scale-[1.02] disabled:hover:scale-100 disabled:opacity-50"
+                className="w-full h-14 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-bold text-base transition-all duration-300 disabled:opacity-50"
               >
                 {isPending ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : null}
                 {isPending ? 'Sending...' : 'Continue'} <ArrowRight className="w-5 h-5 ml-2" />
@@ -230,7 +230,7 @@ function LoginContent() {
               <Button
                 type="submit"
                 disabled={isPending || code.length !== 6}
-                className="w-full h-14 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-bold text-base transition-all duration-300 hover:scale-[1.02] disabled:hover:scale-100 disabled:opacity-50"
+                className="w-full h-14 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-bold text-base transition-all duration-300 disabled:opacity-50"
               >
                 {isPending ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : null}
                 {isPending ? 'Verifying...' : 'Verify Code'}
@@ -284,7 +284,7 @@ function LoginContent() {
               <Button
                 type="submit"
                 disabled={isPending || name.trim().length < 2}
-                className="w-full h-14 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-bold text-base transition-all duration-300 hover:scale-[1.02] disabled:hover:scale-100 disabled:opacity-50"
+                className="w-full h-14 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-bold text-base transition-all duration-300 disabled:opacity-50"
               >
                 {isPending ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : null}
                 {isPending ? 'Saving...' : 'Finish Setup'} <ArrowRight className="w-5 h-5 ml-2" />

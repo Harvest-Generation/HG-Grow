@@ -54,7 +54,7 @@ export function UserManagementTable({ initialUsers, canManageAdmins = false }: U
         </div>
         <div className="w-full md:w-[220px]">
           <Select value={roleFilter} onValueChange={(val) => setRoleFilter(val || 'all')}>
-            <SelectTrigger className="glass-panel h-12 px-4 rounded-xl text-base font-medium shadow-sm border-slate-200 hover:shadow-md transition-all focus:ring-blue-500 capitalize w-full">
+            <SelectTrigger className="glass-panel h-12 px-4 rounded-xl text-base font-medium shadow-sm border-slate-200 transition-all focus:ring-blue-500 capitalize w-full">
               <SelectValue placeholder="Filter by Role" />
             </SelectTrigger>
             <SelectContent className="rounded-xl border-slate-200 shadow-premium p-1.5">
@@ -107,7 +107,7 @@ export function UserManagementTable({ initialUsers, canManageAdmins = false }: U
                         {canManageAdmins ? <RoleSelector userId={user.id} currentRole={user.role as UserRole} /> : ROLE_LABELS[user.role as UserRole]}
                       </td>
                       <td className="px-6 py-5">
-                        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border bg-white shadow-sm">
+                        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border bg-white shadow-sm whitespace-nowrap">
                           <span className={`w-2 h-2 rounded-full ${user.is_active ? 'bg-emerald-500' : 'bg-slate-400'}`} />
                           <span className="text-xs font-semibold text-slate-700">{user.is_active ? 'Active' : 'Inactive'}</span>
                         </div>

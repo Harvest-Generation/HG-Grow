@@ -69,10 +69,10 @@ export default async function AnalyticsPage() {
         </div>
         {canExport && (
           <div className="flex gap-2">
-            <a href="/api/reports/completions?format=csv" className="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold hover:bg-slate-50">
+            <a href="/api/reports/completions?format=csv" className="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold hover:bg-slate-50 whitespace-nowrap">
               <Download className="w-4 h-4" aria-hidden="true" />Export CSV
             </a>
-            <a href="/api/reports/completions?format=json" className="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold hover:bg-slate-50">
+            <a href="/api/reports/completions?format=json" className="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold hover:bg-slate-50 whitespace-nowrap">
               <Download className="w-4 h-4" aria-hidden="true" />Export JSON
             </a>
           </div>

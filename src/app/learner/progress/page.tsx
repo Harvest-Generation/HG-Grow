@@ -31,8 +31,8 @@ export default async function LearnerProgressPage() {
       </div>
 
       <div className="grid gap-6 grid-cols-1 md:grid-cols-3">
-        <div className="bg-gradient-to-br from-blue-500 to-cyan-600 rounded-[2rem] p-8 shadow-xl shadow-blue-500/20 relative group overflow-hidden text-white transition-transform duration-300">
-          <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-2xl -mr-10 -mt-10 group-hover:scale-105 transition-transform duration-700" />
+        <div className="bg-gradient-to-br from-blue-500 to-cyan-600 rounded-[2rem] p-8 shadow-xl relative group overflow-hidden text-white transition-transform duration-300">
+          <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-2xl -mr-10 -mt-10" />
           <div className="relative z-10 space-y-4">
             <div className="flex items-center justify-between opacity-80">
               <h3 className="text-xs font-bold uppercase tracking-widest leading-none">Mastery Score</h3>
@@ -44,7 +44,7 @@ export default async function LearnerProgressPage() {
         </div>
         
         <div className="bg-white border rounded-xl p-8 shadow-sm relative group overflow-hidden transition-transform duration-300">
-          <div className="absolute top-0 right-0 w-20 h-20 bg-emerald-100/50 rounded-full blur-xl -mr-5 -mt-5 group-hover:scale-105 transition-transform duration-700" />
+          <div className="absolute top-0 right-0 w-20 h-20 bg-emerald-100/50 rounded-full blur-xl -mr-5 -mt-5" />
           <div className="relative z-10 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-bold text-slate-500 uppercase tracking-widest leading-none">Finished</h3>
@@ -56,7 +56,7 @@ export default async function LearnerProgressPage() {
         </div>
 
         <div className="bg-white border rounded-xl p-8 shadow-sm relative group overflow-hidden transition-transform duration-300">
-          <div className="absolute top-0 right-0 w-20 h-20 bg-blue-100/50 rounded-full blur-xl -mr-5 -mt-5 group-hover:scale-105 transition-transform duration-700" />
+          <div className="absolute top-0 right-0 w-20 h-20 bg-blue-100/50 rounded-full blur-xl -mr-5 -mt-5" />
           <div className="relative z-10 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-bold text-slate-500 uppercase tracking-widest leading-none">Active Focus</h3>
@@ -81,7 +81,7 @@ export default async function LearnerProgressPage() {
               </div>
             ) : (
               completedList.map(module => (
-                <div key={module.id} className="group flex items-center justify-between p-6 bg-white border rounded-xl shadow-sm hover:shadow-md transition-all duration-300">
+                <div key={module.id} className="group flex items-center justify-between p-6 bg-white border rounded-xl shadow-sm transition-all duration-300">
                   <div className="space-y-1 flex-1 pr-4">
                     <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">{module.trackTitle}</p>
                     <h4 className="font-bold text-slate-900 text-lg group-hover:text-blue-600 transition-colors">
@@ -102,7 +102,7 @@ export default async function LearnerProgressPage() {
                        </Link>
                     </div>
                   </div>
-                  <div className="w-14 h-14 bg-emerald-100 text-emerald-700 flex items-center justify-center rounded-full shadow-inner group-hover:scale-105 transition-transform">
+                  <div className="w-14 h-14 bg-emerald-100 text-emerald-700 flex items-center justify-center rounded-full shadow-inner">
                     <CheckCircle className="w-7 h-7" strokeWidth={2.5} />
                   </div>
                 </div>
@@ -128,7 +128,7 @@ export default async function LearnerProgressPage() {
               </div>
             ) : (
               inProgressList.map(module => (
-                <div key={module.id} className="bg-white border p-8 rounded-xl shadow-sm relative group hover:shadow-lg transition-all duration-300">
+                <div key={module.id} className="bg-white border p-8 rounded-xl shadow-sm relative group transition-all duration-300">
                   <div className="flex justify-between items-start mb-6">
                     <div className="space-y-1">
                        <h4 className="font-bold text-slate-900 text-2xl tracking-tight">{module.title}</h4>
@@ -145,7 +145,7 @@ export default async function LearnerProgressPage() {
                       Started {module.started_at ? formatInAppZone(module.started_at, 'MMM d') : 'Recently'}
                     </p>
                     <Link href={`/learner/modules/${module.id}`}>
-                       <Button className="h-10 px-6 rounded-full shadow-md shadow-blue-500/20 text-sm font-bold">
+                       <Button className="h-10 px-6 rounded-full shadow-md text-sm font-bold">
                           Resume <ArrowRight className="w-4 h-4 ml-2" />
                        </Button>
                     </Link>

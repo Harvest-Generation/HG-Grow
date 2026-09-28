@@ -49,7 +49,7 @@ export default async function LearnerDetailPage({ params }: { params: Promise<{ 
         
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-slate-100 pb-10">
           <div className="flex flex-col sm:flex-row items-center sm:items-start text-center sm:text-left gap-6">
-            <div className="w-20 h-20 rounded-[1.5rem] bg-blue-100 flex items-center justify-center text-blue-600 text-3xl font-bold shadow-sm border-4 border-white rotate-3 hover:rotate-0 transition-transform duration-300">
+            <div className="w-20 h-20 rounded-[1.5rem] bg-blue-100 flex items-center justify-center text-blue-600 text-3xl font-bold shadow-sm border-4 border-white rotate-3 duration-300">
               {learner.full_name?.[0] || '?'}
             </div>
             <div className="space-y-1 max-w-2xl">
@@ -85,7 +85,7 @@ export default async function LearnerDetailPage({ params }: { params: Promise<{ 
                     <tr key={p.id} className="hover:bg-slate-50 transition-colors">
                       <td className="px-8 py-6 font-bold text-slate-800">{p.modules?.title}</td>
                       <td className="px-8 py-6">
-                        <span className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest border ${
+                        <span className={`inline-block whitespace-nowrap px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest border ${
                           p.status === 'completed' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
                           p.status === 'in_progress' ? 'bg-amber-50 text-amber-700 border-amber-200' :
                           'bg-slate-50 text-slate-600 border-slate-200'

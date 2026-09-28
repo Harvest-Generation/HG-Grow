@@ -254,11 +254,11 @@ function TrackItem({
       )}
     >
       {/* Track header */}
-      <div className="bg-slate-50 border-b p-4 md:p-6 flex items-center justify-between">
-        <div className="flex items-center gap-3">
+      <div className="bg-slate-50 border-b p-4 md:p-6 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex w-full min-w-0 items-center gap-3 sm:w-auto sm:flex-1">
           {/* Drag handle — spread listeners here, NOT on the whole card */}
           <button
-            className="cursor-grab active:cursor-grabbing text-slate-300 hover:text-slate-600 transition-colors focus:outline-none touch-none"
+            className="-m-1.5 shrink-0 cursor-grab rounded-md p-1.5 text-slate-300 hover:text-slate-600 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 active:cursor-grabbing touch-none"
             {...attributes}
             {...listeners}
             aria-label="Drag to reorder track"
@@ -270,7 +270,7 @@ function TrackItem({
           {/* Expand / collapse */}
           <button
             onClick={() => setIsExpanded(e => !e)}
-            className="flex items-center gap-3 text-left focus:outline-none"
+            className="flex min-w-0 items-center gap-3 text-left focus:outline-none"
             aria-expanded={isExpanded}
           >
             <div
@@ -286,7 +286,7 @@ function TrackItem({
               )}
             </div>
             <div>
-              <h3 className="font-semibold text-lg text-slate-900">
+              <h3 className="font-semibold text-lg text-slate-900 break-words">
                 Track {index}: {track.title}
               </h3>
               <p className="text-sm text-slate-500 mt-0.5">
@@ -296,7 +296,7 @@ function TrackItem({
           </button>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="ml-auto flex shrink-0 items-center gap-2">
           <CreateModuleDialog parentId={track.id} />
           <ModuleRowActions
             moduleId={track.id}

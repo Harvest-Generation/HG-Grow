@@ -56,7 +56,7 @@ export default async function LearnerHome() {
           </ul>
         )}
         {next && (
-          <Link href={`/learner/modules/${next.id}`} className="mt-8 inline-flex items-center gap-2 rounded-full bg-blue-600 px-6 py-3 text-sm font-bold text-white hover:bg-blue-700">
+          <Link href={`/learner/modules/${next.id}`} className="mt-8 inline-flex items-center gap-2 rounded-full bg-blue-600 px-6 py-3 text-sm font-bold text-white hover:bg-blue-700 whitespace-nowrap">
             Next up: {next.module_code ? `${next.module_code} ` : ''}{next.title}<ArrowRight className="w-4 h-4" aria-hidden="true" />
           </Link>
         )}

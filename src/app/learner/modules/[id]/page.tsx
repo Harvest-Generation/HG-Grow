@@ -69,10 +69,10 @@ export default async function LearnerModulePage({ params }: { params: Promise<{ 
         <p className="text-lg text-slate-500 max-w-xl">{moduleData.description}</p>
         <div className="flex flex-col sm:flex-row sm:items-center justify-center gap-4 mt-8 w-full max-w-xl">
           <div className="flex gap-3 justify-center sm:justify-start">
-            <span className="inline-flex items-center rounded-full bg-indigo-50/80 px-4 py-1.5 text-xs font-bold text-indigo-700 border border-indigo-100 shadow-sm">
+            <span className="inline-flex items-center rounded-full bg-indigo-50/80 px-4 py-1.5 text-xs font-bold text-indigo-700 border border-indigo-100 shadow-sm whitespace-nowrap">
               {moduleData.category}
             </span>
-            <span className="inline-flex items-center rounded-full bg-slate-100 px-4 py-1.5 text-xs font-bold text-slate-600 border border-slate-200 shadow-sm">
+            <span className="inline-flex items-center rounded-full bg-slate-100 px-4 py-1.5 text-xs font-bold text-slate-600 border border-slate-200 shadow-sm whitespace-nowrap">
               {moduleData.estimated_minutes || 0} mins
             </span>
           </div>
