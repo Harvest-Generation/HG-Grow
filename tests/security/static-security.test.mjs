@@ -6,7 +6,8 @@ const read = path => readFileSync(new URL(`../../${path}`, import.meta.url), 'ut
 
 const p0Migration = read('supabase/migrations/20260823000000_security_p0_authorization.sql')
 const rlsMigration = read('supabase/migrations/20260823001000_database_truth_rls_matrix.sql')
-const teacherActions = read('src/lib/actions/teacher.actions.ts')
+const sessionTeacherCandidates = read('supabase/migrations/20260928092900_phase3_curriculum_hierarchy.sql')
+const nextConfig = read('next.config.ts')
 const progressActions = read('src/lib/actions/progress.actions.ts')
 const profileActions = read('src/lib/actions/profile.actions.ts')
 const sessionsActions = read('src/lib/actions/sessions.actions.ts')
@@ -32,10 +33,12 @@ test('auth trigger ignores user-supplied role metadata', () => {
 })
 
 test('teacher selection lists only existing active teachers and never promotes selected users', () => {
-  assert.match(teacherActions, /\.in\('role', \['admin', 'super_admin'\]\)/)
-  assert.match(teacherActions, /!isAdmin\(teacher\.role\)/)
-  assert.doesNotMatch(teacherActions, /\.update\(\{\s*role:\s*'teacher'/)
-  assert.doesNotMatch(teacherActions, /Upgrade role if necessary/)
+  // Phase 3: session teacher candidates come from list_session_teacher_candidates.
+  const candidates = sessionTeacherCandidates.slice(sessionTeacherCandidates.indexOf('FUNCTION public.list_session_teacher_candidates'))
+  assert.match(candidates, /u\.is_active AND u\.deleted_at IS NULL/)
+  assert.match(candidates, /u\.role = 'super_admin' OR \(u\.role = 'admin' AND EXISTS/)
+  assert.doesNotMatch(candidates, /UPDATE public\.users/)
+  assert.match(nextConfig, /source: '\/teacher\/:path\*', destination: '\/admin'/, 'legacy teacher routes redirect')
 })
 
 test('progress completion is restricted to assigned teacher or admin', () => {

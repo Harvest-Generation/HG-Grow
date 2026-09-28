@@ -20,17 +20,22 @@ INSERT INTO public.teacher_assignments (teacher_id, learner_id, assigned_by) VAL
   ('00000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000001'),
   ('00000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000004', '00000000-0000-0000-0000-000000000001');
 
--- Modules
-INSERT INTO public.modules (title, description, category, module_order, estimated_minutes, is_published) VALUES
-  ('Who Is God?',       'Introduction to the nature and character of God.',     'Foundations', 1, 45, TRUE),
-  ('The Gospel',        'Understanding salvation, grace, and the cross.',        'Foundations', 2, 60, TRUE),
-  ('Prayer & Worship',  'Developing a personal prayer and worship life.',        'Discipleship', 3, 45, TRUE),
-  ('The Holy Spirit',   'The person and work of the Holy Spirit.',               'Discipleship', 4, 60, TRUE),
-  ('Church & Community','Understanding the role of the local church.',           'Community',   5, 30, TRUE);
+-- Tracks (parent_id IS NULL) and their Modules (leaf rows; sessions and
+-- teaching grants always target Modules).
+INSERT INTO public.modules (id, title, description, category, module_order, is_published) VALUES
+  ('10000000-0000-0000-0000-000000000001', 'Foundations', 'The essentials of the faith.', 'Foundations', 1, TRUE),
+  ('10000000-0000-0000-0000-000000000002', 'Discipleship', 'Growing as a follower of Jesus.', 'Discipleship', 2, TRUE);
+INSERT INTO public.modules (id, parent_id, module_code, title, description, category, module_order, estimated_minutes, is_published) VALUES
+  ('10000000-0000-0000-0000-000000000101', '10000000-0000-0000-0000-000000000001', 'HG101', 'Salvation',        'Understanding salvation, grace, and the cross.', 'Foundations', 1, 60, TRUE),
+  ('10000000-0000-0000-0000-000000000102', '10000000-0000-0000-0000-000000000001', 'HG102', 'Water Baptism',    'The meaning and practice of baptism.',           'Foundations', 2, 45, TRUE),
+  ('10000000-0000-0000-0000-000000000103', '10000000-0000-0000-0000-000000000001', 'HG103', 'Holy Spirit',      'The person and work of the Holy Spirit.',       'Foundations', 3, 60, TRUE),
+  ('10000000-0000-0000-0000-000000000201', '10000000-0000-0000-0000-000000000002', 'HG201', 'Prayer & Worship', 'Developing a personal prayer and worship life.', 'Discipleship', 1, 45, TRUE),
+  ('10000000-0000-0000-0000-000000000202', '10000000-0000-0000-0000-000000000002', 'HG202', 'Church & Community', 'Understanding the role of the local church.', 'Discipleship', 2, 30, TRUE);
 
--- Explicit grants for the local demonstration Admin only (not a production backfill).
+-- Explicit grants for the local demonstration Admin only (not a production
+-- backfill): hosting plus the Foundations Modules, granted individually.
 INSERT INTO public.admin_permissions (user_id, permission, granted_by) VALUES
   ('00000000-0000-0000-0000-000000000002', 'manage_sessions', '00000000-0000-0000-0000-000000000001');
 INSERT INTO public.module_teaching_permissions (user_id, module_id, granted_by)
 SELECT '00000000-0000-0000-0000-000000000002', id, '00000000-0000-0000-0000-000000000001'
-FROM public.modules;
+FROM public.modules WHERE parent_id = '10000000-0000-0000-0000-000000000001';

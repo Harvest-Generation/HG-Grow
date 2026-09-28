@@ -22,7 +22,7 @@ export default async function ModulesPage() {
             Curriculum
           </h2>
           <p className="text-muted-foreground text-lg">
-            Manage the modules and lessons that make up the study curriculum.
+            Manage the Tracks and Modules that make up the curriculum. Sessions and teaching permissions attach to Modules.
           </p>
         </div>
         <div className="w-full md:w-auto">

@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
 import { AuthorizationError, requireActiveUser, actionError } from '@/lib/auth/authorization'
 
+const SIGNED_URL_TTL_SECONDS = 600
+
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url)
@@ -35,9 +37,11 @@ export async function GET(request: Request) {
     }
 
     // Signing with the caller's client makes storage RLS re-check the object.
+    // Short-lived: a signed URL is a bearer link, so a copied/shared URL stops
+    // working quickly; the viewer requests a fresh one each time it loads.
     const { data, error } = await supabase.storage
       .from('study-notes')
-      .createSignedUrl(path, 3600)
+      .createSignedUrl(path, SIGNED_URL_TTL_SECONDS)
 
     if (error) {
       throw error

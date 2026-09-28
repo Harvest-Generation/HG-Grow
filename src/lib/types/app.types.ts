@@ -20,6 +20,10 @@ export type ActivityEvent =
   | 'session_qr_generated'
   | 'session_qr_revoked'
   | 'session_attendance_recorded'
+  | 'report_exported'
+  | 'account_provisioned'
+  | 'permission_changed'
+  | 'account_updated'
 
 export type ActionResult<T = void> =
   | { success: true; data: T }

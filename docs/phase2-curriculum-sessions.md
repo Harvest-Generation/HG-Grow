@@ -199,3 +199,5 @@ Run this in one maintenance window. The database rename and the app release are 
    Then run `supabase db advisors --linked`.
 
 Old `/enroll?eventId=` QR posters stop working. Hosts must display the new session QR.
+
+> Phase 3 (`docs/phase3-product-architecture.md`) completed the Track → Module hierarchy, Permissions page, session visibility for teaching-only Admins, session-based tracking/analytics/export and the `/teacher` retirement. Its "Remaining legacy teacher model" section supersedes the list above.

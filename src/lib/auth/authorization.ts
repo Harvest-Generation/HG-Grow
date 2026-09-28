@@ -1,4 +1,4 @@
-import { isAdmin, isSuperAdmin, type AdminPermission } from './roles'
+import { ADMIN_PERMISSIONS, isAdmin, isSuperAdmin, type AdminPermission } from './roles'
 import { createServerClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import type { Database } from '@/lib/types/database.types'
@@ -98,6 +98,19 @@ export async function requireModuleTeachingPermission(moduleId: string) {
   const { data, error } = await context.supabase.rpc('can_teach_module', { target_module_id: moduleId })
   if (error || !data) throw new AuthorizationError('FORBIDDEN', 'Module teaching permission required')
   return context
+}
+
+/**
+ * Permissions the caller holds, for navigation/UI only. Super Admins hold all;
+ * Admins read their own grants through RLS. Server actions still re-check.
+ */
+export async function getGrantedPermissions(supabase: ServerClient, user: ActiveUser): Promise<AdminPermission[]> {
+  if (isSuperAdmin(user.role)) return [...ADMIN_PERMISSIONS]
+  if (!isAdmin(user.role)) return []
+  const { data, error } = await supabase.from('admin_permissions').select('permission').eq('user_id', user.id)
+  if (error) throw error
+  const known = new Set<string>(ADMIN_PERMISSIONS)
+  return (data || []).map(row => row.permission).filter((permission): permission is AdminPermission => known.has(permission))
 }
 
 export async function requireTeacherOrAdmin(): Promise<{
@@ -242,6 +255,24 @@ export async function requireSessionManager(sessionId: string) {
   const { data, error } = await context.supabase.rpc('is_session_manager', { target_session_id: sessionId })
   if (error || !data) throw new AuthorizationError('FORBIDDEN', 'Session access denied')
   return context
+}
+
+// Read access to a session's staff view: its managers, its teachers, or Admins
+// with view_session_tracking. canManage gates every mutating control; the RPCs
+// re-check it on each write.
+export async function requireSessionViewer(sessionId: string) {
+  const context = await requireAdmin()
+  const [manager, teacher, tracking] = await Promise.all([
+    context.supabase.rpc('is_session_manager', { target_session_id: sessionId }),
+    context.supabase.rpc('is_session_teacher', { target_session_id: sessionId }),
+    context.supabase.rpc('has_admin_permission', { requested_permission: 'view_session_tracking' }),
+  ])
+  const error = manager.error || teacher.error || tracking.error
+  if (error) throw error
+  if (!manager.data && !teacher.data && !tracking.data) {
+    throw new AuthorizationError('FORBIDDEN', 'Session access denied')
+  }
+  return { ...context, canManage: Boolean(manager.data), isTeacher: Boolean(teacher.data) }
 }
 
 export function actionError(error: unknown, fallback = 'Operation failed. Please try again.') {

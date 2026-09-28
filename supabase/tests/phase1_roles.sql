@@ -8,9 +8,11 @@ INSERT INTO auth.users (id, email, email_confirmed_at, raw_user_meta_data) VALUE
 SELECT is((SELECT role FROM public.users WHERE id='90000000-0000-4000-8000-000000000001'),'user','Signup cannot choose privileged role');
 UPDATE public.users SET role='super_admin' WHERE id='90000000-0000-4000-8000-000000000001';
 UPDATE public.users SET role='admin' WHERE id='90000000-0000-4000-8000-000000000002';
-INSERT INTO public.modules(id,title) VALUES
- ('91000000-0000-4000-8000-000000000001','Allowed module'),
- ('91000000-0000-4000-8000-000000000002','Other module');
+-- Phase 3: Modules live inside a Track (teaching grants/sessions target Modules).
+INSERT INTO public.modules (id, title, is_published) VALUES ('910000ff-0000-4000-8000-000000000001','Phase1 Track',true);
+INSERT INTO public.modules(id,parent_id,title) VALUES
+ ('91000000-0000-4000-8000-000000000001','910000ff-0000-4000-8000-000000000001','Allowed module'),
+ ('91000000-0000-4000-8000-000000000002','910000ff-0000-4000-8000-000000000001','Other module');
 SELECT throws_ok($$UPDATE public.users SET role='teacher' WHERE id='90000000-0000-4000-8000-000000000003'$$,'23514',NULL,'Legacy teacher role rejected');
 SELECT throws_ok($$UPDATE public.users SET role='learner' WHERE id='90000000-0000-4000-8000-000000000003'$$,'23514',NULL,'Legacy learner role rejected');
 SELECT set_config('request.jwt.claim.sub','90000000-0000-4000-8000-000000000003',true);

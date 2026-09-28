@@ -1,8 +1,8 @@
 import { AdminPermissionsEditor } from '@/components/admin/AdminPermissionsEditor'
+import { loadAdminGrants, loadPermissionCurriculum } from '@/lib/admin/permissions-data'
 import { ROLE_LABELS } from '@/lib/auth/roles'
 import type { UserRole } from '@/lib/types/app.types'
 import { requireSuperAdmin } from '@/lib/auth/authorization'
-import { createServerClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
 import { MarkCompleteButton } from '@/components/modules/MarkCompleteButton'
 import { ArrowLeft, User, BookOpen, Sparkles, Mail, Users } from 'lucide-react'
@@ -10,10 +10,9 @@ import { AdminOverrideTable } from '@/components/admin/AdminOverrideTable'
 import Link from 'next/link'
 
 export default async function AdminUserDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireSuperAdmin()
+  const { supabase } = await requireSuperAdmin()
 
   const { id } = await params
-  const supabase = await createServerClient()
   
   // Get Learner
   const { data: learner } = await supabase
@@ -45,19 +44,6 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
     .is('deleted_at', null)
     .order('module_order', { ascending: true })
 
-  const { createAdminClient } = await import('@/lib/supabase/admin')
-  const adminClient = createAdminClient()
-
-  const { data: allTeachers } = await adminClient
-    .from('users')
-    .select('id, full_name')
-    .eq('is_active', true)
-    .is('deleted_at', null)
-    .in('role', ['admin', 'super_admin'])
-    .order('full_name')
-
-  const availableTeachers = allTeachers || []
-
   // Get progress
   const { data: progress } = await supabase
     .from('learner_progress')
@@ -74,15 +60,12 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
       parent_id: m.parent_id,
       status: p?.status || 'not_started',
       cohort_label: p?.cohort_label || '',
-      teacher_id: p?.teacher_id || ''
     }
-  }).filter(m => m.parent_id) // Only show lessons, not parent curriculum categories
+  }).filter(m => m.parent_id) // Modules only; Tracks are never completed
 
-  const [{ data: permissions }, { data: teaching }, { data: teachingModules }] = await Promise.all([
-    supabase.from('admin_permissions').select('permission').eq('user_id', id),
-    supabase.from('module_teaching_permissions').select('module_id').eq('user_id', id),
-    supabase.from('modules').select('id, title').is('deleted_at', null).order('title'),
-  ])
+  const [grants, curriculum] = learner.role === 'admin'
+    ? await Promise.all([loadAdminGrants(supabase, id), loadPermissionCurriculum(supabase)])
+    : [null, null]
 
   return (
     <div className="max-w-7xl mx-auto space-y-12 pb-24 animate-in fade-in px-4 sm:px-6 md:px-8 duration-700">
@@ -108,21 +91,27 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
         </div>
       </div>
 
-      {learner.role === 'admin' && <AdminPermissionsEditor userId={id}
-        permissions={(permissions || []).map(row => row.permission)}
-        moduleIds={(teaching || []).map(row => row.module_id)} modules={teachingModules || []} />}
-      {learner.role === 'super_admin' && <p>Super Admins have all permissions and may teach every module.</p>}
+      {grants && curriculum && (
+        <div className="space-y-3">
+          <p className="text-sm text-slate-500">
+            Shortcut to this Admin&apos;s grants. All Admins are managed in <Link href={`/admin/permissions?admin=${id}`} className="text-indigo-600 hover:underline">Permissions</Link>.
+          </p>
+          <AdminPermissionsEditor userId={id} adminName={learner.full_name || learner.email}
+            permissions={grants.permissions} moduleIds={grants.moduleIds} curriculum={curriculum} />
+        </div>
+      )}
+      {learner.role === 'super_admin' && <p>Super Admins have all permissions and may teach every Module.</p>}
       <div className="space-y-6">
         <div className="flex flex-col gap-2 mb-6">
            <div className="flex items-center gap-2">
              <BookOpen className="w-5 h-5 text-indigo-500" />
-             <h2 className="text-2xl font-bold tracking-tight text-slate-800">Admin Override: Module Progress</h2>
+             <h2 className="text-2xl font-bold tracking-tight text-slate-800">Manual Completion Override</h2>
            </div>
            <p className="text-slate-500 text-sm max-w-3xl">
-             As an admin, you can manually override and mark any published module as complete for this user, even if they haven't started it yet in the system.
+             Session QR attendance is the normal way Modules are completed. Use this override only for exceptions; it is recorded as a manual completion.
            </p>
         </div>
-        <AdminOverrideTable learnerId={learner.id} allModules={allModules} availableCohorts={uniqueCohorts} availableTeachers={availableTeachers} />
+        <AdminOverrideTable learnerId={learner.id} allModules={allModules} availableCohorts={uniqueCohorts} />
       </div>
     </div>
   )

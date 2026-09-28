@@ -25,7 +25,7 @@ export function ModuleCohortEditor({
     startTransition(async () => {
       const res = await updateModuleCohort(learnerId, moduleId, newValue === 'None' ? '' : newValue)
       if (res.success) {
-        toast.success('Event Cohort updated successfully')
+        toast.success('Cohort label updated')
       } else {
         toast.error(res.error || 'Failed to update cohort')
       }
@@ -54,11 +54,11 @@ export function ModuleCohortEditor({
           )}
         >
           <div className="flex items-center gap-2">
-            <SelectValue placeholder="No Event" />
+            <SelectValue placeholder="No cohort" />
           </div>
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="None" className="text-slate-500 italic font-medium">No Event</SelectItem>
+          <SelectItem value="None" className="text-slate-500 italic font-medium">No cohort</SelectItem>
           {availableCohorts.map(cohort => (
             <SelectItem key={cohort} value={cohort} className="font-medium">{cohort}</SelectItem>
           ))}

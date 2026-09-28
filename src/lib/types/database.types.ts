@@ -868,6 +868,7 @@ export type Database = {
         }
         Returns: string
       }
+      get_my_completions: { Args: never; Returns: Json }
       get_my_module_completion: {
         Args: { target_module_id: string }
         Returns: Json
@@ -978,6 +979,8 @@ export type Database = {
         | "session_qr_generated"
         | "session_qr_revoked"
         | "session_attendance_recorded"
+        | "report_exported"
+        | "account_provisioned"
       whatsapp_status: "pending" | "sent" | "failed" | "delivered"
     }
     CompositeTypes: {
@@ -1127,6 +1130,8 @@ export const Constants = {
         "session_qr_generated",
         "session_qr_revoked",
         "session_attendance_recorded",
+        "report_exported",
+        "account_provisioned",
       ],
       whatsapp_status: ["pending", "sent", "failed", "delivered"],
     },

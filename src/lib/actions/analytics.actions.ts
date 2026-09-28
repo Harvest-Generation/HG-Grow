@@ -2,297 +2,90 @@
 
 import { requirePermission } from '@/lib/auth/authorization'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { loadReportData } from '@/lib/reporting/data'
+import { fetchAllRows } from '@/lib/supabase/paginate'
+import {
+  completionByTrack, isHeld, modulePerformance, monthlyTrend, teachingActivity, uniqueCompletions, yearRange, zonedParts,
+  type ModulePerformance, type MonthlyPoint, type TrackCompletion,
+} from '@/lib/reporting/metrics'
 import type { Json } from '@/lib/types/database.types'
+import { APP_TIME_ZONE } from '@/lib/datetime'
 import type { ActionResult, ActivityEvent } from '@/lib/types/app.types'
 
 export interface AnalyticsData {
+  activeLearners: number
   totalLearners: number
+  totalTracks: number
   totalModules: number
-  activeLearnerCount: number
-  engagementRate: number
-  learnersStarted: number
-  overallCompletionRate: number
-  averageCompletionTime: number | null
-  assignmentCoverage: number
-  unassignedLearners: number
-  eventCount: number
-  eventAttendanceCount: number
-  activityByDay: {
-    date: string
-    label: string
-    activeLearners: number
-    events: number
-  }[]
-  modulePerformance: {
-    id: string
-    title: string
-    started: number
-    completed: number
-    completionRate: number
-  }[]
-  teacherStats: {
-    teacherName: string
-    learnerCount: number
-    learners: string[]
-  }[]
-  formalAssignments: {
-    learnerName: string
-    learnerEmail: string
-    teacherName: string
-  }[]
+  sessionsHeld: number
+  sessionAttendances: number
+  uniqueCompletions: number
+  completionsThisYear: number
+  completionByTrack: TrackCompletion[]
+  modulePerformance: ModulePerformance[]
+  teachingActivity: { adminName: string; sessionsTaught: number; uniqueLearners: number; modulesTaught: number }[]
+  monthly: MonthlyPoint[]
 }
 
 const LEARNER_ACTIVITY_EVENTS = new Set<ActivityEvent>([
-  'user_login',
-  'module_opened',
-  'module_started',
-  'module_completed',
-  'pdf_downloaded',
+  'user_login', 'module_opened', 'module_started', 'module_completed', 'pdf_downloaded', 'session_attendance_recorded',
 ])
 
-function percentage(numerator: number, denominator: number) {
-  return denominator > 0 ? Math.round((numerator / denominator) * 100) : 0
-}
-
-function isLearnerOriginatedActivity(event: ActivityEvent, metadata: Json | null) {
+// Staff-initiated records (note distribution, manual completion, manual
+// attendance, account provisioning) are not learner activity.
+function isLearnerOriginated(event: ActivityEvent, metadata: Json | null) {
   if (!LEARNER_ACTIVITY_EVENTS.has(event)) return false
   if (!metadata || Array.isArray(metadata) || typeof metadata !== 'object') return true
-
-  // Notes sent by a teacher/admin are distribution records, not learner activity.
-  return (
-    !('distributed_by' in metadata) &&
-    metadata.action !== 'admin_created' &&
-    metadata.learner_initiated !== false
-  )
+  return !('distributed_by' in metadata) && !('recorded_by' in metadata)
+    && metadata.action !== 'admin_created' && metadata.learner_initiated !== false
 }
 
-export async function getAdminAnalytics(): Promise<ActionResult<AnalyticsData>> {
+export async function getAdminAnalytics(now = new Date()): Promise<ActionResult<AnalyticsData>> {
   try {
     await requirePermission('view_analytics')
-
-
-    // Use the service client only after authorization so analytics are not
-    // silently truncated by row-level policies.
+    const data = await loadReportData({ kind: 'organization' })
+    // Service client after authorization so organization metrics aren't truncated by RLS.
     const admin = createAdminClient()
-    const now = new Date()
-    const fourteenDaysAgo = new Date(now)
-    fourteenDaysAgo.setUTCDate(fourteenDaysAgo.getUTCDate() - 13)
-    fourteenDaysAgo.setUTCHours(0, 0, 0, 0)
-    const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)
-
-    const [
-      learnersResult,
-      modulesResult,
-      progressResult,
-      activityResult,
-      assignmentsResult,
-      teachersResult,
-      eventsResult,
-      attendancesResult,
-    ] = await Promise.all([
-      admin
-        .from('users')
-        .select('id, full_name, email')
-        .eq('is_active', true)
-        .is('deleted_at', null),
-      admin
-        .from('modules')
-        .select('id, title, module_order')
-        .eq('is_published', true)
-        .not('parent_id', 'is', null)
-        .is('deleted_at', null)
-        .order('module_order', { ascending: true }),
-      admin
-        .from('learner_progress')
-        .select('learner_id, module_id, status, started_at, completed_at, teacher_id'),
-      admin
-        .from('activity_logs')
-        .select('user_id, event, created_at, metadata')
-        .gte('created_at', fourteenDaysAgo.toISOString()),
-      admin
-        .from('teacher_assignments')
-        .select('teacher_id, learner_id')
-        .eq('is_active', true),
-      admin
-        .from('users')
-        .select('id, full_name')
-        .in('role', ['admin', 'super_admin'])
-        .eq('is_active', true)
-        .is('deleted_at', null),
-      admin
-        .from('curriculum_sessions')
-        .select('id', { count: 'exact' })
-        .is('deleted_at', null),
-      admin
-        .from('session_attendances')
-        .select('id', { count: 'exact' }),
+    const sevenDaysAgo = new Date(now.getTime() - 7 * 86_400_000).toISOString()
+    const [learners, activity] = await Promise.all([
+      fetchAllRows((from, to) => admin.from('users').select('id').eq('role', 'user').eq('is_active', true)
+        .is('deleted_at', null).order('id').range(from, to)),
+      fetchAllRows((from, to) => admin.from('activity_logs').select('user_id, event, metadata')
+        .gte('created_at', sevenDaysAgo).order('id').range(from, to)),
     ])
 
-    const queryError = [
-      learnersResult.error,
-      modulesResult.error,
-      progressResult.error,
-      activityResult.error,
-      assignmentsResult.error,
-      teachersResult.error,
-      eventsResult.error,
-      attendancesResult.error,
-    ].find(Boolean)
-    if (queryError) throw queryError
+    const learnerIds = new Set(learners.map(row => row.id))
+    const activeLearners = new Set(activity
+      .filter(row => learnerIds.has(row.user_id) && isLearnerOriginated(row.event, row.metadata))
+      .map(row => row.user_id)).size
 
-    const learners = learnersResult.data ?? []
-    const modules = modulesResult.data ?? []
-    const learnerIds = new Set(learners.map(learner => learner.id))
-    const moduleIds = new Set(modules.map(module => module.id))
-    const learnerById = new Map(learners.map(learner => [learner.id, learner]))
-    const teacherById = new Map(
-      (teachersResult.data ?? []).map(teacher => [teacher.id, teacher.full_name || 'Unknown'])
-    )
-
-    // Roles describe permissions, not learning participation. Include every
-    // active account, while excluding unpublished/parent modules.
-    const progress = (progressResult.data ?? []).filter(
-      row => learnerIds.has(row.learner_id) && moduleIds.has(row.module_id)
-    )
-    const startedProgress = progress.filter(
-      row => row.status === 'in_progress' || row.status === 'completed'
-    )
-    const completedProgress = progress.filter(row => row.status === 'completed')
-    const learnersStarted = new Set(startedProgress.map(row => row.learner_id)).size
-
-    const completionDurations = completedProgress.flatMap(row => {
-      if (!row.started_at || !row.completed_at) return []
-      const duration = new Date(row.completed_at).getTime() - new Date(row.started_at).getTime()
-      return duration >= 0 ? [duration / (1000 * 60 * 60)] : [] // Calculate in hours
-    })
-    const averageCompletionTime = completionDurations.length > 0
-      ? Math.round(
-          (completionDurations.reduce((sum, hours) => sum + hours, 0) /
-            completionDurations.length) * 10
-        ) / 10
-      : null
-
-    const validActivity = (activityResult.data ?? []).filter(
-      row =>
-        learnerIds.has(row.user_id) &&
-        isLearnerOriginatedActivity(row.event, row.metadata)
-    )
-    const activeLearnerCount = new Set(
-      validActivity
-        .filter(row => new Date(row.created_at) >= sevenDaysAgo)
-        .map(row => row.user_id)
-    ).size
-
-    const activityByDay = Array.from({ length: 14 }, (_, index) => {
-      const date = new Date(fourteenDaysAgo)
-      date.setUTCDate(date.getUTCDate() + index)
-      const key = date.toISOString().slice(0, 10)
-      const rows = validActivity.filter(row => row.created_at.slice(0, 10) === key)
-
-      return {
-        date: key,
-        label: date.toLocaleDateString('en-US', {
-          month: 'short',
-          day: 'numeric',
-          timeZone: 'UTC',
-        }),
-        activeLearners: new Set(rows.map(row => row.user_id)).size,
-        events: rows.length,
-      }
-    })
-
-    const activeAssignments = (assignmentsResult.data ?? []).filter(assignment =>
-      learnerIds.has(assignment.learner_id)
-    )
-    const assignmentMap = new Map(activeAssignments.map(a => [a.learner_id, a.teacher_id]))
-
-    // Add learners from progress if they don't have a formal assignment
-    const sortedProgress = [...progress].sort((a, b) => 
-      new Date(b.started_at || 0).getTime() - new Date(a.started_at || 0).getTime()
-    )
-    
-    for (const p of sortedProgress) {
-      if (p.teacher_id && !assignmentMap.has(p.learner_id)) {
-        assignmentMap.set(p.learner_id, p.teacher_id)
-      }
-    }
-
-    const assignedLearnerIds = new Set(assignmentMap.keys())
-
-    const formalAssignments = Array.from(assignmentMap.entries()).map(([learnerId, teacherId]) => {
-      const learner = learnerById.get(learnerId)
-      return {
-        learnerName: learner?.full_name || 'Unknown',
-        learnerEmail: learner?.email || '',
-        teacherName: teacherById.get(teacherId) || 'Unknown',
-      }
-    })
-
-    const teacherMap = new Map<string, Set<string>>()
-    for (const assignment of formalAssignments) {
-      const learnersForTeacher = teacherMap.get(assignment.teacherName) ?? new Set<string>()
-      learnersForTeacher.add(assignment.learnerName)
-      teacherMap.set(assignment.teacherName, learnersForTeacher)
-    }
-    const teacherStats = Array.from(teacherMap, ([teacherName, assignedLearners]) => ({
-      teacherName,
-      learnerCount: assignedLearners.size,
-      learners: Array.from(assignedLearners).sort(),
-    })).sort((a, b) => b.learnerCount - a.learnerCount)
-
-    const modulePerformance = modules.map(module => {
-      const rows = progress.filter(row => row.module_id === module.id)
-      const started = new Set(
-        rows
-          .filter(row => row.status === 'in_progress' || row.status === 'completed')
-          .map(row => row.learner_id)
-      ).size
-      const completed = new Set(
-        rows.filter(row => row.status === 'completed').map(row => row.learner_id)
-      ).size
-
-      return {
-        id: module.id,
-        title: module.title,
-        started,
-        completed,
-        completionRate: percentage(completed, rows.length),
-      }
-    })
-
-    const totalAssignedOpportunities = progress.length
+    const publishedModules = data.modules.filter(module => module.parent_id === null || module.is_published)
+    const heldSessions = data.sessions.filter(session => isHeld(session, now))
+    const heldIds = new Set(heldSessions.map(session => session.id))
+    const { from, to } = yearRange(zonedParts(now, APP_TIME_ZONE).year, APP_TIME_ZONE)
 
     return {
       success: true,
       data: {
-        totalLearners: learners.length,
-        totalModules: modules.length,
-        activeLearnerCount,
-        engagementRate: percentage(activeLearnerCount, learners.length),
-        learnersStarted,
-        overallCompletionRate: percentage(completedProgress.length, totalAssignedOpportunities),
-        averageCompletionTime,
-        assignmentCoverage: percentage(assignedLearnerIds.size, learners.length),
-        unassignedLearners: Math.max(0, learners.length - assignedLearnerIds.size),
-        eventCount: eventsResult.count ?? 0,
-        eventAttendanceCount: attendancesResult.count ?? 0,
-        activityByDay,
-        modulePerformance,
-        teacherStats,
-        formalAssignments,
+        activeLearners,
+        totalLearners: learnerIds.size,
+        totalTracks: data.modules.filter(module => module.parent_id === null).length,
+        totalModules: publishedModules.filter(module => module.parent_id !== null).length,
+        sessionsHeld: heldSessions.length,
+        sessionAttendances: data.attendances.filter(row => heldIds.has(row.session_id)).length,
+        uniqueCompletions: uniqueCompletions(data.completions, data.modules),
+        completionsThisYear: uniqueCompletions(data.completions, data.modules, from, to),
+        completionByTrack: completionByTrack(data.modules, data.completions),
+        modulePerformance: modulePerformance(publishedModules, data.sessions, data.attendances, data.completions, now),
+        teachingActivity: teachingActivity(data.sessions, data.attendances, now).map(row => ({
+          adminName: data.names.get(row.adminId) ?? 'Admin',
+          sessionsTaught: row.sessionsTaught, uniqueLearners: row.uniqueLearners, modulesTaught: row.modulesTaught,
+        })),
+        monthly: monthlyTrend(data.sessions, data.attendances, 12, now, APP_TIME_ZONE),
       },
     }
   } catch (err) {
     console.error('[getAdminAnalytics]', err)
     return { success: false, error: 'Failed to load analytics' }
-  }
-}
-
-export async function exportAnalytics(): Promise<ActionResult<AnalyticsData>> {
-  try {
-    await requirePermission('export_analytics')
-    return await getAdminAnalytics()
-  } catch {
-    return { success: false, error: 'Analytics export permission required' }
   }
 }

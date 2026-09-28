@@ -4,7 +4,7 @@ import { useState, useTransition, useRef } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { toast } from 'sonner'
-import { UserPlus, Loader2, Eye, EyeOff, X, ArrowRight } from 'lucide-react'
+import { UserPlus, Loader2 } from 'lucide-react'
 import { createUser } from '@/lib/actions/auth.actions'
 import { createUserSchema, type CreateUserInput } from '@/lib/schemas/user.schema'
 import { Button } from '@/components/ui/button'
@@ -36,7 +36,6 @@ import {
 
 export function CreateUserDialog({ canManageAdmins = false }: { canManageAdmins?: boolean }) {
   const [open, setOpen] = useState(false)
-  const [showPassword, setShowPassword] = useState(false)
   const [isPending, startTransition] = useTransition()
 
   const form = useForm<CreateUserInput>({
@@ -45,14 +44,13 @@ export function CreateUserDialog({ canManageAdmins = false }: { canManageAdmins?
       email: '',
       fullName: '',
       role: 'user',
-      password: '',
+      sendInvite: true,
     },
   })
 
   function handleOpenChange(value: boolean) {
     if (!value) {
       form.reset()
-      setShowPassword(false)
     }
     setOpen(value)
   }
@@ -64,7 +62,7 @@ export function CreateUserDialog({ canManageAdmins = false }: { canManageAdmins?
         toast.error(result.error)
         return
       }
-      toast.success(`Member registered successfully.`)
+      toast.success(result.data.invited ? 'Member registered and a sign-in email was sent.' : 'Member registered. They can sign in with an emailed code.')
       handleOpenChange(false)
     })
   }
@@ -118,7 +116,7 @@ export function CreateUserDialog({ canManageAdmins = false }: { canManageAdmins?
               )}
             />
 
-            <div className="grid grid-cols-2 gap-4">
+            <div>
               <FormField
                 control={form.control}
                 name="role"
@@ -142,35 +140,24 @@ export function CreateUserDialog({ canManageAdmins = false }: { canManageAdmins?
                 )}
               />
 
-              <FormField
-                control={form.control}
-                name="password"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Password</FormLabel>
-                    <FormControl>
-                      <div className="relative">
-                        <Input
-                          type={showPassword ? 'text' : 'password'}
-                          placeholder="Password"
-                          {...field}
-                          disabled={isPending}
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowPassword(v => !v)}
-                          tabIndex={-1}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                        >
-                          {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                        </button>
-                      </div>
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
             </div>
+
+            <FormField
+              control={form.control}
+              name="sendInvite"
+              render={({ field }) => (
+                <FormItem>
+                  <label className="flex items-start gap-3 text-sm">
+                    <input type="checkbox" className="mt-0.5 h-4 w-4" checked={field.value}
+                      onChange={event => field.onChange(event.target.checked)} disabled={isPending} />
+                    <span>
+                      <span className="font-medium">Email a sign-in invitation</span>
+                      <span className="block text-xs text-muted-foreground">No password is set or shared. They sign in with a one-time code sent to their email.</span>
+                    </span>
+                  </label>
+                </FormItem>
+              )}
+            />
 
             <DialogFooter>
               <Button variant="ghost" type="button" className="h-10 px-4" onClick={() => handleOpenChange(false)}>

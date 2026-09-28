@@ -75,7 +75,7 @@ export function ModuleForm({ module, curriculums }: ModuleFormProps) {
             ))}
           </SelectContent>
         </Select>
-        <p className="text-xs text-muted-foreground font-serif italic">Nesting this module under a curriculum will classify it as a lesson.</p>
+        <p className="text-xs text-muted-foreground font-serif italic">Placing this under a Track makes it a Module; sessions and teaching permissions attach to Modules.</p>
       </div>
 
       <div className="pt-6">

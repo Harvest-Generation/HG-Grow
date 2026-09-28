@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { format } from 'date-fns'
+import { formatInAppZone } from '@/lib/datetime'
 import { toast } from 'sonner'
 import { ArrowLeft, Calendar, CheckCircle2, Edit2, QrCode, Ban, Users, Flag } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -24,7 +24,7 @@ const QR_LABELS = {
 type Props = {
   session: SessionDetails
   currentUserId: string
-  /** Super Admins open learner profiles under /admin; other Admins under /teacher. */
+  /** Super Admins open learner profiles under /admin/users; other Admins under /admin/learners. */
   viewerIsSuperAdmin: boolean
   availableLearners: { id: string; full_name: string | null; email: string }[]
 }
@@ -95,7 +95,7 @@ export function SessionDetailsClient({ session, currentUserId, viewerIsSuperAdmi
                 {session.moduleTitle}
               </p>
               <p className="text-sm text-slate-600">
-                {format(new Date(session.startsAt), 'EEE d MMM yyyy, HH:mm')} – {format(new Date(session.endsAt), 'HH:mm')}
+                {formatInAppZone(session.startsAt, 'EEE d MMM yyyy, HH:mm')} – {formatInAppZone(session.endsAt, 'HH:mm')}
               </p>
               <p className="text-sm text-slate-600">
                 Taught by {session.teachers.map(teacher => teacher.fullName || 'Admin').join(', ')}
@@ -103,7 +103,7 @@ export function SessionDetailsClient({ session, currentUserId, viewerIsSuperAdmi
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            {!isClosed && (
+            {session.canManage && !isClosed && (
               <>
                 <Button onClick={displayQr} disabled={isPending} className="rounded-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold">
                   <QrCode className="w-4 h-4 mr-2" />Display QR
@@ -134,10 +134,10 @@ export function SessionDetailsClient({ session, currentUserId, viewerIsSuperAdmi
         </div>
         <div className="bg-white border rounded-xl p-5 shadow-sm">
           <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Check-in QR</p>
-          <p className="text-lg font-bold text-slate-900 mt-2">{QR_LABELS[qrState]}</p>
-          {session.qr && qrState === 'active' && (
+          <p className="text-lg font-bold text-slate-900 mt-2">{session.canManage ? QR_LABELS[qrState] : 'Managed by the session host'}</p>
+          {session.canManage && session.qr && qrState === 'active' && (
             <div className="flex items-center justify-between gap-2 mt-1">
-              <p className="text-xs text-slate-500">Expires {format(new Date(session.qr.expiresAt), 'd MMM, HH:mm')}</p>
+              <p className="text-xs text-slate-500">Expires {formatInAppZone(session.qr.expiresAt, 'd MMM, HH:mm')}</p>
               <Button variant="ghost" size="sm" onClick={revokeQr} disabled={isPending} className="text-rose-600 hover:bg-rose-50 h-7">Revoke</Button>
             </div>
           )}
@@ -150,7 +150,7 @@ export function SessionDetailsClient({ session, currentUserId, viewerIsSuperAdmi
             <Users className="w-5 h-5 text-indigo-500" />
             Attendees ({session.attendees.length})
           </h2>
-          {session.status !== 'cancelled' && (
+          {session.canManage && session.status !== 'cancelled' && (
             <AddSessionAttendeesDialog
               sessionId={session.id}
               availableLearners={availableLearners.filter(learner => !attendeeIds.has(learner.id))}
@@ -160,7 +160,7 @@ export function SessionDetailsClient({ session, currentUserId, viewerIsSuperAdmi
         {session.attendees.length === 0 ? (
           <div className="p-12 text-center text-slate-500">No learners have checked in yet.</div>
         ) : (
-          <ModuleEnrollmentsTable moduleId={session.moduleId} learners={learnersForTable} basePath={viewerIsSuperAdmin ? '/admin' : '/teacher'} />
+          <ModuleEnrollmentsTable moduleId={session.moduleId} learners={learnersForTable} basePath={viewerIsSuperAdmin ? '/admin' : '/staff'} readOnly={!session.canOverride} />
         )}
       </div>
 

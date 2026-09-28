@@ -1,218 +1,177 @@
+import { formatInAppZone } from '@/lib/datetime'
+import { Activity, BookOpen, CalendarCheck, CheckCircle2, Download, Layers, ShieldAlert, Users } from 'lucide-react'
 import { requirePermission } from '@/lib/auth/authorization'
 import { getAdminAnalytics } from '@/lib/actions/analytics.actions'
-import {
-  Activity,
-  BarChart3,
-  BookOpen,
-  CalendarCheck,
-  CheckCircle2,
-  Clock3,
-  GraduationCap,
-  ShieldAlert,
-  UserRoundCheck,
-  Users,
-} from 'lucide-react'
+import type { MonthlyPoint } from '@/lib/reporting/metrics'
 
-function formatNumber(value: number) {
-  return new Intl.NumberFormat('en-US').format(value)
+export const dynamic = 'force-dynamic'
+
+const formatNumber = (value: number) => new Intl.NumberFormat('en-US').format(value)
+
+// One series per chart (never a dual axis); values also appear in the table below.
+function MonthlyBars({ title, points, pick, barClass }: {
+  title: string; points: MonthlyPoint[]; pick: (point: MonthlyPoint) => number; barClass: string
+}) {
+  const max = Math.max(1, ...points.map(pick))
+  return (
+    <figure className="rounded-2xl border bg-white p-6 shadow-sm">
+      <figcaption className="text-sm font-bold text-slate-800">{title}</figcaption>
+      <div className="mt-6 grid h-40 items-end gap-[2px]" style={{ gridTemplateColumns: `repeat(${points.length}, minmax(0, 1fr))` }} aria-hidden="true">
+        {points.map(point => (
+          <div key={point.month} className="group relative flex h-full flex-col justify-end" title={`${point.label}: ${pick(point)}`}>
+            <span className="pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2 rounded bg-slate-900 px-1.5 py-0.5 text-[10px] font-bold text-white opacity-0 transition-opacity group-hover:opacity-100">
+              {pick(point)}
+            </span>
+            <div className={`mx-auto w-3/5 rounded-t ${barClass}`} style={{ height: `${(pick(point) / max) * 100}%`, minHeight: pick(point) ? 4 : 0 }} />
+          </div>
+        ))}
+      </div>
+      <div className="mt-2 grid gap-[2px] text-center text-[10px] text-slate-500" style={{ gridTemplateColumns: `repeat(${points.length}, minmax(0, 1fr))` }} aria-hidden="true">
+        {points.map(point => <span key={point.month} className="truncate">{point.label}</span>)}
+      </div>
+    </figure>
+  )
 }
 
-export default async function AnalyticsDashboard() {
-  await requirePermission('view_analytics')
-
-  const result = await getAdminAnalytics()
+export default async function AnalyticsPage() {
+  const { supabase } = await requirePermission('view_analytics')
+  const [result, { data: canExport }] = await Promise.all([
+    getAdminAnalytics(),
+    supabase.rpc('has_admin_permission', { requested_permission: 'export_analytics' }),
+  ])
 
   if (!result.success) {
     return (
-      <div className="p-12 flex flex-col items-center justify-center text-center border rounded-2xl bg-slate-50 border-slate-200">
+      <div className="p-12 flex flex-col items-center justify-center text-center border rounded-2xl bg-slate-50">
         <ShieldAlert className="w-10 h-10 text-red-500 mb-4" />
         <h2 className="text-xl font-bold text-slate-900 mb-2">Analytics unavailable</h2>
         <p className="text-slate-500">{result.error}</p>
       </div>
     )
   }
+  const data = result.data
 
-  const { data } = result
-  const maxDailyEvents = Math.max(1, ...data.activityByDay.map(day => day.events))
-
-  const statCards = [
-    {
-      label: 'Active learners',
-      value: formatNumber(data.activeLearnerCount),
-      detail: `${data.engagementRate}% of learners in the last 7 days`,
-      icon: Activity,
-      color: 'text-emerald-700',
-      bg: 'bg-emerald-50',
-    },
-    {
-      label: 'Curriculum completion',
-      value: `${data.overallCompletionRate}%`,
-      detail: 'Completed learner-module opportunities',
-      icon: CheckCircle2,
-      color: 'text-blue-700',
-      bg: 'bg-blue-50',
-    },
-    {
-      label: 'Assignment coverage',
-      value: `${data.assignmentCoverage}%`,
-      detail: `${formatNumber(data.unassignedLearners)} learners without an active teacher`,
-      icon: UserRoundCheck,
-      color: 'text-violet-700',
-      bg: 'bg-violet-50',
-    },
-    {
-      label: 'Average completion time',
-      value: data.averageCompletionTime === null ? '—' : `${data.averageCompletionTime}h`,
-      detail: 'Only completions with valid start timestamps',
-      icon: Clock3,
-      color: 'text-amber-700',
-      bg: 'bg-amber-50',
-    },
-  ]
-
-  const contextStats = [
-    { label: 'Learners', value: data.totalLearners, icon: Users },
-    { label: 'Started learning', value: data.learnersStarted, icon: GraduationCap },
-    { label: 'Published lessons', value: data.totalModules, icon: BookOpen },
-    { label: 'Events hosted', value: data.eventCount, icon: CalendarCheck },
-    { label: 'Event check-ins', value: data.eventAttendanceCount, icon: BarChart3 },
+  const kpis = [
+    { label: 'Active learners', value: data.activeLearners, detail: `of ${formatNumber(data.totalLearners)} learners, last 7 days`, icon: Activity },
+    { label: 'Sessions held', value: data.sessionsHeld, detail: `${formatNumber(data.sessionAttendances)} check-ins in total`, icon: CalendarCheck },
+    { label: 'Module completions', value: data.uniqueCompletions, detail: `${formatNumber(data.completionsThisYear)} this year · unique learner + Module`, icon: CheckCircle2 },
+    { label: 'Curriculum', value: data.totalModules, detail: `published Modules across ${data.totalTracks} Tracks`, icon: BookOpen },
   ]
 
   return (
-    <div className="max-w-7xl mx-auto space-y-10 animate-in fade-in duration-700 pb-20">
-      <div className="border-b pb-8">
-        <h2 className="text-4xl md:text-5xl font-extrabold tracking-tight text-slate-800">
-          Platform Analytics
-        </h2>
-        <p className="text-slate-500 text-lg mt-2 max-w-3xl">
-          A consistent view of active learners, curriculum progress, teacher coverage, and events.
-        </p>
-        <p className="text-xs text-slate-400 mt-3">
-          Active means a learner generated a login or learning event during the rolling 7-day window.
-          Teachers and admins are included because roles describe permissions, not learning participation.
-          Only inactive and deleted accounts are excluded.
-        </p>
+    <div className="space-y-10 pb-20">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b pb-6">
+        <div>
+          <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight text-slate-800">Platform Analytics</h1>
+          <p className="text-slate-500 mt-2 max-w-3xl">
+            Sessions, attendance and Module completion across the organization. A completion is counted once per learner and Module, however many sessions they attend.
+          </p>
+        </div>
+        {canExport && (
+          <div className="flex gap-2">
+            <a href="/api/reports/completions?format=csv" className="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold hover:bg-slate-50">
+              <Download className="w-4 h-4" aria-hidden="true" />Export CSV
+            </a>
+            <a href="/api/reports/completions?format=json" className="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold hover:bg-slate-50">
+              <Download className="w-4 h-4" aria-hidden="true" />Export JSON
+            </a>
+          </div>
+        )}
       </div>
 
-      <section aria-label="Key performance indicators" className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
-        {statCards.map(card => (
-          <div key={card.label} className="bg-white rounded-2xl shadow-sm border p-6">
-            <div className={`w-11 h-11 rounded-xl ${card.bg} ${card.color} flex items-center justify-center mb-5`}>
-              <card.icon className="w-5 h-5" />
-            </div>
-            <p className="text-xs font-bold tracking-widest text-slate-500 uppercase">{card.label}</p>
-            <p className="text-4xl font-extrabold text-slate-800 tabular-nums mt-1">{card.value}</p>
-            <p className="text-xs text-slate-500 mt-2">{card.detail}</p>
+      <section aria-label="Key figures" className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        {kpis.map(kpi => (
+          <div key={kpi.label} className="rounded-2xl border bg-white p-5 shadow-sm">
+            <kpi.icon className="w-5 h-5 text-indigo-600" aria-hidden="true" />
+            <p className="mt-3 text-xs font-bold uppercase tracking-wider text-slate-500">{kpi.label}</p>
+            <p className="text-3xl font-extrabold text-slate-900 tabular-nums">{formatNumber(kpi.value)}</p>
+            <p className="text-xs text-slate-500 mt-1">{kpi.detail}</p>
           </div>
         ))}
       </section>
 
-      <section aria-label="Population totals" className="grid grid-cols-2 md:grid-cols-5 gap-3">
-        {contextStats.map(stat => (
-          <div key={stat.label} className="rounded-xl border bg-slate-50/70 p-4">
-            <div className="flex items-center gap-2 text-slate-500">
-              <stat.icon className="w-4 h-4" />
-              <span className="text-[11px] font-bold uppercase tracking-wider">{stat.label}</span>
-            </div>
-            <p className="text-2xl font-extrabold text-slate-800 tabular-nums mt-2">
-              {formatNumber(stat.value)}
-            </p>
-          </div>
-        ))}
+      <section aria-label="Monthly trends" className="grid gap-4 lg:grid-cols-2">
+        <MonthlyBars title="Sessions per month" points={data.monthly} pick={point => point.sessions} barClass="bg-indigo-500" />
+        <MonthlyBars title="Check-ins per month" points={data.monthly} pick={point => point.attendances} barClass="bg-emerald-500" />
       </section>
+      <details className="rounded-xl border bg-white p-4 text-sm">
+        <summary className="cursor-pointer font-semibold text-slate-700">Monthly figures as a table</summary>
+        <table className="mt-3 w-full text-left">
+          <thead className="text-xs uppercase text-slate-500"><tr><th className="py-1">Month</th><th className="py-1 text-right">Sessions</th><th className="py-1 text-right">Check-ins</th></tr></thead>
+          <tbody>{data.monthly.map(point => (
+            <tr key={point.month} className="border-t"><td className="py-1">{point.label}</td><td className="py-1 text-right tabular-nums">{point.sessions}</td><td className="py-1 text-right tabular-nums">{point.attendances}</td></tr>
+          ))}</tbody>
+        </table>
+      </details>
 
-      <section className="bg-white border rounded-2xl shadow-sm p-6 md:p-8">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-8">
-          <div>
-            <h3 className="text-2xl font-bold text-slate-800">Learning activity</h3>
-            <p className="text-sm text-slate-500 mt-1">Genuine learner-origin events over the last 14 days.</p>
+      <div className="grid gap-6 xl:grid-cols-3">
+        <section className="xl:col-span-2 rounded-2xl border bg-white shadow-sm overflow-hidden">
+          <div className="px-6 py-4 border-b">
+            <h2 className="text-lg font-bold text-slate-800">Completion by Track</h2>
+            <p className="text-xs text-slate-500">Tracks are never counted as completions; only their Modules are.</p>
           </div>
-          <p className="text-xs text-slate-400">Bar: events · Number: unique learners</p>
-        </div>
-        <div className="grid grid-cols-[repeat(14,minmax(0,1fr))] gap-1.5 h-52 items-end" role="img" aria-label="Fourteen day learner activity chart">
-          {data.activityByDay.map(day => (
-            <div key={day.date} className="h-full flex flex-col justify-end items-center gap-2 min-w-0">
-              <span className="text-[10px] font-bold text-slate-600 tabular-nums">{day.activeLearners}</span>
-              <div className="w-full h-36 flex items-end rounded-md bg-slate-50 overflow-hidden">
-                <div
-                  className="w-full bg-emerald-500/80 rounded-md min-h-0 transition-[height]"
-                  style={{ height: `${(day.events / maxDailyEvents) * 100}%` }}
-                  title={`${day.label}: ${day.events} events from ${day.activeLearners} learners`}
-                />
-              </div>
-              <span className="text-[9px] text-slate-400 whitespace-nowrap">{day.label}</span>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        <section className="xl:col-span-2 bg-white border rounded-2xl shadow-sm overflow-hidden">
-          <div className="p-6 md:p-8 border-b">
-            <h3 className="text-2xl font-bold text-slate-800">Lesson performance</h3>
-            <p className="text-sm text-slate-500 mt-1">
-              Completion rate uses all active learners as the denominator.
-            </p>
-          </div>
-          {data.modulePerformance.length === 0 ? (
-            <p className="p-8 text-slate-500">No published lessons available.</p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left">
-                <thead className="bg-slate-50 border-b">
-                  <tr>
-                    <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-500">Lesson</th>
-                    <th className="px-4 py-4 text-xs font-bold uppercase tracking-wider text-slate-500 text-right">Started</th>
-                    <th className="px-4 py-4 text-xs font-bold uppercase tracking-wider text-slate-500 text-right">Completed</th>
-                    <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-500">Completion</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
-                  {data.modulePerformance.map(module => (
-                    <tr key={module.id}>
-                      <td className="px-6 py-4 text-sm font-semibold text-slate-800">{module.title}</td>
-                      <td className="px-4 py-4 text-sm text-slate-600 text-right tabular-nums">{module.started}</td>
-                      <td className="px-4 py-4 text-sm text-slate-600 text-right tabular-nums">{module.completed}</td>
-                      <td className="px-6 py-4 min-w-44">
-                        <div className="flex items-center gap-3">
-                          <div className="h-2 flex-1 rounded-full bg-slate-100 overflow-hidden">
-                            <div className="h-full rounded-full bg-blue-500" style={{ width: `${module.completionRate}%` }} />
-                          </div>
-                          <span className="w-10 text-right text-sm font-bold text-slate-700 tabular-nums">
-                            {module.completionRate}%
-                          </span>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
-
-        <section className="bg-white border rounded-2xl shadow-sm p-6 md:p-8">
-          <h3 className="text-2xl font-bold text-slate-800">Teacher load</h3>
-          <p className="text-sm text-slate-500 mt-1 mb-6">Unique active learners per teacher.</p>
-          {data.teacherStats.length === 0 ? (
-            <p className="text-sm text-slate-500">No active assignments.</p>
-          ) : (
-            <div className="space-y-5">
-              {data.teacherStats.map(teacher => (
-                <div key={teacher.teacherName}>
-                  <div className="flex items-center justify-between gap-4">
-                    <p className="text-sm font-semibold text-slate-800 truncate">{teacher.teacherName}</p>
-                    <p className="text-sm font-bold text-slate-700 tabular-nums">{teacher.learnerCount}</p>
-                  </div>
-                  <p className="text-xs text-slate-400 mt-1 line-clamp-2">
-                    {teacher.learners.join(', ')}
-                  </p>
-                </div>
+          <table className="w-full text-left text-sm">
+            <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
+              <tr><th className="px-6 py-3">Track</th><th className="px-4 py-3 text-right">Modules</th><th className="px-4 py-3 text-right">Completions</th><th className="px-4 py-3 text-right">Learners with a completion</th></tr>
+            </thead>
+            <tbody className="divide-y">
+              {data.completionByTrack.map(track => (
+                <tr key={track.trackId}><td className="px-6 py-3 font-semibold text-slate-800">{track.trackTitle}</td>
+                  <td className="px-4 py-3 text-right tabular-nums">{track.modules}</td>
+                  <td className="px-4 py-3 text-right tabular-nums">{track.completions}</td>
+                  <td className="px-4 py-3 text-right tabular-nums">{track.learnersCompleted}</td></tr>
               ))}
-            </div>
+            </tbody>
+          </table>
+        </section>
+
+        <section className="rounded-2xl border bg-white shadow-sm overflow-hidden">
+          <div className="px-6 py-4 border-b">
+            <h2 className="text-lg font-bold text-slate-800">Teaching activity</h2>
+            <p className="text-xs text-slate-500">From sessions actually taught, not permissions held.</p>
+          </div>
+          {data.teachingActivity.length === 0 ? <p className="p-6 text-sm text-slate-500">No sessions taught yet.</p> : (
+            <table className="w-full text-left text-sm">
+              <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
+                <tr><th className="px-4 py-3">Admin</th><th className="px-2 py-3 text-right">Sessions</th><th className="px-2 py-3 text-right">Learners</th><th className="px-4 py-3 text-right">Modules</th></tr>
+              </thead>
+              <tbody className="divide-y">
+                {data.teachingActivity.map(row => (
+                  <tr key={row.adminName}><td className="px-4 py-3 font-semibold text-slate-800">{row.adminName}</td>
+                    <td className="px-2 py-3 text-right tabular-nums">{row.sessionsTaught}</td>
+                    <td className="px-2 py-3 text-right tabular-nums">{row.uniqueLearners}</td>
+                    <td className="px-4 py-3 text-right tabular-nums">{row.modulesTaught}</td></tr>
+                ))}
+              </tbody>
+            </table>
           )}
         </section>
       </div>
+
+      <section className="rounded-2xl border bg-white shadow-sm overflow-hidden">
+        <div className="px-6 py-4 border-b flex items-center gap-2"><Layers className="w-4 h-4 text-indigo-600" aria-hidden="true" />
+          <h2 className="text-lg font-bold text-slate-800">Module performance</h2></div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
+              <tr><th className="px-6 py-3">Track</th><th className="px-4 py-3">Module</th><th className="px-4 py-3 text-right">Sessions held</th><th className="px-4 py-3 text-right">Unique attendees</th><th className="px-4 py-3 text-right">Unique completions</th><th className="px-4 py-3">Latest session</th></tr>
+            </thead>
+            <tbody className="divide-y">
+              {data.modulePerformance.map(module => (
+                <tr key={module.moduleId}>
+                  <td className="px-6 py-3 text-slate-600">{module.trackTitle ?? '—'}</td>
+                  <td className="px-4 py-3 text-slate-800">{module.moduleCode && <span className="font-mono text-xs text-slate-500 mr-1">{module.moduleCode}</span>}{module.moduleTitle}</td>
+                  <td className="px-4 py-3 text-right tabular-nums">{module.sessionsHeld}</td>
+                  <td className="px-4 py-3 text-right tabular-nums">{module.uniqueAttendees}</td>
+                  <td className="px-4 py-3 text-right tabular-nums">{module.uniqueCompleted}</td>
+                  <td className="px-4 py-3 text-slate-600">{module.latestSession ? formatInAppZone(module.latestSession, 'd MMM yyyy') : '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <p className="text-xs text-slate-400"><Users className="inline w-3 h-3 mr-1" aria-hidden="true" />Active learners: Learner accounts with learner-originated activity (sign-in, study, check-in) in the last 7 days.</p>
     </div>
   )
 }

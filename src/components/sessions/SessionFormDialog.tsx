@@ -9,7 +9,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Checkbox } from '@/components/ui/checkbox'
 import { DateTimePicker } from '@/components/ui/datetime-picker'
-import { Select, SelectTrigger, SelectContent, SelectItem } from '@/components/ui/select'
+import { Select, SelectTrigger, SelectContent, SelectItem, SelectGroup, SelectLabel } from '@/components/ui/select'
+import { groupByTrack, moduleLabel } from '@/lib/curriculum/hierarchy'
 import { cn } from '@/lib/utils'
 import {
   createSession,
@@ -46,7 +47,6 @@ export function SessionFormDialog({ open, onOpenChange, currentUserId, session, 
   const isEdit = Boolean(session)
   const lockedModuleId = session?.moduleId ?? presetModule?.id
   const [modules, setModules] = useState<SessionModuleOption[]>([])
-  const [trackId, setTrackId] = useState('')
   const [moduleId, setModuleId] = useState(lockedModuleId ?? '')
   const [title, setTitle] = useState(session?.title ?? '')
   const [startsAt, setStartsAt] = useState<Date | undefined>(session ? new Date(session.startsAt) : undefined)
@@ -101,7 +101,6 @@ export function SessionFormDialog({ open, onOpenChange, currentUserId, session, 
     setTitle('')
     setStartsAt(undefined)
     setEndsAt(undefined)
-    setTrackId('')
     setModuleId(lockedModuleId ?? '')
     setTeacherIds(new Set())
   }
@@ -142,8 +141,8 @@ export function SessionFormDialog({ open, onOpenChange, currentUserId, session, 
     })
   }
 
-  const tracks = modules.filter(module => !module.parent_id)
-  const lessons = modules.filter(module => module.parent_id === trackId)
+  const groups = groupByTrack(modules).filter(group => group.modules.length > 0)
+  const selectedModule = modules.find(module => module.id === moduleId && module.parent_id)
   const lockedTitle = session?.moduleTitle ?? presetModule?.title
 
   return (
@@ -163,38 +162,27 @@ export function SessionFormDialog({ open, onOpenChange, currentUserId, session, 
 
         <form onSubmit={handleSubmit} className="p-6 space-y-5 max-h-[70vh] overflow-y-auto">
           {!lockedModuleId && (
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <label className="text-sm font-semibold text-slate-700 ml-1">Track</label>
-                <Select value={trackId} onValueChange={value => { setTrackId(value || ''); setModuleId('') }}>
-                  <SelectTrigger className="h-12 w-full px-4 rounded-xl border-slate-200 bg-slate-50 text-sm shadow-none">
-                    <span data-slot="select-value" className={cn('flex flex-1 text-left truncate', !trackId && 'text-slate-500')}>
-                      {tracks.find(track => track.id === trackId)?.title ?? '-- Select Track --'}
-                    </span>
-                  </SelectTrigger>
-                  <SelectContent className="max-h-[300px]">
-                    {tracks.map(track => <SelectItem key={track.id} value={track.id}>{track.title}</SelectItem>)}
-                    {tracks.length === 0 && <SelectItem value="none" disabled>No modules you can teach</SelectItem>}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <label className="text-sm font-semibold text-slate-700 ml-1">Module</label>
-                <Select value={moduleId} onValueChange={value => setModuleId(value || '')} disabled={!trackId}>
-                  <SelectTrigger className="h-12 w-full px-4 rounded-xl border-slate-200 bg-slate-50 text-sm shadow-none disabled:opacity-50">
-                    <span data-slot="select-value" className={cn('flex flex-1 text-left truncate', !moduleId && 'text-slate-500')}>
-                      {lessons.find(lesson => lesson.id === moduleId)?.title ?? '-- Select Module --'}
-                    </span>
-                  </SelectTrigger>
-                  <SelectContent className="max-h-[300px]">
-                    {lessons.map(lesson => (
-                      <SelectItem key={lesson.id} value={lesson.id}>
-                        {lesson.module_code ? `${lesson.module_code} — ` : ''}{lesson.title}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+            <div className="space-y-2">
+              <label className="text-sm font-semibold text-slate-700 ml-1">Module</label>
+              {/* Grouped by Track; only Modules you may teach are offered, Tracks are headings. */}
+              <Select value={moduleId} onValueChange={value => setModuleId(value || '')}>
+                <SelectTrigger className="h-12 w-full px-4 rounded-xl border-slate-200 bg-slate-50 text-sm shadow-none" aria-label="Module">
+                  <span data-slot="select-value" className={cn('flex flex-1 text-left truncate', !selectedModule && 'text-slate-500')}>
+                    {selectedModule ? moduleLabel(selectedModule) : '-- Select Module --'}
+                  </span>
+                </SelectTrigger>
+                <SelectContent className="max-h-[320px]">
+                  {groups.map(({ track, modules: trackModules }) => (
+                    <SelectGroup key={track.id}>
+                      <SelectLabel>{track.title}</SelectLabel>
+                      {trackModules.map(module => (
+                        <SelectItem key={module.id} value={module.id}>{moduleLabel(module)}</SelectItem>
+                      ))}
+                    </SelectGroup>
+                  ))}
+                  {groups.length === 0 && <SelectItem value="none" disabled>No Modules you can teach</SelectItem>}
+                </SelectContent>
+              </Select>
             </div>
           )}
 
@@ -222,7 +210,7 @@ export function SessionFormDialog({ open, onOpenChange, currentUserId, session, 
           <p className="text-xs text-slate-500 ml-1">Learners can check in from 30 minutes before the start until 30 minutes after the end.</p>
 
           <div className="space-y-2">
-            <label className="text-sm font-semibold text-slate-700 ml-1">Teachers</label>
+            <label className="text-sm font-semibold text-slate-700 ml-1">Session teachers</label>
             <div className="border rounded-xl divide-y max-h-48 overflow-y-auto bg-white">
               {!moduleId && <p className="p-4 text-sm text-slate-500">Select a module to see who can teach it.</p>}
               {moduleId && loadingCandidates && <p className="p-4 text-sm text-slate-500">Loading teachers…</p>}

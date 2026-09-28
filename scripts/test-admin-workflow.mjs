@@ -44,6 +44,7 @@ const run = crypto.randomUUID()
 const accounts = []
 const moduleIds = []
 let eventId
+let trackId
 const sessionInput = () => ({ title: `Workflow session ${run}`, startsAt: new Date(Date.now() - 600_000).toISOString(), endsAt: new Date(Date.now() + 3600_000).toISOString(), teacherIds: [accounts[1].id] })
 async function ok(query) {
   const result = await query
@@ -71,11 +72,14 @@ try {
   await ok(service.from('users').update({ role: 'super_admin' }).eq('id', superAdmin.id))
   await login(superAdmin)
   await action(auth.updateUserRole({ userId: admin.id, role: 'admin' }))
+  // Phase 3: Modules live inside a Track; grants and sessions target Modules.
+  const [track] = await ok(service.from('modules').insert({ title: `Workflow track ${run}`, is_published: true, created_by: superAdmin.id }).select('id'))
   const modules = await ok(service.from('modules').insert([
-    { title: `Workflow allowed ${run}`, is_published: true, created_by: superAdmin.id },
-    { title: `Workflow denied ${run}`, is_published: true, created_by: superAdmin.id },
+    { title: `Workflow allowed ${run}`, parent_id: track.id, is_published: true, created_by: superAdmin.id },
+    { title: `Workflow denied ${run}`, parent_id: track.id, is_published: true, created_by: superAdmin.id },
   ]).select('id'))
   moduleIds.push(...modules.map(row => row.id))
+  trackId = track.id
   await action(grants.setAdminGrant({ userId: admin.id, permission: 'manage_sessions', enabled: true }))
   await action(grants.setAdminGrant({ userId: admin.id, moduleId: moduleIds[0], enabled: true }))
   await login(admin)
@@ -101,7 +105,9 @@ try {
   await login(superAdmin)
   await action(grants.setAdminGrant({ userId: admin.id, moduleId: moduleIds[0], enabled: false }))
   await login(admin)
-  assert.equal(await sessions.getSessionDetails(eventId), null)
+  // Phase 3: a listed session teacher keeps read-only visibility; management is revoked.
+  assert.equal((await sessions.getSessionDetails(eventId))?.canManage ?? false, false)
+  assert.equal((await sessions.issueSessionQr(eventId)).success, false)
   assert.equal((await progress.unmarkModuleComplete(learner.id, moduleIds[0])).success, false)
   console.log('PASS: login → promotion/grants → scoped session → learner enrollment → Admin completion → learner verification → revocation. Self-escalation and unrelated module access denied.')
 } finally {
@@ -116,6 +122,7 @@ try {
     await ok(service.from('module_teaching_permissions').delete().in('user_id', ids))
   }
   if (moduleIds.length) await ok(service.from('modules').delete().in('id', moduleIds))
+  if (trackId) await ok(service.from('modules').delete().eq('id', trackId))
   if (ids.length) await ok(service.from('users').update({ role: 'user' }).eq('id', ids[0]))
   for (const account of accounts.reverse()) await ok(service.auth.admin.deleteUser(account.id))
   console.log('Workflow fixtures removed.')

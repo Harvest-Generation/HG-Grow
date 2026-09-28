@@ -1,7 +1,7 @@
 import React from 'react'
 import { getLearnerDashboardData } from '@/lib/actions/learner.actions'
-import { CheckCircle, Clock, Calendar, BarChart2, Star, Trophy, ArrowRight, UserPlus } from 'lucide-react'
-import { format } from 'date-fns'
+import { CheckCircle, Clock, Calendar, Trophy, ArrowRight } from 'lucide-react'
+import { formatInAppZone } from '@/lib/datetime'
 import { Button } from '@/components/ui/button'
 import Link from 'next/link'
 
@@ -16,9 +16,10 @@ export default async function LearnerProgressPage() {
     )
   }
 
-  const { progress, completedModules, totalModules, teacher, modules } = result.data
-  const completedList = modules.filter(m => m.status === 'completed')
-  const inProgressList = modules.filter(m => m.status === 'in_progress')
+  // Modules only (Tracks are groupings and never count as completions).
+  const { progress, completedModules, tracks, completed } = result.data
+  const completedList = completed
+  const inProgressList = tracks.flatMap(track => track.modules).filter(m => m.status === 'in_progress')
 
   return (
     <div className="space-y-12 max-w-5xl mx-auto pb-20 animate-in fade-in duration-700">
@@ -79,17 +80,22 @@ export default async function LearnerProgressPage() {
                  <p className="text-slate-500 font-medium">Your completed study trophies will be showcased here.</p>
               </div>
             ) : (
-              completedList.sort((a, b) => {
-                if (!a.completed_at || !b.completed_at) return 0
-                return new Date(b.completed_at).getTime() - new Date(a.completed_at).getTime()
-              }).map(module => (
+              completedList.map(module => (
                 <div key={module.id} className="group flex items-center justify-between p-6 bg-white border rounded-xl shadow-sm hover:shadow-md transition-all duration-300">
                   <div className="space-y-1 flex-1 pr-4">
-                    <h4 className="font-bold text-slate-900 text-lg group-hover:text-blue-600 transition-colors">{module.title}</h4>
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">{module.trackTitle}</p>
+                    <h4 className="font-bold text-slate-900 text-lg group-hover:text-blue-600 transition-colors">
+                      {module.module_code && <span className="mr-1.5 font-mono text-xs text-slate-500">{module.module_code}</span>}{module.title}
+                    </h4>
+                    {module.provenance?.sessionTitle && (
+                      <p className="text-xs text-slate-500">
+                        {module.provenance.sessionTitle}{module.provenance.teachers.length > 0 && ` · Taught by ${module.provenance.teachers.join(', ')}`}
+                      </p>
+                    )}
                     <div className="flex items-center gap-4">
                        <p className="text-xs text-slate-500 flex items-center gap-1.5 font-semibold">
                          <Calendar className="w-4 h-4" /> 
-                         {module.completed_at ? format(new Date(module.completed_at), 'd MMM yyyy') : 'Recent'}
+                         {module.completed_at ? formatInAppZone(module.completed_at, 'd MMM yyyy') : 'Recent'}
                        </p>
                        <Link href={`/learner/modules/${module.id}`} className="text-xs font-bold text-blue-600 hover:text-blue-700 transition-colors">
                           Review
@@ -136,7 +142,7 @@ export default async function LearnerProgressPage() {
                   
                   <div className="flex items-center justify-between">
                     <p className="text-sm text-slate-500 font-medium">
-                      Started {module.started_at ? format(new Date(module.started_at), 'MMM d') : 'Recently'}
+                      Started {module.started_at ? formatInAppZone(module.started_at, 'MMM d') : 'Recently'}
                     </p>
                     <Link href={`/learner/modules/${module.id}`}>
                        <Button className="h-10 px-6 rounded-full shadow-md shadow-blue-500/20 text-sm font-bold">

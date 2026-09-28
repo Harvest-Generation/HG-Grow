@@ -76,7 +76,7 @@ export function CreateModuleDialog({ parentId }: { parentId?: string }) {
 
   async function onSubmit(values: any) {
     if (parentId && !selectedFile) {
-      toast.error('Please upload a PDF for this lesson.')
+      toast.error('Please upload a PDF for this Module.')
       return
     }
 
@@ -118,7 +118,7 @@ export function CreateModuleDialog({ parentId }: { parentId?: string }) {
         }
       }
 
-      toast.success(parentId ? 'Success: Lesson published.' : 'Success: Curriculum Module created.')
+      toast.success(parentId ? 'Module published.' : 'Track created.')
       setOpen(false)
       form.reset()
       setSelectedFile(null)
@@ -131,7 +131,7 @@ export function CreateModuleDialog({ parentId }: { parentId?: string }) {
         render={
           <Button className="h-10 px-4">
             <Plus className="w-4 h-4 mr-2" />
-            {parentId ? 'Add Lesson' : 'Create Track'}
+            {parentId ? 'Add Module' : 'Create Track'}
           </Button>
         }
       />
@@ -140,7 +140,7 @@ export function CreateModuleDialog({ parentId }: { parentId?: string }) {
           {/* Form Side */}
           <div className="flex-1 p-6 lg:p-10">
             <DialogHeader className="mb-8">
-              <DialogTitle className="text-2xl font-bold">{parentId ? 'Add Lesson' : 'Create Track'}</DialogTitle>
+              <DialogTitle className="text-2xl font-bold">{parentId ? 'Add Module' : 'Create Track'}</DialogTitle>
               <DialogDescription className="text-muted-foreground text-sm mt-2">
                 Enter the details below.
               </DialogDescription>
@@ -295,7 +295,7 @@ export function CreateModuleDialog({ parentId }: { parentId?: string }) {
                     Saving...
                   </>
                 ) : (
-                  parentId ? 'Create Lesson' : 'Create Track'
+                  parentId ? 'Create Module' : 'Create Track'
                 )}
               </Button>
               <Button 

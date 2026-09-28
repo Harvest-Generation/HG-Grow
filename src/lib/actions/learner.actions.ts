@@ -1,8 +1,15 @@
 'use server'
 
 import { requireActiveUser } from '@/lib/auth/authorization'
-import { logEvent } from './activity.actions'
+import { groupByTrack, trackProgress, type TrackProgress } from '@/lib/curriculum/hierarchy'
 import type { ActionResult } from '@/lib/types/app.types'
+
+export type CompletionProvenance = {
+  method: string | null
+  sessionTitle: string | null
+  sessionDate: string | null
+  teachers: string[]
+}
 
 export interface LearnerModule {
   id: string
@@ -15,123 +22,101 @@ export interface LearnerModule {
   status: 'not_started' | 'in_progress' | 'completed'
   completed_at: string | null
   started_at: string | null
-  version: number | null
   parent_id: string | null
-  lessons?: LearnerModule[]
+  trackTitle: string | null
+  provenance: CompletionProvenance | null
+}
+
+export interface LearnerTrack {
+  id: string
+  title: string
+  description: string | null
+  category: string | null
+  module_code: string | null
+  modules: LearnerModule[]
 }
 
 export interface LearnerDashboardData {
+  /** Overall share of published Modules completed (Tracks never count). */
   progress: number
   completedModules: number
   totalModules: number
-  teacher: {
-    fullName: string | null
-    avatarUrl: string | null
-  } | null
-  modules: LearnerModule[]
+  journey: TrackProgress[]
+  tracks: LearnerTrack[]
+  /** Completed Modules, most recent first. */
+  completed: LearnerModule[]
+}
+
+type CompletionRow = {
+  module_id: string
+  completed_at: string | null
+  completion_method: string | null
+  session: { id: string; title: string; starts_at: string } | null
+  teachers: string[]
 }
 
 export async function getLearnerDashboardData(): Promise<ActionResult<LearnerDashboardData>> {
   try {
     const { supabase, user } = await requireActiveUser()
 
-    const userId = user.id
-
-    // 1. Get published modules
-    const { data: modules, error: modulesError } = await supabase
-      .from('modules')
-      .select('*, module_versions(*)')
-      .eq('is_published', true)
-      .is('deleted_at', null)
-      .order('module_order', { ascending: true })
-
-    if (modulesError) {
-      console.error('[getLearnerDashboardData] Modules query failed:', JSON.stringify(modulesError, null, 2))
-      return { success: false, error: modulesError.message }
+    const [modulesResult, progressResult, completionsResult] = await Promise.all([
+      supabase.from('modules')
+        .select('id, parent_id, title, module_code, description, category, module_order, estimated_minutes')
+        .eq('is_published', true).is('deleted_at', null).order('module_order', { ascending: true }),
+      supabase.from('learner_progress').select('module_id, status, started_at, completed_at').eq('learner_id', user.id),
+      // Historical provenance: source session -> session teachers (never permanent assignments).
+      supabase.rpc('get_my_completions'),
+    ])
+    const error = modulesResult.error || progressResult.error || completionsResult.error
+    if (error) {
+      console.error('[getLearnerDashboardData]', error)
+      return { success: false, error: 'Unable to load your curriculum' }
     }
 
-    // 2. Get learner progress
-    const { data: progress, error: progressError } = await supabase
-      .from('learner_progress')
-      .select('*')
-      .eq('learner_id', userId)
+    const progressByModule = new Map((progressResult.data || []).map(row => [row.module_id, row]))
+    const provenanceByModule = new Map(((completionsResult.data ?? []) as unknown as CompletionRow[]).map(row => [row.module_id, row]))
+    const rows = modulesResult.data || []
+    const titleById = new Map(rows.map(row => [row.id, row.title]))
 
-    if (progressError) {
-      console.error('[getLearnerDashboardData] Progress query failed:', JSON.stringify(progressError, null, 2))
-      return { success: false, error: progressError.message }
-    }
-
-    const { createAdminClient } = await import('@/lib/supabase/admin')
-    const adminClient = createAdminClient()
-
-    // 3. Get assigned teacher (use limit 1 in case they have multiple)
-    const { data: assignment, error: assignmentError } = await adminClient
-      .from('teacher_assignments')
-      .select('teacher:users!teacher_assignments_teacher_id_fkey(full_name, avatar_url)')
-      .eq('learner_id', userId)
-      .eq('is_active', true)
-      .limit(1)
-      .maybeSingle()
-
-    if (assignmentError) {
-      console.error('[getLearnerDashboardData] Assignment query failed:', JSON.stringify(assignmentError, null, 2))
-    }
-
-    const teacherData = assignment?.teacher as any
-    const teacher = teacherData 
-      ? { fullName: teacherData.full_name, avatarUrl: teacherData.avatar_url } 
-      : null
-
-    // 4. Map data
-    const progressMap = new Map(progress?.map(p => [p.module_id, p]))
-    
-    const mappedModules: LearnerModule[] = (modules || []).map(m => {
-      const p = progressMap.get(m.id)
-      const currentVersion = (m.module_versions as any[])?.find(v => v.is_current)
-      
+    const toModule = (row: typeof rows[number]): LearnerModule => {
+      const progress = progressByModule.get(row.id)
+      const provenance = provenanceByModule.get(row.id)
+      const status = (progress?.status ?? 'not_started') as LearnerModule['status']
       return {
-        id: m.id,
-        title: m.title,
-        module_code: m.module_code,
-        description: m.description,
-        category: m.category,
-        module_order: m.module_order,
-        estimated_minutes: m.estimated_minutes,
-        status: (p?.status as any) ?? 'not_started',
-        completed_at: p?.completed_at ?? null,
-        started_at: p?.started_at ?? null,
-        version: currentVersion?.version ?? null,
-        parent_id: m.parent_id ?? null,
+        id: row.id, title: row.title, module_code: row.module_code, description: row.description,
+        category: row.category, module_order: row.module_order, estimated_minutes: row.estimated_minutes,
+        status, completed_at: progress?.completed_at ?? null, started_at: progress?.started_at ?? null,
+        parent_id: row.parent_id, trackTitle: row.parent_id ? titleById.get(row.parent_id) ?? null : null,
+        provenance: status === 'completed' && provenance ? {
+          method: provenance.completion_method,
+          sessionTitle: provenance.session?.title ?? null,
+          sessionDate: provenance.session?.starts_at ?? null,
+          teachers: provenance.teachers ?? [],
+        } : null,
       }
-    })
+    }
 
-    // Group lessons under curriculum modules
-    const curriculums = mappedModules.filter(m => !m.parent_id).sort((a, b) => a.module_order - b.module_order)
-    const lessons = mappedModules.filter(m => m.parent_id)
-
-    const nestedModules = curriculums.map(c => {
-      return {
-        ...c,
-        lessons: lessons.filter(l => l.parent_id === c.id).sort((a, b) => a.module_order - b.module_order)
-      }
-    })
-
-    const completedCount = mappedModules.filter(m => m.status === 'completed' && m.parent_id).length
-    const totalCount = mappedModules.filter(m => m.parent_id).length
-    const overallProgress = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0
+    const tracks: LearnerTrack[] = groupByTrack(rows).map(({ track, modules }) => ({
+      id: track.id, title: track.title, description: track.description, category: track.category,
+      module_code: track.module_code, modules: modules.map(toModule),
+    }))
+    const leafModules = tracks.flatMap(track => track.modules)
+    const completed = leafModules.filter(module => module.status === 'completed')
+      .sort((a, b) => (b.completed_at ?? '').localeCompare(a.completed_at ?? ''))
 
     return {
       success: true,
       data: {
-        progress: overallProgress,
-        completedModules: completedCount,
-        totalModules: totalCount,
-        teacher,
-        modules: nestedModules
-      }
+        progress: leafModules.length ? Math.round((completed.length / leafModules.length) * 100) : 0,
+        completedModules: completed.length,
+        totalModules: leafModules.length,
+        journey: trackProgress(rows, new Set(completed.map(module => module.id))),
+        tracks,
+        completed,
+      },
     }
   } catch (err) {
-    console.error('[getLearnerDashboardData] Generic error:', err)
+    console.error('[getLearnerDashboardData]', err)
     return { success: false, error: 'Internal system error' }
   }
 }

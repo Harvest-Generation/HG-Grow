@@ -87,18 +87,11 @@ export async function updateSession(request: NextRequest) {
     }
 
 
-    const isAdminPath = request.nextUrl.pathname.startsWith('/admin')
-    const isTeacherPath = request.nextUrl.pathname.startsWith('/teacher')
-
-    if (isAdminPath && role !== 'super_admin' && role !== 'admin') {
+    // Learners never enter the staff area (pages re-check permissions too).
+    if (request.nextUrl.pathname.startsWith('/admin') && role !== 'super_admin' && role !== 'admin') {
       const url = request.nextUrl.clone()
-      url.pathname = '/login'
-      return NextResponse.redirect(url)
-    }
-
-    if (isTeacherPath && role !== 'super_admin' && role !== 'admin') {
-      const url = request.nextUrl.clone()
-      url.pathname = '/login'
+      url.pathname = '/learner'
+      url.search = ''
       return NextResponse.redirect(url)
     }
   }

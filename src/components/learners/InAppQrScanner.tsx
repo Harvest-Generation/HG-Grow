@@ -22,7 +22,7 @@ export function InAppQrScanner() {
       // Always an internal route: a foreign QR cannot navigate the learner away.
       router.push(scanned.path)
     } else if (scanned.kind === 'legacy') {
-      toast.error('This is an old QR code. Please scan the check-in code on the teacher\'s screen.')
+      toast.error('This is an old QR code. Please scan the check-in code displayed at the session.')
     }
     // Other codes are ignored quietly so scanning continues.
   }

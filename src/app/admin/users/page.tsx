@@ -1,6 +1,7 @@
 import { requirePermission } from '@/lib/auth/authorization'
 import { createServerClient } from '@/lib/supabase/server'
 import { CreateUserDialog } from '@/components/admin/CreateUserDialog'
+import { ImportUsersDialog } from '@/components/admin/ImportUsersDialog'
 import { UserManagementTable } from '@/components/admin/UserManagementTable'
 
 export default async function UsersPage() {
@@ -10,11 +11,7 @@ export default async function UsersPage() {
   const { data: users } = await supabase
     .from('users')
     .select(`
-      id, email, full_name, role, is_active, created_at,
-      teacher_assignments!teacher_assignments_learner_id_fkey(
-        is_active,
-        teacher:users!teacher_assignments_teacher_id_fkey(full_name)
-      )
+      id, email, full_name, role, is_active, created_at
     `)
     .is('deleted_at', null)
     .order('created_at', { ascending: false })
@@ -30,7 +27,8 @@ export default async function UsersPage() {
             Create and manage Learners, Admins, and Super Admins.
           </p>
         </div>
-        <div className="w-full md:w-auto">
+        <div className="w-full md:w-auto flex gap-2">
+          <ImportUsersDialog canManageAdmins={actor.role === 'super_admin'} />
           <CreateUserDialog canManageAdmins={actor.role === 'super_admin'} />
         </div>
       </div>
