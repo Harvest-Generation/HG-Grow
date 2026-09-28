@@ -1,161 +1,244 @@
-import React from 'react'
-import { getLearnerDashboardData } from '@/lib/actions/learner.actions'
-import { CheckCircle, Clock, Calendar, Trophy, ArrowRight } from 'lucide-react'
-import { formatInAppZone } from '@/lib/datetime'
-import { Button } from '@/components/ui/button'
 import Link from 'next/link'
+import { ArrowRight, CheckCircle, GraduationCap } from 'lucide-react'
+import { getLearnerDashboardData, getMyAttendance } from '@/lib/actions/learner.actions'
+import { APP_TIME_ZONE, formatInAppZone } from '@/lib/datetime'
+import { buildYearReview, currentYear, type ReviewModule } from '@/lib/learner/year-review'
+
+export const dynamic = 'force-dynamic'
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+
+const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`
+
+function hours(minutes: number) {
+  const value = Math.round((minutes / 60) * 10) / 10
+  return Number.isInteger(value) ? String(value) : value.toFixed(1)
+}
+
+function ModuleLine({ module, label }: { module: ReviewModule; label: string }) {
+  return (
+    <Link href={`/learner/modules/${module.id}`} className="block rounded-xl p-3 -mx-3 hover:bg-slate-50">
+      <p className="text-xs font-semibold text-slate-500">{label}</p>
+      <p className="mt-0.5 font-semibold text-slate-900">
+        {module.module_code && <span className="mr-1.5 font-mono text-xs text-slate-500">{module.module_code}</span>}{module.title}
+      </p>
+      <p className="text-sm text-slate-500">
+        {module.completed_at && formatInAppZone(module.completed_at, 'd MMM yyyy')}
+        {module.teachers.length > 0 && ` · with ${module.teachers.join(', ')}`}
+      </p>
+    </Link>
+  )
+}
 
 export default async function LearnerProgressPage() {
-  const result = await getLearnerDashboardData()
-  
+  const [result, attendance] = await Promise.all([getLearnerDashboardData(), getMyAttendance()])
+
   if (!result.success) {
     return (
-      <div className="p-12 text-center border border-dashed border-slate-200 bg-slate-50/20">
-        <p className="text-slate-500 font-serif italic text-sm">Progress logs currently unavailable: {result.error}</p>
+      <div className="p-12 text-center border border-dashed border-slate-200 rounded-2xl bg-white">
+        <p className="text-slate-500 text-sm">Your Study Wrapped is unavailable right now: {result.error}</p>
       </div>
     )
   }
 
-  // Modules only (Tracks are groupings and never count as completions).
-  const { progress, completedModules, tracks, completed } = result.data
-  const completedList = completed
-  const inProgressList = tracks.flatMap(track => track.modules).filter(m => m.status === 'in_progress')
+  const { completedModules, totalModules, journey, tracks, completed } = result.data
+  const now = new Date()
+  const { year } = currentYear(now, APP_TIME_ZONE)
+  const review = buildYearReview({
+    year,
+    now,
+    timeZone: APP_TIME_ZONE,
+    completed: completed.map(module => ({
+      id: module.id, title: module.title, module_code: module.module_code, trackTitle: module.trackTitle,
+      estimated_minutes: module.estimated_minutes, completed_at: module.completed_at, teachers: module.provenance?.teachers ?? [],
+    })),
+    attendances: attendance.success ? attendance.data : [],
+    tracks: journey,
+  })
+  const next = tracks.flatMap(track => track.modules.map(module => ({ ...module, trackTitle: track.title })))
+    .find(module => module.status !== 'completed')
+  const busiest = Math.max(1, ...review.months.map(entry => Math.max(entry.modules, entry.classes)))
+  const hasYear = review.modulesCompleted > 0 || review.classesAttended > 0
+  const thisYear = new Set(review.completedIds)
+  const completedThisYear = completed.filter(module => thisYear.has(module.id)) // already newest first
+
+  const headline = !hasYear
+    ? `Your ${year} story starts at your next class.`
+    : review.classesAttended > 0
+      ? `You came to ${plural(review.classesAttended, 'class', 'classes')} and completed ${plural(review.modulesCompleted, 'Module')} this year.`
+      : `You completed ${plural(review.modulesCompleted, 'Module')} this year.`
+
+  const stats = [
+    { label: 'Classes attended', value: String(review.classesAttended), hint: 'Sessions you checked in to' },
+    { label: 'Modules completed', value: String(review.modulesCompleted), hint: `${completedModules} of ${totalModules} overall` },
+    {
+      label: 'Hours of teaching',
+      value: review.minutesOfTeaching === null ? '—' : hours(review.minutesOfTeaching),
+      hint: 'Published length of Modules completed',
+    },
+    {
+      label: 'Longest streak',
+      value: String(review.longestStreak),
+      hint: review.longestStreak === 1 ? 'Month with a class' : 'Months in a row with a class',
+    },
+  ]
 
   return (
-    <div className="space-y-12 max-w-5xl mx-auto pb-20 animate-in fade-in duration-700">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b pb-10">
-        <div className="space-y-2">
-          <h2 className="text-4xl md:text-5xl font-extrabold tracking-tight text-slate-800">Your Study Wrapped</h2>
-          <p className="text-slate-500 text-lg max-w-lg">A visual celebration of your discipleship journey and spiritual growth this year.</p>
+    <div className="space-y-10 max-w-5xl mx-auto pb-20">
+      <header className="border-b pb-8">
+        <p className="text-sm font-semibold text-blue-600">Study Wrapped · {year}</p>
+        <h1 className="mt-2 max-w-3xl text-3xl md:text-5xl font-extrabold tracking-tight text-slate-900 text-balance">{headline}</h1>
+        <p className="mt-3 max-w-2xl text-slate-500 md:text-lg">
+          {hasYear
+            ? `You were in class in ${plural(review.activeMonths, 'month')} of ${review.lastMonth === 12 ? 'the year' : `${plural(review.lastMonth, 'month')} so far`}.`
+            : 'Check in at a session and your year will start filling in here.'}
+        </p>
+      </header>
+
+      <section aria-label={`${year} in numbers`} className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
+        {stats.map(stat => (
+          <div key={stat.label} className="rounded-2xl border bg-white p-4 md:p-5 shadow-sm">
+            <p className="text-sm font-semibold text-slate-600">{stat.label}</p>
+            <p className="mt-1 text-3xl md:text-4xl font-extrabold tracking-tight text-slate-900 tabular-nums">{stat.value}</p>
+            <p className="mt-1 text-xs text-slate-500">{stat.hint}</p>
+          </div>
+        ))}
+      </section>
+
+      <section aria-labelledby="months-heading" className="rounded-2xl border bg-white p-5 md:p-6 shadow-sm">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="months-heading" className="text-lg font-bold text-slate-900">Your year, month by month</h2>
+          <p className="flex items-center gap-4 text-xs text-slate-500">
+            <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-blue-600" aria-hidden="true" />Classes</span>
+            <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-emerald-500" aria-hidden="true" />Modules</span>
+          </p>
         </div>
+        <ol className="mt-5 grid grid-cols-12 gap-1 sm:gap-2" aria-label="Classes and Modules per month">
+          {review.months.map(entry => {
+            const future = entry.month > review.lastMonth
+            const isCurrent = entry.month === review.lastMonth && review.lastMonth !== 12
+            const description = future
+              ? `${MONTH_NAMES[entry.month - 1]}: still to come`
+              : `${MONTH_NAMES[entry.month - 1]}: ${plural(entry.classes, 'class', 'classes')}, ${plural(entry.modules, 'Module')} completed`
+            return (
+              <li key={entry.month} className="flex flex-col items-center gap-2" title={description} aria-label={description}>
+                <div className={`flex h-24 w-full items-end justify-center gap-0.5 rounded-md px-0.5 sm:gap-1 sm:px-1 ${future ? 'border border-dashed border-slate-200' : 'bg-slate-50'}`}>
+                  {entry.classes > 0 && <div className="w-1/2 max-w-3 rounded-t-sm bg-blue-600" style={{ height: `${(entry.classes / busiest) * 100}%` }} />}
+                  {entry.modules > 0 && <div className="w-1/2 max-w-3 rounded-t-sm bg-emerald-500" style={{ height: `${(entry.modules / busiest) * 100}%` }} />}
+                </div>
+                <span className={`text-[11px] sm:text-xs ${future ? 'text-slate-300' : isCurrent ? 'font-bold text-slate-900' : 'text-slate-500'}`}>
+                  <span className="sm:hidden">{MONTHS[entry.month - 1][0]}</span>
+                  <span className="hidden sm:inline">{MONTHS[entry.month - 1]}</span>
+                </span>
+              </li>
+            )
+          })}
+        </ol>
+      </section>
+
+      <div className={`grid gap-6 ${review.teachers.length ? 'lg:grid-cols-2' : ''}`}>
+        {review.teachers.length > 0 && <section aria-labelledby="teachers-heading" className="rounded-2xl border bg-white p-5 md:p-6 shadow-sm">
+          <h2 id="teachers-heading" className="text-lg font-bold text-slate-900">Who taught you</h2>
+          <ul className="mt-4 divide-y">
+              {review.teachers.map(teacher => (
+                <li key={teacher.name} className="flex items-center justify-between gap-3 py-2.5">
+                  <span className="flex min-w-0 items-center gap-3">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-50 text-sm font-bold text-blue-700" aria-hidden="true">
+                      {teacher.name[0]?.toUpperCase()}
+                    </span>
+                    <span className="truncate font-medium text-slate-900">{teacher.name}</span>
+                  </span>
+                  <span className="shrink-0 text-sm text-slate-500 tabular-nums">{plural(teacher.modules, 'Module')}</span>
+                </li>
+              ))}
+          </ul>
+        </section>}
+
+        <section aria-labelledby="milestones-heading" className="rounded-2xl border bg-white p-5 md:p-6 shadow-sm">
+          <h2 id="milestones-heading" className="text-lg font-bold text-slate-900">Milestones</h2>
+          {!review.first ? (
+            <p className="mt-3 text-sm text-slate-500">Your first Module of {year} will be recorded here.</p>
+          ) : (
+            <div className="mt-2 space-y-1">
+              <ModuleLine module={review.first} label={`First Module of ${year}`} />
+              {review.latest && review.latest.id !== review.first.id && <ModuleLine module={review.latest} label="Most recent" />}
+            </div>
+          )}
+          {review.tracksFinished.length > 0 && (
+            <div className="mt-4 border-t pt-4">
+              <p className="text-xs font-semibold text-slate-500">Tracks finished</p>
+              <ul className="mt-2 flex flex-wrap gap-2">
+                {review.tracksFinished.map(title => (
+                  <li key={title} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-emerald-50 px-3 py-1 text-sm font-semibold text-emerald-700">
+                    <GraduationCap className="h-4 w-4" aria-hidden="true" />{title}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
       </div>
 
-      <div className="grid gap-6 grid-cols-1 md:grid-cols-3">
-        <div className="bg-gradient-to-br from-blue-500 to-cyan-600 rounded-[2rem] p-8 shadow-xl relative group overflow-hidden text-white transition-transform duration-300">
-          <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-2xl -mr-10 -mt-10" />
-          <div className="relative z-10 space-y-4">
-            <div className="flex items-center justify-between opacity-80">
-              <h3 className="text-xs font-bold uppercase tracking-widest leading-none">Mastery Score</h3>
-              <Trophy className="w-5 h-5 text-amber-300" strokeWidth={2} />
-            </div>
-            <div className="text-6xl font-extrabold tracking-tighter tabular-nums drop-shadow-sm">{progress}%</div>
-            <p className="text-xs font-medium opacity-90">Total Journey Completion</p>
-          </div>
+      <section aria-labelledby="journey-heading" className="rounded-2xl border bg-white p-5 md:p-6 shadow-sm">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="journey-heading" className="text-lg font-bold text-slate-900">Where you are</h2>
+          <p className="text-sm text-slate-500 tabular-nums">{completedModules} of {totalModules} Modules overall</p>
         </div>
-        
-        <div className="bg-white border rounded-xl p-8 shadow-sm relative group overflow-hidden transition-transform duration-300">
-          <div className="absolute top-0 right-0 w-20 h-20 bg-emerald-100/50 rounded-full blur-xl -mr-5 -mt-5" />
-          <div className="relative z-10 space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-xs font-bold text-slate-500 uppercase tracking-widest leading-none">Finished</h3>
-              <CheckCircle className="w-5 h-5 text-emerald-500" strokeWidth={2} />
-            </div>
-            <div className="text-5xl font-extrabold text-slate-800 tracking-tighter tabular-nums">{completedModules}</div>
-            <p className="text-xs text-slate-500 font-medium">Modules Accomplished</p>
-          </div>
-        </div>
-
-        <div className="bg-white border rounded-xl p-8 shadow-sm relative group overflow-hidden transition-transform duration-300">
-          <div className="absolute top-0 right-0 w-20 h-20 bg-blue-100/50 rounded-full blur-xl -mr-5 -mt-5" />
-          <div className="relative z-10 space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-xs font-bold text-slate-500 uppercase tracking-widest leading-none">Active Focus</h3>
-              <Clock className="w-5 h-5 text-blue-600" strokeWidth={2} />
-            </div>
-            <div className="text-5xl font-extrabold text-slate-800 tracking-tighter tabular-nums">{inProgressList.length}</div>
-            <p className="text-xs text-slate-500 font-medium">Currently Pursuing</p>
-          </div>
-        </div>
-      </div>
-
-      <div className="grid gap-10 lg:grid-cols-2">
-        <div className="space-y-6">
-          <div className="flex items-center gap-4 bg-slate-50 p-4 rounded-3xl border">
-             <div className="p-3 bg-blue-100 text-blue-600 rounded-full"><Trophy className="w-6 h-6" /></div>
-             <h3 className="text-2xl font-bold text-slate-800 tracking-tight">Completed Trophies</h3>
-          </div>
-          <div className="space-y-4">
-            {completedList.length === 0 ? (
-              <div className="p-12 text-center border bg-white rounded-xl">
-                 <p className="text-slate-500 font-medium">Your completed study trophies will be showcased here.</p>
+        <ul className="mt-4 space-y-4">
+          {journey.map(track => (
+            <li key={track.trackId}>
+              <div className="flex items-baseline justify-between gap-3 text-sm">
+                <span className="font-semibold text-slate-800">{track.title}</span>
+                <span className="text-slate-500 tabular-nums">{track.completed} / {track.total}</span>
               </div>
-            ) : (
-              completedList.map(module => (
-                <div key={module.id} className="group flex items-center justify-between p-6 bg-white border rounded-xl shadow-sm transition-all duration-300">
-                  <div className="space-y-1 flex-1 pr-4">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">{module.trackTitle}</p>
-                    <h4 className="font-bold text-slate-900 text-lg group-hover:text-blue-600 transition-colors">
+              <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-valuenow={track.percent} aria-valuemin={0} aria-valuemax={100} aria-label={`${track.title} progress`}>
+                <div className="h-full rounded-full bg-blue-600" style={{ width: `${track.percent}%` }} />
+              </div>
+            </li>
+          ))}
+          {journey.length === 0 && <li className="text-sm text-slate-500">No Tracks have been published yet.</li>}
+        </ul>
+        {next && (
+          <div className="mt-6 flex flex-col gap-3 rounded-xl bg-slate-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-slate-500">Next up · {next.trackTitle}</p>
+              <p className="font-semibold text-slate-900">
+                {next.module_code && <span className="mr-1.5 font-mono text-xs text-slate-500">{next.module_code}</span>}{next.title}
+              </p>
+            </div>
+            <Link href={`/learner/modules/${next.id}`} className="inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-slate-900 px-5 text-sm font-semibold text-white hover:bg-slate-800">
+              View Module <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </div>
+        )}
+      </section>
+
+      <section aria-labelledby="completed-heading" className="space-y-3">
+        <h2 id="completed-heading" className="text-lg font-bold text-slate-900">Completed in {year}</h2>
+        {completedThisYear.length === 0 ? (
+          <p className="rounded-2xl border border-dashed bg-white p-8 text-center text-sm text-slate-500">Modules you complete this year will be listed here.</p>
+        ) : (
+          <ul className="divide-y rounded-2xl border bg-white shadow-sm">
+            {completedThisYear.map(module => (
+              <li key={module.id}>
+                <Link href={`/learner/modules/${module.id}`} className="flex items-center gap-4 px-4 py-3.5 md:px-5 hover:bg-slate-50">
+                  <CheckCircle className="h-5 w-5 shrink-0 text-emerald-600" aria-hidden="true" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold text-slate-900">
                       {module.module_code && <span className="mr-1.5 font-mono text-xs text-slate-500">{module.module_code}</span>}{module.title}
-                    </h4>
-                    {module.provenance?.sessionTitle && (
-                      <p className="text-xs text-slate-500">
-                        {module.provenance.sessionTitle}{module.provenance.teachers.length > 0 && ` · Taught by ${module.provenance.teachers.join(', ')}`}
-                      </p>
-                    )}
-                    <div className="flex items-center gap-4">
-                       <p className="text-xs text-slate-500 flex items-center gap-1.5 font-semibold">
-                         <Calendar className="w-4 h-4" /> 
-                         {module.completed_at ? formatInAppZone(module.completed_at, 'd MMM yyyy') : 'Recent'}
-                       </p>
-                       <Link href={`/learner/modules/${module.id}`} className="text-xs font-bold text-blue-600 hover:text-blue-700 transition-colors">
-                          Review
-                       </Link>
-                    </div>
-                  </div>
-                  <div className="w-14 h-14 bg-emerald-100 text-emerald-700 flex items-center justify-center rounded-full shadow-inner">
-                    <CheckCircle className="w-7 h-7" strokeWidth={2.5} />
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-
-        <div className="space-y-6">
-          <div className="flex items-center gap-4 bg-slate-50 p-4 rounded-3xl border">
-             <div className="p-3 bg-blue-100 text-blue-600 rounded-full"><Clock className="w-6 h-6" /></div>
-             <h3 className="text-2xl font-bold text-slate-800 tracking-tight">Active Journeys</h3>
-          </div>
-          <div className="space-y-4">
-            {inProgressList.length === 0 ? (
-              <div className="p-12 text-center border bg-white rounded-xl flex flex-col items-center gap-4">
-                 <p className="text-slate-500 font-medium">You aren't currently studying any modules.</p>
-                 <Link href="/learner/modules">
-                    <Button className="rounded-full px-8 shadow-sm">
-                       Browse Curriculum
-                    </Button>
-                 </Link>
-              </div>
-            ) : (
-              inProgressList.map(module => (
-                <div key={module.id} className="bg-white border p-8 rounded-xl shadow-sm relative group transition-all duration-300">
-                  <div className="flex justify-between items-start mb-6">
-                    <div className="space-y-1">
-                       <h4 className="font-bold text-slate-900 text-2xl tracking-tight">{module.title}</h4>
-                       <p className="text-xs font-semibold text-blue-600 uppercase tracking-widest">In Progress</p>
-                    </div>
-                  </div>
-                  
-                  <div className="h-2 bg-slate-100 w-full overflow-hidden mb-8 rounded-full">
-                    <div className="h-full bg-blue-500 w-1/2 rounded-full animate-[progress_3s_ease-in-out_infinite]" />
-                  </div>
-                  
-                  <div className="flex items-center justify-between">
-                    <p className="text-sm text-slate-500 font-medium">
-                      Started {module.started_at ? formatInAppZone(module.started_at, 'MMM d') : 'Recently'}
-                    </p>
-                    <Link href={`/learner/modules/${module.id}`}>
-                       <Button className="h-10 px-6 rounded-full shadow-md text-sm font-bold">
-                          Resume <ArrowRight className="w-4 h-4 ml-2" />
-                       </Button>
-                    </Link>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-      </div>
+                    </span>
+                    <span className="block truncate text-xs text-slate-500">
+                      {module.trackTitle}{module.completed_at && ` · ${formatInAppZone(module.completed_at, 'd MMM yyyy')}`}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-sm font-semibold text-blue-600">Notes</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   )
 }

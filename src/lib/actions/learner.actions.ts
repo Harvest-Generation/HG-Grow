@@ -120,3 +120,24 @@ export async function getLearnerDashboardData(): Promise<ActionResult<LearnerDas
     return { success: false, error: 'Internal system error' }
   }
 }
+
+/** The signed-in learner's own session attendance times (RLS limits rows to the learner). */
+export async function getMyAttendance(): Promise<ActionResult<{ sessionId: string; at: string }[]>> {
+  try {
+    const { supabase, user } = await requireActiveUser()
+    const { data, error } = await supabase.from('session_attendances')
+      .select('session_id, scanned_at, manual_recorded_at, created_at')
+      .eq('learner_id', user.id)
+    if (error) {
+      console.error('[getMyAttendance]', error)
+      return { success: false, error: 'Unable to load your attendance' }
+    }
+    return {
+      success: true,
+      data: (data ?? []).map(row => ({ sessionId: row.session_id, at: row.scanned_at ?? row.manual_recorded_at ?? row.created_at })),
+    }
+  } catch (err) {
+    console.error('[getMyAttendance]', err)
+    return { success: false, error: 'Internal system error' }
+  }
+}

@@ -5,6 +5,7 @@ import { ModuleViewTracker } from '@/components/modules/ModuleViewTracker'
 import { MarkCompleteButton } from '@/components/modules/MarkCompleteButton'
 import { formatInAppZone } from '@/lib/datetime'
 import { Lock, CheckCircle2 } from 'lucide-react'
+import { InAppQrScanner } from '@/components/learners/InAppQrScanner'
 
 type CompletionProvenance = {
   status: string
@@ -109,6 +110,8 @@ export default async function LearnerModulePage({ params }: { params: Promise<{ 
             </div>
             <h3 className="text-xl font-bold text-slate-800">Study Notes</h3>
             <p className="mt-3 text-slate-500 max-w-md">Locked — available after attendance. Scan the session QR code in class to unlock.</p>
+            <InAppQrScanner label="Scan QR to unlock" className="mt-6"
+              description={`Scan the QR code shown in your ${moduleData.title} class to check in and unlock its study notes.`} />
           </div>
         ) : (enVersion || zhVersion) ? (
           <PdfViewerWrapper enPath={enVersion?.storage_path} zhPath={zhVersion?.storage_path} moduleId={moduleData.id} moduleTitle={moduleData.title} />

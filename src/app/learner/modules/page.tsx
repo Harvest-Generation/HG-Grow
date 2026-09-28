@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { InAppQrScanner } from '@/components/learners/InAppQrScanner'
 import { formatInAppZone } from '@/lib/datetime'
 import { CheckCircle2, Circle, Lock, BookOpen } from 'lucide-react'
 import { getLearnerDashboardData } from '@/lib/actions/learner.actions'
@@ -65,16 +66,33 @@ export default async function LearnerCurriculumPage() {
                                 </dl>
                               )}
                             </div>
-                            <div className="mt-4 flex items-center justify-between gap-3 border-t pt-3">
-                              <span className="text-xs font-semibold text-slate-600 flex items-center gap-1.5">
-                                {done ? <BookOpen className="h-4 w-4 text-blue-600" aria-hidden="true" /> : <Lock className="h-4 w-4" aria-hidden="true" />}
-                                Study Notes{done ? '' : ' · Locked — available after attendance'}
-                              </span>
-                              <Link href={`/learner/modules/${module.id}`}
-                                className={`rounded-lg px-3 py-1.5 text-xs font-bold ${done ? 'bg-blue-600 text-white hover:bg-blue-700' : 'border bg-white text-slate-700 hover:bg-slate-100'}`}>
-                                {done ? 'View Notes' : 'View Module'}
-                              </Link>
-                            </div>
+                            {done ? (
+                              <div className="mt-4 flex items-center justify-between gap-3 border-t pt-3">
+                                <span className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-slate-600">
+                                  <BookOpen className="h-4 w-4 shrink-0 text-blue-600" aria-hidden="true" />
+                                  <span className="truncate">Study notes unlocked</span>
+                                </span>
+                                <Link href={`/learner/modules/${module.id}`}
+                                  className="inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-lg bg-blue-600 px-3 text-xs font-bold text-white hover:bg-blue-700">
+                                  View Notes
+                                </Link>
+                              </div>
+                            ) : (
+                              <div className="mt-4 space-y-3 border-t pt-3">
+                                <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-600">
+                                  <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                  Study notes unlock after you check in
+                                </p>
+                                <div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end">
+                                  <InAppQrScanner variant="compact" label="Scan QR" className="h-10 w-full sm:h-9 sm:w-auto"
+                                    description={`Scan the QR code shown in your ${module.title} class to check in and unlock its study notes.`} />
+                                  <Link href={`/learner/modules/${module.id}`}
+                                    className="inline-flex h-10 items-center justify-center whitespace-nowrap rounded-lg border bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-100 sm:h-9">
+                                    View Module
+                                  </Link>
+                                </div>
+                              </div>
+                            )}
                           </li>
                         )
                       })}
