@@ -57,7 +57,7 @@ export default async function LearnerProgressPage() {
     tracks: journey,
   })
   const next = tracks.flatMap(track => track.modules.map(module => ({ ...module, trackTitle: track.title })))
-    .find(module => module.status !== 'completed')
+    .find(module => module.status !== 'completed' && module.notesAccess === 'locked')
   const busiest = Math.max(1, ...review.months.map(entry => Math.max(entry.modules, entry.classes)))
   const hasYear = review.modulesCompleted > 0 || review.classesAttended > 0
   const thisYear = new Set(review.completedIds)
