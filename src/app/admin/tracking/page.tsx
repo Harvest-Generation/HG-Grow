@@ -60,25 +60,25 @@ export default async function TrackingPage({ searchParams }: { searchParams: Sea
         <h2 className="px-6 py-4 border-b text-lg font-bold text-slate-800">Session participation</h2>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
+            <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 whitespace-nowrap">
               <tr>
-                <th className="px-6 py-3">Session</th><th className="px-4 py-3">Track</th><th className="px-4 py-3">Module</th>
-                <th className="px-4 py-3">Date</th><th className="px-4 py-3">Session teachers</th>
-                <th className="px-4 py-3 text-right">Attendees</th><th className="px-4 py-3 text-right">Completions granted</th><th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3">Session</th><th className="px-2.5 py-3">Track</th><th className="px-2.5 py-3">Module</th>
+                <th className="px-2.5 py-3">Date</th><th className="px-2.5 py-3">Teachers</th>
+                <th className="px-2.5 py-3 text-right">Attendees</th><th className="px-2.5 py-3 text-right" title="Completions granted by this session">Completions</th><th className="px-2.5 py-3">Status</th>
               </tr>
             </thead>
             <tbody className="divide-y">
               {report.sessions.length === 0 && <tr><td colSpan={8} className="px-6 py-10 text-center text-slate-500">No sessions match these filters.</td></tr>}
               {report.sessions.map(session => (
                 <tr key={session.id} className="hover:bg-slate-50">
-                  <td className="px-6 py-3 font-semibold"><Link href={`/admin/sessions/${session.id}`} className="hover:text-indigo-600 hover:underline">{session.title}</Link></td>
-                  <td className="px-4 py-3 text-slate-600">{session.trackTitle ?? '—'}</td>
-                  <td className="px-4 py-3 text-slate-700">{session.moduleCode && <span className="font-mono text-xs text-slate-500 mr-1">{session.moduleCode}</span>}{session.moduleTitle}</td>
-                  <td className="px-4 py-3 text-slate-600 whitespace-nowrap">{formatInAppZone(session.starts_at, 'd MMM yyyy')}</td>
-                  <td className="px-4 py-3 text-slate-600">{session.teacherNames.join(', ') || '—'}</td>
-                  <td className="px-4 py-3 text-right tabular-nums">{session.attendees}</td>
-                  <td className="px-4 py-3 text-right tabular-nums">{session.completionsGranted}</td>
-                  <td className="px-4 py-3"><SessionPhaseBadge phase={sessionPhase({ status: session.status, startsAt: session.starts_at, endsAt: session.ends_at })} /></td>
+                  <td className="px-4 py-3 font-semibold min-w-[8rem]"><Link href={`/admin/sessions/${session.id}`} className="hover:text-indigo-600 hover:underline">{session.title}</Link></td>
+                  <td className="px-2.5 py-3 text-slate-600 whitespace-nowrap">{session.trackTitle ?? '—'}</td>
+                  <td className="px-2.5 py-3 text-slate-700 min-w-[8.5rem]">{session.moduleCode && <span className="font-mono text-xs text-slate-500 mr-1">{session.moduleCode}</span>}{session.moduleTitle}</td>
+                  <td className="px-2.5 py-3 text-slate-600 whitespace-nowrap">{formatInAppZone(session.starts_at, 'd MMM yyyy')}</td>
+                  <td className="px-2.5 py-3 text-slate-600 min-w-[6.5rem]">{session.teacherNames.join(', ') || '—'}</td>
+                  <td className="px-2.5 py-3 text-right tabular-nums">{session.attendees}</td>
+                  <td className="px-2.5 py-3 text-right tabular-nums">{session.completionsGranted}</td>
+                  <td className="px-2.5 py-3 whitespace-nowrap"><SessionPhaseBadge phase={sessionPhase({ status: session.status, startsAt: session.starts_at, endsAt: session.ends_at })} /></td>
                 </tr>
               ))}
             </tbody>
@@ -93,22 +93,22 @@ export default async function TrackingPage({ searchParams }: { searchParams: Sea
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
+            <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 whitespace-nowrap">
               <tr>
-                <th className="px-6 py-3">Track</th><th className="px-4 py-3">Module</th><th className="px-4 py-3 text-right">Sessions held</th>
-                <th className="px-4 py-3 text-right">Unique attendees</th><th className="px-4 py-3 text-right">Unique completions</th><th className="px-4 py-3">Latest session</th>
+                <th className="px-4 py-3">Track</th><th className="px-2.5 py-3">Module</th><th className="px-2.5 py-3 text-right">Sessions</th>
+                <th className="px-2.5 py-3 text-right" title="Unique learners attending">Attendees</th><th className="px-2.5 py-3 text-right" title="Unique learners completing">Completions</th><th className="px-2.5 py-3">Latest session</th>
               </tr>
             </thead>
             <tbody className="divide-y">
               {report.modules.length === 0 && <tr><td colSpan={6} className="px-6 py-10 text-center text-slate-500">No Modules match these filters.</td></tr>}
               {report.modules.map(module => (
                 <tr key={module.moduleId}>
-                  <td className="px-6 py-3 text-slate-600">{module.trackTitle ?? '—'}</td>
-                  <td className="px-4 py-3 text-slate-800">{module.moduleCode && <span className="font-mono text-xs text-slate-500 mr-1">{module.moduleCode}</span>}{module.moduleTitle}</td>
-                  <td className="px-4 py-3 text-right tabular-nums">{module.sessionsHeld}</td>
-                  <td className="px-4 py-3 text-right tabular-nums">{module.uniqueAttendees}</td>
-                  <td className="px-4 py-3 text-right tabular-nums">{module.uniqueCompleted}</td>
-                  <td className="px-4 py-3 text-slate-600">{module.latestSession ? formatInAppZone(module.latestSession, 'd MMM yyyy') : '—'}</td>
+                  <td className="px-4 py-3 text-slate-600 whitespace-nowrap">{module.trackTitle ?? '—'}</td>
+                  <td className="px-2.5 py-3 text-slate-800 min-w-[10rem]">{module.moduleCode && <span className="font-mono text-xs text-slate-500 mr-1">{module.moduleCode}</span>}{module.moduleTitle}</td>
+                  <td className="px-2.5 py-3 text-right tabular-nums">{module.sessionsHeld}</td>
+                  <td className="px-2.5 py-3 text-right tabular-nums">{module.uniqueAttendees}</td>
+                  <td className="px-2.5 py-3 text-right tabular-nums">{module.uniqueCompleted}</td>
+                  <td className="px-2.5 py-3 text-slate-600 whitespace-nowrap">{module.latestSession ? formatInAppZone(module.latestSession, 'd MMM yyyy') : '—'}</td>
                 </tr>
               ))}
             </tbody>
