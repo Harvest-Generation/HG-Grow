@@ -3,23 +3,22 @@ import Image from 'next/image'
 import { ArrowRight, BookOpen, BarChart3, Users, FileText, CheckCircle2 } from 'lucide-react'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import { CursorGlowEffect } from '@/components/shared/CursorGlowEffect'
 
 export default function LandingPage() {
   return (
     <div className="flex flex-col min-h-screen bg-white text-slate-900 font-sans selection:bg-indigo-100">
       
       {/* Navigation */}
-      <header className="px-6 md:px-12 h-24 flex items-center sticky top-0 bg-white/80 backdrop-blur-3xl z-50 transition-all duration-300 border-b border-transparent hover:border-slate-100">
+      <header className="px-4 md:px-12 h-16 md:h-24 flex items-center gap-4 sticky top-0 bg-white/80 backdrop-blur-3xl z-50 transition-all duration-300 border-b border-transparent hover:border-slate-100">
         <Link className="flex items-center gap-3 group" href="#">
-          <div className="relative group-hover:scale-105 transition-transform duration-500 ease-out">
+          <div className="relative">
             <Image src="/hg-logo.png" alt="Harvest Generation" width={32} height={32} className="object-cover rounded-xl" />
           </div>
-          <span className="font-bold text-xl tracking-tight text-slate-900">
+          <span className="whitespace-nowrap font-bold text-lg md:text-xl tracking-tight text-slate-900">
             Harvest Generation
           </span>
         </Link>
-        <nav className="ml-auto flex items-center gap-8">
+        <nav className="ml-auto flex items-center gap-4 md:gap-8">
           <Link className="text-sm font-medium text-slate-500 hover:text-slate-900 transition-colors hidden md:block tracking-wide" href="#features">
             Features
           </Link>
@@ -29,7 +28,7 @@ export default function LandingPage() {
           <Link className="text-sm font-semibold text-slate-900 hover:text-slate-600 transition-colors hidden md:block tracking-wide" href="/login">
             Sign In
           </Link>
-          <Link href="/register" className={cn(buttonVariants({ variant: "default" }), "text-sm font-semibold bg-slate-900 hover:bg-slate-800 text-white rounded-full px-6 h-10 shadow-sm transition-transform hover:scale-105 duration-300 ease-out")}>
+          <Link href="/register" className={cn(buttonVariants({ variant: "default" }), "text-sm font-semibold bg-slate-900 hover:bg-slate-800 text-white shrink-0 rounded-full px-5 md:px-6 h-10 shadow-sm transition-colors")}>
             Get Started
           </Link>
         </nav>
@@ -38,7 +37,6 @@ export default function LandingPage() {
       <main className="flex-1 relative">
         {/* Hero Section */}
         <section className="w-full pt-32 pb-40 md:pt-48 md:pb-56 relative overflow-hidden flex items-center justify-center bg-transparent">
-          <CursorGlowEffect />
           
           <div className="container px-6 mx-auto relative z-10 text-center">
             <div className="max-w-5xl mx-auto space-y-10">
@@ -51,11 +49,11 @@ export default function LandingPage() {
               </p>
               
               <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-10 animate-fade-in-up opacity-0 delay-200">
-                <Link href="/login" className={cn(buttonVariants({ size: "lg" }), "h-14 px-10 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-base font-semibold group transition-all duration-300 ease-out hover:scale-105 hover:shadow-xl hover:shadow-slate-900/20")}>
+                <Link href="/login" className={cn(buttonVariants({ size: "lg" }), "h-14 px-10 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-base font-semibold group transition-colors")}>
                   Start Learning
-                  <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
+                  <ArrowRight className="ml-2 h-5 w-5" />
                 </Link>
-                <Link href="#how-it-works" className={cn(buttonVariants({ size: "lg", variant: "outline" }), "h-14 px-10 rounded-full border-slate-200 text-slate-900 hover:bg-slate-50 text-base font-semibold transition-all duration-300 ease-out")}>
+                <Link href="#how-it-works" className={cn(buttonVariants({ size: "lg", variant: "outline" }), "h-14 px-10 rounded-full border-slate-200 text-slate-900 hover:bg-slate-50 text-base font-semibold transition-colors")}>
                   Learn More
                 </Link>
               </div>
@@ -99,7 +97,7 @@ export default function LandingPage() {
                 <div className="space-y-10">
                   <div className="flex gap-6 group">
                     <div className="flex-shrink-0 mt-1">
-                      <div className="flex items-center justify-center h-12 w-12 rounded-full bg-slate-100 text-slate-900 font-bold text-lg group-hover:bg-slate-900 group-hover:text-white transition-colors duration-500">1</div>
+                      <div className="flex items-center justify-center h-12 w-12 rounded-full bg-slate-100 text-slate-900 font-bold text-lg group-hover:bg-slate-900 group-hover:text-white transition-colors">1</div>
                     </div>
                     <div>
                       <h3 className="text-2xl font-bold text-slate-900 mb-3 tracking-tight">Passwordless Login</h3>
@@ -108,7 +106,7 @@ export default function LandingPage() {
                   </div>
                   <div className="flex gap-6 group">
                     <div className="flex-shrink-0 mt-1">
-                      <div className="flex items-center justify-center h-12 w-12 rounded-full bg-slate-100 text-slate-900 font-bold text-lg group-hover:bg-slate-900 group-hover:text-white transition-colors duration-500">2</div>
+                      <div className="flex items-center justify-center h-12 w-12 rounded-full bg-slate-100 text-slate-900 font-bold text-lg group-hover:bg-slate-900 group-hover:text-white transition-colors">2</div>
                     </div>
                     <div>
                       <h3 className="text-2xl font-bold text-slate-900 mb-3 tracking-tight">Enrol</h3>
@@ -117,7 +115,7 @@ export default function LandingPage() {
                   </div>
                   <div className="flex gap-6 group">
                     <div className="flex-shrink-0 mt-1">
-                      <div className="flex items-center justify-center h-12 w-12 rounded-full bg-slate-100 text-slate-900 font-bold text-lg group-hover:bg-slate-900 group-hover:text-white transition-colors duration-500">3</div>
+                      <div className="flex items-center justify-center h-12 w-12 rounded-full bg-slate-100 text-slate-900 font-bold text-lg group-hover:bg-slate-900 group-hover:text-white transition-colors">3</div>
                     </div>
                     <div>
                       <h3 className="text-2xl font-bold text-slate-900 mb-3 tracking-tight">Learn</h3>
@@ -128,7 +126,7 @@ export default function LandingPage() {
               </div>
               
               <div className="flex-1 w-full relative animate-fade-in-up opacity-0 delay-500">
-                <div className="animate-float aspect-square md:aspect-[4/3] rounded-[40px] bg-slate-50 border border-slate-100 shadow-2xl shadow-slate-200/50 overflow-hidden p-8 flex flex-col transition-transform duration-700 hover:scale-[1.02]">
+                <div className="animate-float aspect-square md:aspect-[4/3] rounded-[40px] bg-slate-50 border border-slate-100 shadow-2xl overflow-hidden p-8 flex flex-col">
                   {/* Minimalist Mockup UI */}
                   <div className="flex flex-col h-full space-y-6">
                     <div className="flex justify-between items-center pb-6 border-b border-slate-200">
@@ -174,9 +172,9 @@ export default function LandingPage() {
 
 function FeatureCard({ title, desc, icon }: { title: string, desc: string, icon: React.ReactNode }) {
   return (
-    <div className="p-10 rounded-[32px] bg-white border border-slate-100 shadow-sm hover:shadow-xl hover:shadow-slate-200/50 hover:-translate-y-2 transition-all duration-500 group flex flex-col h-full">
-      <div className="h-16 w-16 rounded-2xl bg-slate-50 text-slate-900 flex items-center justify-center mb-8 group-hover:bg-slate-900 group-hover:text-white transition-colors duration-500">
-        <div className="group-hover:scale-110 transition-all duration-500">
+    <div className="p-10 rounded-[32px] bg-white border border-slate-100 shadow-sm transition-all group flex flex-col h-full">
+      <div className="h-16 w-16 rounded-2xl bg-slate-50 text-slate-900 flex items-center justify-center mb-8 group-hover:bg-slate-900 group-hover:text-white transition-colors">
+        <div className="transition-all">
           {icon}
         </div>
       </div>

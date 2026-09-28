@@ -119,7 +119,7 @@ export function UploadPdfDialog({ moduleId, moduleTitle, currentVersion, open, o
               </div>
             ) : (
               <div className="space-y-6 relative z-10">
-                <div className="w-12 h-12 bg-white border border-slate-100 text-slate-300 flex items-center justify-center rounded-none mx-auto transition-all duration-500 group-hover:bg-primary group-hover:text-white group-hover:shadow-premium">
+                <div className="w-12 h-12 bg-white border border-slate-100 text-slate-300 flex items-center justify-center rounded-none mx-auto transition-all group-hover:bg-primary group-hover:text-white">
                   <Upload className="w-5 h-5" strokeWidth={1.5} />
                 </div>
                 <div className="space-y-2">
@@ -150,7 +150,7 @@ export function UploadPdfDialog({ moduleId, moduleTitle, currentVersion, open, o
             <Button
               onClick={handleUpload}
               disabled={!selectedFile || isPending}
-              className="w-full rounded-none h-14 bg-primary hover:opacity-90 text-primary-foreground text-[10px] font-bold uppercase tracking-[0.4em] transition-all shadow-premium disabled:opacity-30 disabled:translate-y-0 "
+              className="w-full rounded-none h-14 bg-primary hover:opacity-90 text-primary-foreground text-[10px] font-bold uppercase tracking-[0.4em] transition-all shadow-premium disabled:opacity-30 disabled:translate-y-0"
             >
               {isPending ? (
                 <>

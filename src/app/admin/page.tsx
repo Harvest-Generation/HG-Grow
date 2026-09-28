@@ -68,11 +68,11 @@ export default async function AdminDashboardPage() {
         </div>
         <div className="flex gap-2">
           {canHost && (
-            <Link href="/admin/sessions" className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-5 py-2.5 text-sm font-bold text-white hover:bg-slate-800">
+            <Link href="/admin/sessions" className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-5 py-2.5 text-sm font-bold text-white hover:bg-slate-800 whitespace-nowrap">
               <Plus className="w-4 h-4" aria-hidden="true" />Host a Session
             </Link>
           )}
-          <Link href="/admin/sessions" className="inline-flex items-center gap-2 rounded-full border px-5 py-2.5 text-sm font-semibold hover:bg-slate-50">
+          <Link href="/admin/sessions" className="inline-flex items-center gap-2 rounded-full border px-5 py-2.5 text-sm font-semibold hover:bg-slate-50 whitespace-nowrap">
             {scope}<ArrowRight className="w-4 h-4" aria-hidden="true" />
           </Link>
         </div>

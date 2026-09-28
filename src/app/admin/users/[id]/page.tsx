@@ -68,22 +68,22 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
     : [null, null]
 
   return (
-    <div className="max-w-7xl mx-auto space-y-12 pb-24 animate-in fade-in px-4 sm:px-6 md:px-8 duration-700">
+    <div className="max-w-7xl mx-auto space-y-12 pb-24">
       <Link href="/admin/users" className="inline-flex items-center text-sm font-bold text-slate-500 hover:text-slate-800 transition-colors uppercase tracking-widest">
         <ArrowLeft className="w-4 h-4 mr-2" /> Back to Users
       </Link>
       
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-slate-100 pb-10">
-        <div className="flex items-center gap-6">
-          <div className="w-20 h-20 rounded-[1.5rem] bg-indigo-100 flex items-center justify-center text-indigo-600 text-3xl font-bold shadow-sm border-4 border-white rotate-3 hover:rotate-0 transition-transform duration-300">
+        <div className="flex min-w-0 items-center gap-4 md:gap-6">
+          <div className="w-16 h-16 md:w-20 md:h-20 shrink-0 rounded-[1.5rem] bg-indigo-100 flex items-center justify-center text-indigo-600 text-3xl font-bold shadow-sm border-4 border-white">
             {learner.full_name?.[0] || '?'}
           </div>
-          <div className="space-y-1 max-w-2xl">
-            <h2 className="text-4xl md:text-5xl font-extrabold tracking-tight text-slate-800">
+          <div className="min-w-0 space-y-1 max-w-2xl">
+            <h2 className="break-words text-3xl md:text-5xl font-extrabold tracking-tight text-slate-800">
               {learner.full_name}
             </h2>
-            <div className="flex items-center gap-4 text-sm font-medium text-slate-500">
-              <span className="flex items-center gap-1"><Mail className="w-4 h-4" /> {learner.email}</span>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-medium text-slate-500">
+              <span className="flex min-w-0 items-center gap-1"><Mail className="w-4 h-4 shrink-0" /> <span className="break-all">{learner.email}</span></span>
               <span className="flex items-center gap-1"><Users className="w-4 h-4" /> {ROLE_LABELS[learner.role as UserRole]}</span>
               <span className="flex items-center gap-1"><Sparkles className="w-4 h-4" /> {cohortText}</span>
             </div>

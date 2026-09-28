@@ -38,7 +38,7 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <div className="flex flex-col min-h-screen bg-zinc-950 items-center justify-center p-4">
+    <div className="flex flex-col items-center rounded-2xl bg-zinc-950 px-4 py-8 sm:px-6">
       <div className="w-full max-w-[400px]">
         {/* Header */}
         <div className="mb-8 text-center">

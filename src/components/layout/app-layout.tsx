@@ -86,7 +86,7 @@ export function AppLayout({ children, user, permissions = [] }: AppLayoutProps) 
     <div className="flex flex-col h-full bg-white border-r border-slate-100/80 relative z-20">
       <div className="px-10 py-12">
         <Link href={roleHome(user.role)} className="flex items-center gap-3 group transition-all hover:opacity-90">
-          <div className="relative group-hover:scale-105 transition-transform duration-300">
+          <div className="relative duration-300">
             <Image src="/hg-logo.png" alt="Harvest Generation" width={40} height={40} className="object-cover drop-shadow-md rounded-xl" />
           </div>
           <div className="flex flex-col gap-0.5">

@@ -31,7 +31,7 @@ export function InAppQrScanner() {
     <>
       <Button 
         onClick={() => setOpen(true)}
-        className="w-full sm:w-auto h-12 px-6 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow-lg shadow-indigo-600/20 transition-all hover:scale-105 hover:-translate-y-0.5 active:scale-95"
+        className="w-full sm:w-auto h-12 px-6 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow-lg transition-all"
       >
         <QrCode className="w-5 h-5 mr-2" />
         Check In
