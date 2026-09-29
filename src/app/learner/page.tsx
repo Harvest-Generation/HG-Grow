@@ -18,7 +18,7 @@ export default async function LearnerHome() {
     return <div className="p-20 text-center border bg-white rounded-xl text-slate-500 font-medium">{result.error}</div>
   }
   const { journey, completed, completedModules, totalModules, progress, tracks } = result.data
-  const next = tracks.flatMap(track => track.modules).find(module => module.status !== 'completed')
+  const next = tracks.flatMap(track => track.modules).find(module => module.status !== 'completed' && module.notesAccess === 'locked')
 
   return (
     <div className="space-y-12 pb-20 animate-in fade-in duration-700">

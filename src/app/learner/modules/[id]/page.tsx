@@ -4,7 +4,8 @@ import { PdfViewerWrapper } from '@/components/modules/PdfViewerWrapper'
 import { ModuleViewTracker } from '@/components/modules/ModuleViewTracker'
 import { MarkCompleteButton } from '@/components/modules/MarkCompleteButton'
 import { formatInAppZone } from '@/lib/datetime'
-import { Lock, CheckCircle2 } from 'lucide-react'
+import { Lock, CheckCircle2, GraduationCap } from 'lucide-react'
+import { InAppQrScanner } from '@/components/learners/InAppQrScanner'
 
 type CompletionProvenance = {
   status: string
@@ -53,6 +54,9 @@ export default async function LearnerModulePage({ params }: { params: Promise<{ 
     supabase.rpc('get_my_module_completion', { target_module_id: moduleData.id }),
   ])
   const provenance = completion as unknown as CompletionProvenance
+  // Admins may open notes for Modules they can teach without attending; show that
+  // instead of a learner progress state that doesn't apply to them.
+  const teachingAccess = Boolean(notesUnlocked) && currentStatus !== 'completed' && user.role !== 'user'
 
   return (
     <div className="max-w-4xl mx-auto py-12 px-6 sm:px-8">
@@ -79,12 +83,19 @@ export default async function LearnerModulePage({ params }: { params: Promise<{ 
           <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
 
             <div className="w-full sm:w-auto flex justify-center">
-              <MarkCompleteButton 
-                learnerId={user.id} 
-                moduleId={moduleData.id} 
-                currentStatus={currentStatus} 
-                readOnly
-              />
+              {teachingAccess ? (
+                <span className="inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-blue-200 bg-blue-50 px-4 py-2 text-xs font-bold text-blue-700">
+                  <GraduationCap className="w-4 h-4" aria-hidden="true" />
+                  Teaching access · notes open
+                </span>
+              ) : (
+                <MarkCompleteButton
+                  learnerId={user.id}
+                  moduleId={moduleData.id}
+                  currentStatus={currentStatus}
+                  readOnly
+                />
+              )}
             </div>
           </div>
         </div>
@@ -109,6 +120,8 @@ export default async function LearnerModulePage({ params }: { params: Promise<{ 
             </div>
             <h3 className="text-xl font-bold text-slate-800">Study Notes</h3>
             <p className="mt-3 text-slate-500 max-w-md">Locked — available after attendance. Scan the session QR code in class to unlock.</p>
+            <InAppQrScanner label="Scan QR to unlock" className="mt-6"
+              description={`Scan the QR code shown in your ${moduleData.title} class to check in and unlock its study notes.`} />
           </div>
         ) : (enVersion || zhVersion) ? (
           <PdfViewerWrapper enPath={enVersion?.storage_path} zhPath={zhVersion?.storage_path} moduleId={moduleData.id} moduleTitle={moduleData.title} />

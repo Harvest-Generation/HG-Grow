@@ -25,6 +25,11 @@ export interface LearnerModule {
   parent_id: string | null
   trackTitle: string | null
   provenance: CompletionProvenance | null
+  /**
+   * Why study notes are (or aren't) open: 'completed' by attendance, 'teaching'
+   * because this Admin may teach the Module (or manages the curriculum), else 'locked'.
+   */
+  notesAccess: 'completed' | 'teaching' | 'locked'
 }
 
 export interface LearnerTrack {
@@ -73,6 +78,15 @@ export async function getLearnerDashboardData(): Promise<ActionResult<LearnerDas
       return { success: false, error: 'Unable to load your curriculum' }
     }
 
+    // Admins can open the notes of Modules they may teach without attending. Ask the
+    // database per Module using the same rule as storage RLS (learners never can).
+    const teachable = new Set<string>()
+    if (user.role !== 'user') {
+      const leafIds = (modulesResult.data || []).filter(row => row.parent_id).map(row => row.id)
+      const checks = await Promise.all(leafIds.map(id => supabase.rpc('can_access_module_notes', { target_module_id: id })))
+      checks.forEach((check, index) => { if (check.data === true) teachable.add(leafIds[index]) })
+    }
+
     const progressByModule = new Map((progressResult.data || []).map(row => [row.module_id, row]))
     const provenanceByModule = new Map(((completionsResult.data ?? []) as unknown as CompletionRow[]).map(row => [row.module_id, row]))
     const rows = modulesResult.data || []
@@ -93,6 +107,7 @@ export async function getLearnerDashboardData(): Promise<ActionResult<LearnerDas
           sessionDate: provenance.session?.starts_at ?? null,
           teachers: provenance.teachers ?? [],
         } : null,
+        notesAccess: status === 'completed' ? 'completed' : teachable.has(row.id) ? 'teaching' : 'locked',
       }
     }
 
@@ -117,6 +132,27 @@ export async function getLearnerDashboardData(): Promise<ActionResult<LearnerDas
     }
   } catch (err) {
     console.error('[getLearnerDashboardData]', err)
+    return { success: false, error: 'Internal system error' }
+  }
+}
+
+/** The signed-in learner's own session attendance times (RLS limits rows to the learner). */
+export async function getMyAttendance(): Promise<ActionResult<{ sessionId: string; at: string }[]>> {
+  try {
+    const { supabase, user } = await requireActiveUser()
+    const { data, error } = await supabase.from('session_attendances')
+      .select('session_id, scanned_at, manual_recorded_at, created_at')
+      .eq('learner_id', user.id)
+    if (error) {
+      console.error('[getMyAttendance]', error)
+      return { success: false, error: 'Unable to load your attendance' }
+    }
+    return {
+      success: true,
+      data: (data ?? []).map(row => ({ sessionId: row.session_id, at: row.scanned_at ?? row.manual_recorded_at ?? row.created_at })),
+    }
+  } catch (err) {
+    console.error('[getMyAttendance]', err)
     return { success: false, error: 'Internal system error' }
   }
 }
