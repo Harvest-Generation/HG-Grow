@@ -31,3 +31,37 @@ export function formatInAppZone(value: string | number | Date, pattern: Pattern,
     case 'MMM d': return `${parts.month} ${parts.day}`
   }
 }
+
+/** Calendar date in the organization's time zone, suitable for a date input. */
+export function appDate(value: string | Date, timeZone = APP_TIME_ZONE) {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
+    timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(new Date(value)).map(part => [part.type, part.value]))
+  return `${parts.year}-${parts.month}-${parts.day}`
+}
+
+/** Midnight in an IANA zone, independent of the browser/server's local zone. */
+export function dateStart(date: string, timeZone = APP_TIME_ZONE) {
+  const wall = Date.parse(`${date}T00:00:00Z`)
+  let instant = wall
+  for (let i = 0; i < 4; i++) {
+    const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
+      timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+    }).formatToParts(new Date(instant)).map(part => [part.type, part.value]))
+    const represented = Date.parse(`${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}Z`)
+    const adjustment = wall - represented
+    if (!adjustment) break
+    instant += adjustment
+  }
+  return new Date(instant).toISOString()
+}
+
+export function sessionDateBounds(startDate: string, endDate: string, timeZone = APP_TIME_ZONE) {
+  const next = new Date(`${endDate}T00:00:00Z`)
+  next.setUTCDate(next.getUTCDate() + 1)
+  return {
+    startsAt: dateStart(startDate, timeZone),
+    endsAt: new Date(Date.parse(dateStart(next.toISOString().slice(0, 10), timeZone)) - 1).toISOString(),
+  }
+}

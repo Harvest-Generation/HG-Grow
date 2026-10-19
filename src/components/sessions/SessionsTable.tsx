@@ -90,7 +90,7 @@ export function SessionsTable({ sessions, currentUserId, canCreate }: { sessions
                       {session.moduleTitle}
                     </td>
                     <td className="px-6 py-4 text-sm text-slate-600 whitespace-nowrap">
-                      {formatInAppZone(session.startsAt, 'd MMM yyyy, HH:mm')}
+                      {formatInAppZone(session.startsAt, 'd MMM yyyy')}
                     </td>
                     <td className="px-6 py-4 text-sm text-slate-600">
                       {session.teachers.map(teacher => teacher.fullName || 'Admin').join(', ')}
