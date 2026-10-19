@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { DatePicker } from '@/components/ui/date-picker'
 import { Checkbox } from '@/components/ui/checkbox'
 import { appDate, APP_TIME_ZONE } from '@/lib/datetime'
 import { Select, SelectTrigger, SelectContent, SelectItem, SelectGroup, SelectLabel } from '@/components/ui/select'
@@ -200,11 +201,14 @@ export function SessionFormDialog({ open, onOpenChange, currentUserId, session, 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
               <label className="text-sm font-semibold text-slate-700 ml-1" htmlFor="session-start-date">Valid from</label>
-              <Input id="session-start-date" type="date" value={startsAt} onChange={event => setStartsAt(event.target.value)} required />
+              <DatePicker id="session-start-date" label="Valid from" value={startsAt} onChange={value => {
+                setStartsAt(value)
+                if (!endsAt || endsAt < value) setEndsAt(value)
+              }} disabled={isPending} />
             </div>
             <div className="space-y-2">
               <label className="text-sm font-semibold text-slate-700 ml-1" htmlFor="session-end-date">Valid through</label>
-              <Input id="session-end-date" type="date" value={endsAt} min={startsAt || undefined} onChange={event => setEndsAt(event.target.value)} required />
+              <DatePicker id="session-end-date" label="Valid through" value={endsAt} min={startsAt || undefined} onChange={setEndsAt} disabled={isPending} />
             </div>
           </div>
           <p className="text-xs text-slate-500 ml-1">The session and QR code are valid for the entire selected date range, including both dates ({APP_TIME_ZONE}).</p>
