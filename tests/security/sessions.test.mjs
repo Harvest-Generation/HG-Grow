@@ -135,6 +135,7 @@ function fakeAuthorization({ role = 'user', active = true, authenticated = true,
 function loadSessionActions(authorization) {
   let serviceClients = 0
   const actions = compile('src/lib/actions/sessions.actions.ts', {
+    '@/lib/datetime': compile('src/lib/datetime.ts'),
     'next/cache': { revalidatePath() {} },
     '@/lib/auth/roles': roles,
     '@/lib/auth/authorization': authorization.api,
@@ -204,7 +205,7 @@ test('scan failures map to explicit states without touching the database unneces
   assert.deepEqual({ ...await loadSessionActions(unknown).actions.scanSessionQr(TOKEN) }, { ok: false, result: 'error' })
 })
 
-const sessionInput = { title: 'Foundations', startsAt: '2026-10-01T09:30:00.000Z', endsAt: '2026-10-01T11:00:00.000Z', teacherIds: [SESSION_ID] }
+const sessionInput = { title: 'Foundations', startDate: '2026-10-01', endDate: '2026-10-01', teacherIds: [SESSION_ID] }
 const MODULE_ID = '5e551011-0000-4000-8000-0000000000aa'
 
 test('session creation requires manage_sessions before any database write', async () => {
@@ -414,4 +415,33 @@ test('attendee picker is authorized by session management, not legacy assignment
   const { actions, serviceClients } = loadSessionActions(manager)
   assert.deepEqual([...(await actions.getAttendanceCandidates(SESSION_ID))].map(row => ({ ...row })), [{ id: 'l1', full_name: 'L One', email: 'l1@x' }])
   assert.equal(serviceClients(), 0)
+})
+
+const dates = compile('src/lib/datetime.ts')
+test('whole-day bounds include both dates in the organization zone', () => {
+  const single = dates.sessionDateBounds('2026-10-19', '2026-10-19', 'Asia/Kuala_Lumpur')
+  assert.equal(single.startsAt, '2026-10-18T16:00:00.000Z')
+  assert.equal(single.endsAt, '2026-10-19T15:59:59.999Z')
+  const range = dates.sessionDateBounds('2026-10-19', '2026-10-21', 'Asia/Kuala_Lumpur')
+  assert.equal(range.endsAt, '2026-10-21T15:59:59.999Z')
+  assert.equal(dates.appDate(single.startsAt, 'Asia/Kuala_Lumpur'), '2026-10-19')
+})
+
+test('whole-day bounds follow daylight saving changes', () => {
+  const spring = dates.sessionDateBounds('2026-03-08', '2026-03-08', 'America/New_York')
+  const fall = dates.sessionDateBounds('2026-11-01', '2026-11-01', 'America/New_York')
+  assert.equal(Date.parse(spring.endsAt) - Date.parse(spring.startsAt) + 1, 23 * 3600000)
+  assert.equal(Date.parse(fall.endsAt) - Date.parse(fall.startsAt) + 1, 25 * 3600000)
+})
+
+test('session input rejects reversed or invalid dates before writing', async () => {
+  const authorization = fakeAuthorization({ role: 'admin' })
+  const { actions } = loadSessionActions(authorization)
+  for (const input of [
+    { ...sessionInput, endDate: '2026-09-30' },
+    { ...sessionInput, startDate: '2026-02-30' },
+  ]) {
+    assert.equal((await actions.createSession(MODULE_ID, input)).success, false)
+  }
+  assert.equal(authorization.calls.length, 0)
 })

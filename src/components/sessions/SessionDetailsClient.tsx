@@ -95,7 +95,7 @@ export function SessionDetailsClient({ session, currentUserId, viewerIsSuperAdmi
                 {session.moduleTitle}
               </p>
               <p className="text-sm text-slate-600">
-                {formatInAppZone(session.startsAt, 'EEE d MMM yyyy, HH:mm')} – {formatInAppZone(session.endsAt, 'HH:mm')}
+                {formatInAppZone(session.startsAt, 'd MMM yyyy')} – {formatInAppZone(session.endsAt, 'd MMM yyyy')}
               </p>
               <p className="text-sm text-slate-600">
                 Taught by {session.teachers.map(teacher => teacher.fullName || 'Admin').join(', ')}
@@ -137,7 +137,7 @@ export function SessionDetailsClient({ session, currentUserId, viewerIsSuperAdmi
           <p className="text-lg font-bold text-slate-900 mt-2">{session.canManage ? QR_LABELS[qrState] : 'Managed by the session host'}</p>
           {session.canManage && session.qr && qrState === 'active' && (
             <div className="flex items-center justify-between gap-2 mt-1">
-              <p className="text-xs text-slate-500">Expires {formatInAppZone(session.qr.expiresAt, 'd MMM, HH:mm')}</p>
+              <p className="text-xs text-slate-500">Expires {formatInAppZone(session.qr.expiresAt, 'd MMM yyyy')}</p>
               <Button variant="ghost" size="sm" onClick={revokeQr} disabled={isPending} className="text-rose-600 hover:bg-rose-50 h-7">Revoke</Button>
             </div>
           )}

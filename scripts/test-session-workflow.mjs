@@ -68,7 +68,7 @@ async function noteUrl() {
   return { status: response.status, body: await response.json() }
 }
 const tokenFrom = issued => issued.checkInPath.replace('/check-in/', '')
-const inHour = offset => new Date(Date.now() + offset * 3600_000).toISOString()
+const today = load('src/lib/datetime.ts').appDate(new Date())
 
 try {
   const existing = await ok(service.from('users').select('id').eq('role', 'super_admin').eq('is_active', true).is('deleted_at', null))
@@ -105,7 +105,7 @@ try {
   assert.ok(candidates.some(candidate => candidate.id === admin.id))
   assert.ok(!candidates.some(candidate => candidate.id === learner.id))
   assert.equal((await sessions.getSessionTeacherCandidates(moduleIds[1])).success, false)
-  const input = { title: `Foundations Class ${run}`, startsAt: inHour(-0.2), endsAt: inHour(1.5), teacherIds: [admin.id] }
+  const input = { title: `Foundations Class ${run}`, startDate: today, endDate: today, teacherIds: [admin.id] }
   assert.equal((await sessions.createSession(moduleIds[1], input)).success, false, 'unteachable module denied')
   assert.equal((await sessions.createSession(moduleIds[0], { ...input, teacherIds: [learner.id] })).success, false, 'learner as teacher denied')
   const { sessionId } = await action(sessions.createSession(moduleIds[0], input))

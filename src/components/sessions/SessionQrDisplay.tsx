@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import QRCode from 'react-qr-code'
-import { formatDistanceToNowStrict } from 'date-fns'
 import { formatInAppZone } from '@/lib/datetime'
 import { X, Maximize, RefreshCw, Ban, Users, CheckCircle2, Copy, Check, Share2 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -136,7 +135,7 @@ export function SessionQrDisplay({ session, issued, onClose, onRegenerate, onRev
             <div className="space-y-1">
               <p className="text-xl sm:text-2xl font-bold">Scan to check in</p>
               <p className="text-sm text-slate-400">
-                QR active · expires {formatInAppZone(issued.expiresAt, 'HH:mm')} ({formatDistanceToNowStrict(new Date(issued.expiresAt), { addSuffix: true })})
+                Valid {formatInAppZone(issued.validFrom, 'd MMM yyyy')} through {formatInAppZone(issued.expiresAt, 'd MMM yyyy')} (all day)
               </p>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-2">

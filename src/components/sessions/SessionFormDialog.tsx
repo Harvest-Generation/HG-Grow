@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Checkbox } from '@/components/ui/checkbox'
-import { DateTimePicker } from '@/components/ui/datetime-picker'
+import { appDate, APP_TIME_ZONE } from '@/lib/datetime'
 import { Select, SelectTrigger, SelectContent, SelectItem, SelectGroup, SelectLabel } from '@/components/ui/select'
 import { groupByTrack, moduleLabel } from '@/lib/curriculum/hierarchy'
 import { cn } from '@/lib/utils'
@@ -49,8 +49,8 @@ export function SessionFormDialog({ open, onOpenChange, currentUserId, session, 
   const [modules, setModules] = useState<SessionModuleOption[]>([])
   const [moduleId, setModuleId] = useState(lockedModuleId ?? '')
   const [title, setTitle] = useState(session?.title ?? '')
-  const [startsAt, setStartsAt] = useState<Date | undefined>(session ? new Date(session.startsAt) : undefined)
-  const [endsAt, setEndsAt] = useState<Date | undefined>(session ? new Date(session.endsAt) : undefined)
+  const [startsAt, setStartsAt] = useState(session ? appDate(session.startsAt) : '')
+  const [endsAt, setEndsAt] = useState(session ? appDate(session.endsAt) : '')
   const [candidates, setCandidates] = useState<TeacherCandidate[]>([])
   const [loadingCandidates, setLoadingCandidates] = useState(false)
   const [teacherIds, setTeacherIds] = useState<Set<string>>(new Set(session?.teachers.map(teacher => teacher.id) ?? []))
@@ -99,8 +99,8 @@ export function SessionFormDialog({ open, onOpenChange, currentUserId, session, 
   function reset() {
     if (isEdit) return
     setTitle('')
-    setStartsAt(undefined)
-    setEndsAt(undefined)
+    setStartsAt('')
+    setEndsAt('')
     setModuleId(lockedModuleId ?? '')
     setTeacherIds(new Set())
   }
@@ -108,11 +108,11 @@ export function SessionFormDialog({ open, onOpenChange, currentUserId, session, 
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
     if (!moduleId || !title.trim() || !startsAt || !endsAt) {
-      toast.error('Module, title, start and end time are required.')
+      toast.error('Module, title, validity start and end dates are required.')
       return
     }
-    if (endsAt <= startsAt) {
-      toast.error('End time must be after start time.')
+    if (endsAt < startsAt) {
+      toast.error('End date must be on or after the start date.')
       return
     }
     if (teacherIds.size === 0) {
@@ -120,7 +120,7 @@ export function SessionFormDialog({ open, onOpenChange, currentUserId, session, 
       return
     }
     const input = {
-      title: title.trim(), startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString(),
+      title: title.trim(), startDate: startsAt, endDate: endsAt,
       teacherIds: Array.from(teacherIds),
     }
     startTransition(async () => {
@@ -199,15 +199,15 @@ export function SessionFormDialog({ open, onOpenChange, currentUserId, session, 
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <label className="text-sm font-semibold text-slate-700 ml-1">Starts</label>
-              <DateTimePicker date={startsAt} setDate={setStartsAt} placeholder="Pick start time" />
+              <label className="text-sm font-semibold text-slate-700 ml-1" htmlFor="session-start-date">Valid from</label>
+              <Input id="session-start-date" type="date" value={startsAt} onChange={event => setStartsAt(event.target.value)} required />
             </div>
             <div className="space-y-2">
-              <label className="text-sm font-semibold text-slate-700 ml-1">Ends</label>
-              <DateTimePicker date={endsAt} setDate={setEndsAt} placeholder="Pick end time" />
+              <label className="text-sm font-semibold text-slate-700 ml-1" htmlFor="session-end-date">Valid through</label>
+              <Input id="session-end-date" type="date" value={endsAt} min={startsAt || undefined} onChange={event => setEndsAt(event.target.value)} required />
             </div>
           </div>
-          <p className="text-xs text-slate-500 ml-1">Learners can check in from 30 minutes before the start until 30 minutes after the end.</p>
+          <p className="text-xs text-slate-500 ml-1">The session and QR code are valid for the entire selected date range, including both dates ({APP_TIME_ZONE}).</p>
 
           <div className="space-y-2">
             <label className="text-sm font-semibold text-slate-700 ml-1">Session teachers</label>

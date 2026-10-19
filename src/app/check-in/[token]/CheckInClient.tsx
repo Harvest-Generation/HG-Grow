@@ -67,7 +67,7 @@ export function CheckInClient({ token }: { token: string }) {
           {data.module.moduleCode && <span className="font-mono mr-2">{data.module.moduleCode} —</span>}{data.module.title}
         </p>
         <p className="text-sm text-slate-600"><span className="font-semibold">Session:</span> {data.session.title}</p>
-        <p className="text-sm text-slate-600"><span className="font-semibold">Date:</span> {formatInAppZone(data.session.startsAt, 'EEE d MMM yyyy, HH:mm')}</p>
+        <p className="text-sm text-slate-600"><span className="font-semibold">Date:</span> {formatInAppZone(data.session.startsAt, 'd MMM yyyy')} – {formatInAppZone(data.session.endsAt, 'd MMM yyyy')}</p>
         {data.teachers.length > 0 && (
           <p className="text-sm text-slate-600"><span className="font-semibold">Taught by:</span> {data.teachers.join(', ')}</p>
         )}

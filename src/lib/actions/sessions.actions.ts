@@ -2,6 +2,7 @@
 
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
+import { sessionDateBounds } from '@/lib/datetime'
 import { revalidatePath } from 'next/cache'
 import { isSuperAdmin } from '@/lib/auth/roles'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -28,10 +29,11 @@ import type { ActionResult } from '@/lib/types/app.types'
 const uuidSchema = z.string().uuid()
 const sessionInputSchema = z.object({
   title: z.string().trim().min(1, 'Title is required').max(200, 'Title is too long'),
-  startsAt: z.string().datetime({ offset: true }),
-  endsAt: z.string().datetime({ offset: true }),
+  startDate: z.iso.date(),
+  endDate: z.iso.date(),
   teacherIds: z.array(uuidSchema).min(1, 'Assign at least one teacher').max(20),
-}).refine(value => new Date(value.endsAt) > new Date(value.startsAt), 'End time must be after start time')
+}).refine(value => value.endDate >= value.startDate, 'End date must be on or after the start date')
+  .transform(value => ({ ...value, ...sessionDateBounds(value.startDate, value.endDate) }))
 
 export type SessionInput = z.input<typeof sessionInputSchema>
 

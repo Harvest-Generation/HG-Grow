@@ -48,7 +48,7 @@ export const SCAN_FAILURE_MESSAGES: Record<ScanFailureResult, { title: string; m
   invalid_token: { title: 'Invalid QR code', message: 'This QR code is not recognised. Please scan the code on the teacher\'s screen.' },
   revoked_token: { title: 'QR code replaced', message: 'This QR code is no longer valid. Please scan the latest code on the teacher\'s screen.' },
   expired_token: { title: 'QR code expired', message: 'This QR code has expired. Ask your teacher to display a new one.' },
-  session_not_open: { title: 'Session not open yet', message: 'Check-in opens 30 minutes before the session starts.' },
+  session_not_open: { title: 'Session not open yet', message: 'Check-in opens on the first validity date.' },
   session_closed: { title: 'Session has ended', message: 'Check-in for this session has closed.' },
   session_cancelled: { title: 'Session cancelled', message: 'This session has been cancelled.' },
   session_unavailable: { title: 'Session unavailable', message: 'This session is no longer available.' },
