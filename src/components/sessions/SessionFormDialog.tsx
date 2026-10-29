@@ -148,11 +148,11 @@ export function SessionFormDialog({ open, onOpenChange, currentUserId, session, 
 
   return (
     <Dialog open={open} onOpenChange={value => { onOpenChange(value); if (!value) reset() }}>
-      <DialogContent className="sm:max-w-lg p-0 overflow-hidden bg-white rounded-3xl shadow-2xl border-slate-100">
+      <DialogContent className="sm:max-w-lg p-0 overflow-hidden bg-white rounded-2xl shadow-overlay border-border">
         <div className="bg-slate-50 p-6 border-b border-slate-100">
           <DialogHeader>
             <DialogTitle className="text-2xl font-bold tracking-tighter text-slate-900 flex items-center gap-3">
-              <CalendarPlus className="w-6 h-6 text-indigo-600" />
+              <CalendarPlus className="w-6 h-6 text-primary" />
               {isEdit ? 'Edit Session' : 'Create Session'}
             </DialogTitle>
             <DialogDescription className="text-slate-500 font-medium">
@@ -167,7 +167,7 @@ export function SessionFormDialog({ open, onOpenChange, currentUserId, session, 
               <label className="text-sm font-semibold text-slate-700 ml-1">Module</label>
               {/* Grouped by Track; only Modules you may teach are offered, Tracks are headings. */}
               <Select value={moduleId} onValueChange={value => setModuleId(value || '')}>
-                <SelectTrigger className="h-12 w-full px-4 rounded-xl border-slate-200 bg-slate-50 text-sm shadow-none" aria-label="Module">
+                <SelectTrigger className="h-11 w-full px-4 rounded-lg border-slate-200 bg-slate-50 text-sm shadow-none" aria-label="Module">
                   <span data-slot="select-value" className={cn('flex flex-1 text-left truncate', !selectedModule && 'text-slate-500')}>
                     {selectedModule ? moduleLabel(selectedModule) : '-- Select Module --'}
                   </span>
@@ -194,7 +194,7 @@ export function SessionFormDialog({ open, onOpenChange, currentUserId, session, 
               value={title}
               maxLength={200}
               onChange={event => setTitle(event.target.value)}
-              className="h-12 px-4 rounded-xl border-slate-200 bg-slate-50"
+              className="h-11 px-4 rounded-lg border-slate-200 bg-slate-50"
             />
           </div>
 
@@ -226,17 +226,17 @@ export function SessionFormDialog({ open, onOpenChange, currentUserId, session, 
                   <Checkbox checked={teacherIds.has(candidate.id)} onCheckedChange={() => toggleTeacher(candidate.id)} />
                   <span className="text-sm font-medium text-slate-800">{candidate.fullName || 'Unnamed Admin'}</span>
                   {candidate.id === currentUserId && <span className="text-xs text-slate-500">(you)</span>}
-                  {candidate.isSuperAdmin && <span className="ml-auto text-[10px] font-bold uppercase tracking-wider text-indigo-600">Super Admin</span>}
+                  {candidate.isSuperAdmin && <span className="ml-auto text-xs font-semibold text-primary">Super Admin</span>}
                 </label>
               ))}
             </div>
           </div>
 
           <DialogFooter>
-            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={isPending} className="rounded-full">
+            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={isPending} className="rounded-lg">
               Cancel
             </Button>
-            <Button type="submit" disabled={isPending} className="rounded-full bg-slate-900 hover:bg-slate-800 text-white font-bold px-8">
+            <Button type="submit" disabled={isPending} className="rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold px-8">
               {isPending && <Loader2 className="w-4 h-4 animate-spin mr-2" />}
               {isEdit ? 'Save Changes' : 'Create Session'}
             </Button>

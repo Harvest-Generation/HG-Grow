@@ -30,15 +30,15 @@ export function DateFilterField({ name, label, defaultValue, className }: {
   const [open, setOpen] = useState(false)
 
   return (
-    <div className={cn('flex flex-col gap-1', className)}>
-      <span className="text-xs font-semibold text-slate-600">{label}</span>
+    <div className={cn('flex flex-col gap-1.5', className)}>
+      <span className="text-sm font-medium text-foreground">{label}</span>
       <input type="hidden" name={name} value={date ? format(date, VALUE_FORMAT) : ''} />
       <div className="relative">
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger
             aria-label={date ? `${label}: ${format(date, 'd MMMM yyyy')}` : `${label}: choose a date`}
             className={cn(
-              'flex h-10 w-full items-center gap-2 rounded-lg border border-slate-200 bg-white pl-3 pr-9 text-left text-sm hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/10',
+              'flex h-11 w-full items-center gap-2 rounded-lg border border-slate-200 bg-white pl-3 pr-9 text-left text-sm hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20',
               date ? 'text-slate-900' : 'text-slate-400'
             )}
           >
@@ -62,7 +62,7 @@ export function DateFilterField({ name, label, defaultValue, className }: {
             type="button"
             onClick={() => setDate(undefined)}
             aria-label={`Clear ${label.toLowerCase()} date`}
-            className="absolute right-1 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            className="touch-target-44 absolute right-1 top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>

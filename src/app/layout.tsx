@@ -29,8 +29,8 @@ export default async function RootLayout({
       } as React.CSSProperties}
       suppressHydrationWarning
     >
-      <body className="min-h-full flex flex-col font-sans selection:bg-blue-500/30 selection:text-blue-900 bg-slate-50" suppressHydrationWarning>
-        <div className="fixed inset-0 -z-10 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-blue-100/40 via-slate-50 to-white"></div>
+      <body className="min-h-full flex flex-col font-sans selection:bg-primary/20 selection:text-primary bg-background" suppressHydrationWarning>
+        <div className="fixed inset-0 -z-10 bg-background"></div>
         {needsName ? <WelcomeDialog /> : children}
         <Toaster />
       </body>

@@ -31,33 +31,33 @@ export function UserManagementTable({ initialUsers, canManageAdmins = false }: U
   const [roleFilter, setRoleFilter] = useState('all')
 
   const filteredUsers = initialUsers.filter(user => {
-    const matchesSearch = 
+    const matchesSearch =
       (user.full_name?.toLowerCase().includes(search.toLowerCase())) ||
       (user.email.toLowerCase().includes(search.toLowerCase()))
-    
+
     const matchesRole = roleFilter === 'all' || user.role === roleFilter
 
     return matchesSearch && matchesRole
   })
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col md:flex-row items-center gap-4">
-        <div className="relative flex-1 group w-full">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500 group-focus-within:text-blue-600 transition-colors" />
-          <Input 
-            placeholder="Search by Name or Email..." 
+    <div className="space-y-4">
+      <div className="flex flex-col gap-3 md:flex-row md:items-center">
+        <div className="group relative w-full min-w-0 flex-1">
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500 group-focus-within:text-primary transition-colors" />
+          <Input
+            placeholder="Search by Name or Email..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-11 h-12 w-full lg:w-[450px] rounded-md text-base shadow-sm border-slate-200 focus-visible:ring-blue-500 transition-all" 
+            className="h-11 w-full rounded-lg pl-11 text-base border-border focus-visible:ring-primary/30 transition-colors"
           />
         </div>
         <div className="w-full md:w-[220px]">
           <Select value={roleFilter} onValueChange={(val) => setRoleFilter(val || 'all')}>
-            <SelectTrigger className="glass-panel h-12 px-4 rounded-xl text-base font-medium shadow-sm border-slate-200 transition-all focus:ring-blue-500 capitalize w-full">
+            <SelectTrigger className="h-11 px-4 rounded-lg border-border bg-white text-base font-medium transition-colors focus:ring-primary/30 capitalize w-full">
               <SelectValue placeholder="Filter by Role" />
             </SelectTrigger>
-            <SelectContent className="rounded-xl border-slate-200 shadow-premium p-1.5">
+            <SelectContent className="rounded-2xl border-border shadow-overlay p-1.5">
               <SelectItem value="all" className="cursor-pointer">All Roles</SelectItem>
               <SelectItem value="super_admin" className="cursor-pointer">Super Admin</SelectItem>
               <SelectItem value="admin" className="cursor-pointer">Admin</SelectItem>
@@ -68,25 +68,25 @@ export function UserManagementTable({ initialUsers, canManageAdmins = false }: U
       </div>
 
       {!filteredUsers || filteredUsers.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-20 bg-white border rounded-xl shadow-sm">
-          <div className="p-4 bg-slate-50 rounded-full mb-4">
+        <div className="flex flex-col items-center justify-center py-12 bg-white border rounded-xl">
+          <div className="hidden">
             <Users className="w-8 h-8 text-slate-500" />
           </div>
-          <p className="text-lg font-medium text-slate-700">No users found</p>
+          <p className="text-lg font-semibold text-slate-700">No users found</p>
           <p className="text-sm text-slate-500 mt-1">Try adjusting your search or filters.</p>
         </div>
       ) : (
-        <div className="bg-white border rounded-xl shadow-sm overflow-hidden">
+        <div className="bg-white border rounded-xl overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-left">
-              <thead className="bg-slate-50 border-b">
+            <table className="min-w-[880px] w-full text-left text-sm">
+              <thead className="bg-muted/30 border-b">
                 <tr>
-                  <th className="px-6 py-5 text-xs font-semibold text-slate-600 uppercase tracking-wider">Name</th>
-                  <th className="px-6 py-5 text-xs font-semibold text-slate-600 uppercase tracking-wider">Email</th>
-                  <th className="px-6 py-5 text-xs font-semibold text-slate-600 uppercase tracking-wider">Role</th>
-                  <th className="px-6 py-5 text-xs font-semibold text-slate-600 uppercase tracking-wider">Status</th>
-                  <th className="px-6 py-5 text-xs font-semibold text-slate-600 uppercase tracking-wider">Joined</th>
-                  <th className="px-6 py-5 text-xs font-semibold text-slate-600 uppercase tracking-wider text-right">Actions</th>
+                  <th className="px-2 py-2 text-xs font-semibold text-slate-600">Name</th>
+                  <th className="px-2 py-2 text-xs font-semibold text-slate-600">Email</th>
+                  <th className="px-2 py-2 text-xs font-semibold text-slate-600">Role</th>
+                  <th className="px-2 py-2 text-xs font-semibold text-slate-600">Status</th>
+                  <th className="px-2 py-2 text-xs font-semibold text-slate-600">Joined</th>
+                  <th className="px-2 py-2 text-xs font-semibold text-slate-600 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -94,28 +94,28 @@ export function UserManagementTable({ initialUsers, canManageAdmins = false }: U
 
                   return (
                     <tr key={user.id} className="hover:bg-slate-50 transition-colors">
-                      <td className="px-6 py-5">
+                      <td className="min-w-[12rem] px-2 py-2">
                         {canManageAdmins ? <Link
-                          href={`/admin/users/${user.id}`} 
-                          className="font-semibold text-slate-900 text-sm hover:text-blue-600 hover:underline transition-colors block text-left"
+                          href={`/admin/users/${user.id}`}
+                          className="font-semibold text-slate-900 text-sm hover:text-primary hover:underline transition-colors block text-left"
                         >
                           {user.full_name || '—'}
                         </Link> : <span className="font-semibold text-sm">{user.full_name || '—'}</span>}
                       </td>
-                      <td className="px-6 py-5 text-sm text-slate-500">{user.email}</td>
-                      <td className="px-6 py-5">
+                      <td className="min-w-[14rem] px-2 py-2 text-sm text-slate-600">{user.email}</td>
+                      <td className="min-w-[9rem] px-2 py-2">
                         {canManageAdmins ? <RoleSelector userId={user.id} currentRole={user.role as UserRole} /> : ROLE_LABELS[user.role as UserRole]}
                       </td>
-                      <td className="px-6 py-5">
-                        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border bg-white shadow-sm whitespace-nowrap">
-                          <span className={`w-2 h-2 rounded-full ${user.is_active ? 'bg-emerald-500' : 'bg-slate-400'}`} />
-                          <span className="text-xs font-semibold text-slate-700">{user.is_active ? 'Active' : 'Inactive'}</span>
+                      <td className="whitespace-nowrap px-2 py-2">
+                        <div className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 ${user.is_active ? 'bg-emerald-50 text-emerald-800' : 'bg-muted text-muted-foreground'}`}>
+                          <span className={`w-2 h-2 rounded-full ${user.is_active ? 'bg-emerald-600' : 'bg-slate-500'}`} />
+                          <span className="text-xs font-medium">{user.is_active ? 'Active' : 'Inactive'}</span>
                         </div>
                       </td>
-                      <td className="px-6 py-5 text-sm font-medium text-slate-600">
+                      <td className="whitespace-nowrap px-2 py-2 text-sm text-slate-600">
                         {formatInAppZone(user.created_at, 'd MMM yyyy')}
                       </td>
-                      <td className="px-6 py-5 text-right">
+                      <td className="whitespace-nowrap px-2 py-2 text-right">
                         {(canManageAdmins || user.role === 'user') && user.is_active && <SendSignInEmailButton userId={user.id} userName={user.full_name || user.email} />}
                         {(canManageAdmins || user.role === 'user') && <DeleteUserButton userId={user.id} userName={user.full_name || user.email} />}
                       </td>

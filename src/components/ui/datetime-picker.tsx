@@ -60,19 +60,19 @@ export function DateTimePicker({ date, setDate, placeholder = "Pick a date & tim
     <Popover>
       <PopoverTrigger
         className={cn(
-          "flex w-full items-center justify-start text-left font-normal bg-slate-50 border border-slate-200 h-12 rounded-xl text-slate-900 shadow-none focus-visible:ring-indigo-500/30 px-4 hover:bg-slate-100",
+          "flex w-full items-center justify-start text-left font-normal bg-background border border-input h-11 rounded-lg text-foreground shadow-none focus-visible:ring-3 focus-visible:ring-ring/50 px-4 hover:bg-muted/50",
           !date && "text-slate-500"
         )}
       >
         <CalendarIcon className="mr-2 h-4 w-4" />
         {date ? format(date, "PPP p") : <span>{placeholder}</span>}
       </PopoverTrigger>
-      <PopoverContent className="w-auto p-0 border-slate-100 rounded-xl shadow-xl" align="start">
+      <PopoverContent className="w-auto p-0 rounded-2xl shadow-overlay" align="start">
         <Calendar
           mode="single"
           selected={selectedDate}
           onSelect={handleDateSelect}
-          className="rounded-xl"
+          className="rounded-lg"
         />
         <div className="p-3 border-t border-slate-100 flex items-center gap-2 bg-slate-50 rounded-b-xl">
           <Clock className="w-4 h-4 text-slate-500" />
@@ -80,7 +80,7 @@ export function DateTimePicker({ date, setDate, placeholder = "Pick a date & tim
             type="time"
             value={timeValue}
             onChange={handleTimeChange}
-            className="flex-1 border-slate-200 shadow-none focus-visible:ring-indigo-500/30 h-9 bg-white"
+            className="flex-1 border-input shadow-none focus-visible:ring-ring/50 bg-background"
           />
         </div>
       </PopoverContent>

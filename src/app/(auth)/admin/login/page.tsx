@@ -43,7 +43,7 @@ export default function AdminLoginPage() {
         {/* Header */}
         <div className="mb-8 text-center">
           <div className="flex justify-center mb-4">
-            <div className="p-3 bg-zinc-900 border border-zinc-800 rounded-xl shadow-inner">
+            <div className="p-3 bg-zinc-900 border border-zinc-800 rounded-xl">
               <ShieldCheck className="w-8 h-8 text-zinc-300" />
             </div>
           </div>
@@ -56,7 +56,7 @@ export default function AdminLoginPage() {
         </div>
 
         {/* Card */}
-        <div className="bg-zinc-900 border border-zinc-800 shadow-2xl rounded-xl p-6 md:p-8">
+        <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 md:p-8">
           {error && (
             <div className="mb-5 p-3 rounded-md bg-red-950/50 border border-red-900/50 text-sm text-red-400 font-medium text-center">
               {error}
@@ -100,7 +100,7 @@ export default function AdminLoginPage() {
             <Button
               type="submit"
               disabled={isPending || !email || !password}
-              className="w-full h-11 rounded-lg bg-white hover:bg-zinc-200 text-zinc-950 font-semibold shadow-sm mt-2"
+              className="w-full h-11 rounded-lg bg-white hover:bg-zinc-200 text-zinc-950 font-semibold mt-2"
             >
               {isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
               {isPending ? 'Authenticating...' : 'Secure Login'} 

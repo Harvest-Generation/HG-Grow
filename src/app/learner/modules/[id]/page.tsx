@@ -61,8 +61,8 @@ export default async function LearnerModulePage({ params }: { params: Promise<{ 
   return (
     <div className="max-w-4xl mx-auto py-12 px-6 sm:px-8">
       <ModuleViewTracker moduleId={moduleData.id} />
-      <div className="mb-10 text-center flex flex-col items-center">
-        <h1 className="text-4xl font-extrabold text-slate-800 tracking-tight mb-4 flex items-center justify-center gap-3 flex-wrap">
+      <div className="mb-10 text-left flex flex-col items-start">
+        <h1 className="text-3xl md:text-4xl font-semibold text-slate-800 tracking-tight mb-4 flex items-center justify-start gap-3 flex-wrap">
           {moduleData.module_code && (
             <span className="text-2xl font-bold bg-slate-100 text-slate-500 px-3 py-1 rounded-lg font-sans tracking-widest uppercase">
               {moduleData.module_code}
@@ -71,20 +71,20 @@ export default async function LearnerModulePage({ params }: { params: Promise<{ 
           {moduleData.title}
         </h1>
         <p className="text-lg text-slate-500 max-w-xl">{moduleData.description}</p>
-        <div className="flex flex-col sm:flex-row sm:items-center justify-center gap-4 mt-8 w-full max-w-xl">
-          <div className="flex gap-3 justify-center sm:justify-start">
-            <span className="inline-flex items-center rounded-full bg-indigo-50/80 px-4 py-1.5 text-xs font-bold text-indigo-700 border border-indigo-100 shadow-sm whitespace-nowrap">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-start gap-4 mt-8 w-full max-w-xl">
+          <div className="flex gap-3 justify-start">
+            <span className="inline-flex items-center rounded-full bg-primary/10 px-4 py-1.5 text-xs font-semibold text-primary whitespace-nowrap">
               {moduleData.category}
             </span>
-            <span className="inline-flex items-center rounded-full bg-slate-100 px-4 py-1.5 text-xs font-bold text-slate-600 border border-slate-200 shadow-sm whitespace-nowrap">
+            <span className="inline-flex items-center rounded-full bg-slate-100 px-4 py-1.5 text-xs font-semibold text-slate-600 whitespace-nowrap">
               {moduleData.estimated_minutes || 0} mins
             </span>
           </div>
-          <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
+          <div className="flex flex-col sm:flex-row items-start gap-3 w-full sm:w-auto">
 
-            <div className="w-full sm:w-auto flex justify-center">
+            <div className="w-full sm:w-auto flex justify-start">
               {teachingAccess ? (
-                <span className="inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-blue-200 bg-blue-50 px-4 py-2 text-xs font-bold text-blue-700">
+                <span className="inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-primary/10 px-4 py-2 text-xs font-semibold text-primary">
                   <GraduationCap className="w-4 h-4" aria-hidden="true" />
                   Teaching access · notes open
                 </span>
@@ -102,7 +102,7 @@ export default async function LearnerModulePage({ params }: { params: Promise<{ 
       </div>
 
       {provenance?.status === 'completed' && provenance.session && (
-        <div className="mb-6 flex items-start gap-3 rounded-2xl border border-emerald-100 bg-emerald-50/60 p-5 text-sm text-emerald-900">
+        <div className="mb-6 flex items-start gap-3 rounded-xl bg-emerald-50/60 p-5 text-sm text-emerald-900">
           <CheckCircle2 className="w-5 h-5 mt-0.5 shrink-0 text-emerald-600" />
           <p>
             Completed through <strong>{provenance.session.title}</strong> on {formatInAppZone(provenance.session.starts_at, 'd MMM yyyy')}
@@ -111,11 +111,11 @@ export default async function LearnerModulePage({ params }: { params: Promise<{ 
         </div>
       )}
 
-      <div className="bg-white rounded-2xl sm:rounded-xl shadow-sm border p-2 sm:p-8 overflow-hidden">
+      <div className="bg-white rounded-xl border p-2 sm:p-8 overflow-hidden">
         <h2 className="sr-only">Study Notes</h2>
         {!notesUnlocked ? (
-          <div className="text-center py-20 flex flex-col items-center">
-            <div className="p-4 rounded-full bg-slate-100 mb-4">
+          <div className="text-left py-12 flex flex-col items-start">
+            <div className="mb-4">
               <Lock className="w-8 h-8 text-slate-500" />
             </div>
             <h3 className="text-xl font-bold text-slate-800">Study Notes</h3>
@@ -126,7 +126,7 @@ export default async function LearnerModulePage({ params }: { params: Promise<{ 
         ) : (enVersion || zhVersion) ? (
           <PdfViewerWrapper enPath={enVersion?.storage_path} zhPath={zhVersion?.storage_path} moduleId={moduleData.id} moduleTitle={moduleData.title} />
         ) : (
-            <div className="text-center py-20 flex flex-col items-center">
+            <div className="text-left py-12 flex flex-col items-start">
               <h3 className="text-xl font-bold text-slate-800">No content available</h3>
               <p className="mt-3 text-slate-500 max-w-md">
                 Study notes have not been uploaded for this Module yet.

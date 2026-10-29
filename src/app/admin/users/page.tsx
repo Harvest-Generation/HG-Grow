@@ -17,17 +17,17 @@ export default async function UsersPage() {
     .order('created_at', { ascending: false })
 
   return (
-    <div className="space-y-8 max-w-7xl mx-auto pb-20 animate-in fade-in duration-700">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b pb-6">
-        <div className="space-y-2 max-w-2xl">
-          <h2 className="text-3xl font-bold tracking-tight">
+    <div className="mx-auto max-w-7xl space-y-8 pb-12">
+      <div className="flex flex-col justify-between gap-4 border-b pb-6 md:flex-row md:items-end">
+        <div className="max-w-2xl">
+          <h1 className="text-3xl font-semibold tracking-tight text-slate-800 md:text-4xl">
             User Management
-          </h2>
-          <p className="text-muted-foreground text-lg">
+          </h1>
+          <p className="mt-2 text-slate-500">
             Create and manage Learners, Admins, and Super Admins.
           </p>
         </div>
-        <div className="w-full md:w-auto flex gap-2">
+        <div className="flex w-full flex-wrap gap-2 md:w-auto">
           <ImportUsersDialog canManageAdmins={actor.role === 'super_admin'} />
           <CreateUserDialog canManageAdmins={actor.role === 'super_admin'} />
         </div>

@@ -50,12 +50,12 @@ export function OtpInput({
             <div
               key={index}
               className={cn(
-                'flex h-14 items-center justify-center rounded-[10px] border bg-white text-2xl font-semibold tabular-nums text-slate-900 transition-colors',
-                isActive ? 'border-slate-900 ring-2 ring-slate-900/10' : digit ? 'border-slate-400' : 'border-slate-200',
+                'flex h-14 items-center justify-center rounded-lg border bg-white text-2xl font-semibold tabular-nums text-slate-900 transition-colors',
+                isActive ? 'border-primary ring-2 ring-primary/20' : digit ? 'border-slate-400' : 'border-slate-200',
                 disabled && 'bg-slate-50 text-slate-400'
               )}
             >
-              {digit || (isActive && <span className="h-6 w-px animate-pulse bg-slate-900" />)}
+              {digit || (isActive && <span className="h-6 w-px animate-pulse bg-primary" />)}
             </div>
           )
         })}

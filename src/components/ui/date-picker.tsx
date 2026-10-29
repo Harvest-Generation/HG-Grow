@@ -42,17 +42,17 @@ export function DatePicker({ id, label, value, onChange, min, disabled }: {
         disabled={disabled}
         aria-label={`${label}: ${date ? format(date, 'd MMMM yyyy') : 'choose a date'}`}
         className={cn(
-          'group flex h-12 w-full items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 text-left text-sm shadow-none transition-colors hover:border-indigo-200 hover:bg-indigo-50/40 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-indigo-500/20 data-popup-open:border-indigo-300 data-popup-open:bg-white disabled:pointer-events-none disabled:opacity-50',
+          'group flex h-11 w-full items-center gap-3 rounded-lg border border-input bg-background px-3 text-left text-sm shadow-none transition-colors hover:border-primary/40 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 data-popup-open:border-primary/40 data-popup-open:bg-background disabled:pointer-events-none disabled:opacity-50',
           date ? 'font-medium text-slate-900' : 'text-slate-500'
         )}
       >
-        <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-white text-indigo-600 ring-1 ring-slate-200/70">
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-lg text-primary">
           <CalendarDays className="size-4" aria-hidden="true" />
         </span>
         <span className="flex-1 truncate">{date ? format(date, 'd MMM yyyy') : 'Select date'}</span>
-        <ChevronDown className="size-4 shrink-0 text-slate-400 transition-transform group-data-popup-open:rotate-180" aria-hidden="true" />
+        <ChevronDown className="size-4 shrink-0 text-slate-400 transition-transform motion-reduce:transition-none group-data-popup-open:rotate-180" aria-hidden="true" />
       </PopoverTrigger>
-      <PopoverContent align="start" sideOffset={8} className="w-auto max-w-[calc(100vw-2rem)] gap-0 overflow-hidden rounded-2xl bg-white p-0 text-slate-900 shadow-xl ring-1 ring-slate-200">
+      <PopoverContent align="start" sideOffset={8} className="w-auto max-w-[calc(100vw-2rem)] gap-0 overflow-hidden rounded-2xl bg-popover p-0 text-popover-foreground shadow-overlay">
         <div className="border-b border-slate-100 bg-slate-50/80 px-4 py-3">
           <p className="text-xs font-semibold text-slate-500">{label}</p>
           <p className="mt-0.5 text-sm font-semibold text-slate-900">{date ? format(date, 'EEEE, d MMMM yyyy') : 'Choose a validity date'}</p>
@@ -65,11 +65,11 @@ export function DatePicker({ id, label, value, onChange, min, disabled }: {
           disabled={minimum ? { before: minimum } : undefined}
           onSelect={selectDate}
           autoFocus
-          className="p-3 [--cell-size:2.25rem] [--cell-radius:0.625rem] [--primary:var(--color-indigo-600)] [--primary-foreground:white] [--muted:var(--color-indigo-50)] [--foreground:var(--color-slate-900)] [--muted-foreground:var(--color-slate-400)]"
+          className="p-3 [--cell-size:2.75rem] sm:[--cell-size:2.25rem] [--cell-radius:0.5rem]"
         />
         <div className="flex items-center justify-between border-t border-slate-100 px-3 py-2">
           <span className="text-xs text-slate-500">All-day validity</span>
-          <Button type="button" variant="ghost" size="sm" disabled={Boolean(min && format(today, 'yyyy-MM-dd') < min)} onClick={() => selectDate(today)} className="rounded-lg text-xs font-semibold text-indigo-600 hover:bg-indigo-50 hover:text-indigo-700">
+          <Button type="button" variant="ghost" size="sm" disabled={Boolean(min && format(today, 'yyyy-MM-dd') < min)} onClick={() => selectDate(today)} className="rounded-lg text-xs font-semibold text-primary hover:bg-primary/10 hover:text-primary">
             Today
           </Button>
         </div>

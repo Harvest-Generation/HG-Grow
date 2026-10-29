@@ -92,7 +92,7 @@ export function AdminPermissionsEditor({ userId, adminName, permissions, moduleI
   const allGranted = allModuleIds.length > 0 && allModuleIds.every(id => granted.has(id))
 
   return (
-    <section className="space-y-8 rounded-2xl border bg-white p-6 shadow-sm" aria-label={`Permissions for ${adminName}`}>
+    <section className="space-y-6 rounded-xl border bg-white p-6" aria-label={`Permissions for ${adminName}`}>
       <div>
         <h3 className="text-lg font-bold text-slate-900">System Permissions</h3>
         <p className="text-sm text-slate-500">Administrative capabilities, independent of which Modules this Admin may teach.</p>

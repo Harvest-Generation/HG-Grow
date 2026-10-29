@@ -13,7 +13,7 @@ export const dynamic = 'force-dynamic'
 
 function SessionList({ title, sessions, empty }: { title: string; sessions: SessionSummary[]; empty: string }) {
   return (
-    <section className="rounded-2xl border bg-white shadow-sm overflow-hidden">
+    <section className="rounded-xl border bg-white overflow-hidden">
       <h2 className="px-6 py-4 border-b text-lg font-bold text-slate-800">{title}</h2>
       {sessions.length === 0 ? <p className="px-6 py-8 text-sm text-slate-500">{empty}</p> : (
         <ul className="divide-y">
@@ -60,47 +60,47 @@ export default async function AdminDashboardPage() {
   const scope = isSuperAdmin(user.role) ? 'All sessions' : 'Your sessions'
 
   return (
-    <div className="space-y-8 pb-20">
+    <div className="space-y-8 pb-12">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b pb-6">
         <div>
-          <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight text-slate-800">Dashboard</h1>
+          <h1 className="text-3xl md:text-4xl font-semibold tracking-tight text-slate-800">Dashboard</h1>
           <p className="text-slate-500 mt-2">Welcome back{user.fullName ? `, ${user.fullName}` : ''}.</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {canHost && (
-            <Link href="/admin/sessions" className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-5 py-2.5 text-sm font-bold text-white hover:bg-slate-800 whitespace-nowrap">
+            <Link href="/admin/sessions" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90 whitespace-nowrap">
               <Plus className="w-4 h-4" aria-hidden="true" />Host a Session
             </Link>
           )}
-          <Link href="/admin/sessions" className="inline-flex items-center gap-2 rounded-full border px-5 py-2.5 text-sm font-semibold hover:bg-slate-50 whitespace-nowrap">
+          <Link href="/admin/sessions" className="inline-flex min-h-11 items-center gap-2 rounded-lg border px-5 py-2 text-sm font-semibold hover:bg-slate-50 whitespace-nowrap">
             {scope}<ArrowRight className="w-4 h-4" aria-hidden="true" />
           </Link>
         </div>
       </div>
 
-      <section aria-label="Your teaching" className="grid gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border bg-white p-5 shadow-sm">
-          <CalendarCheck className="w-5 h-5 text-indigo-600" aria-hidden="true" />
-          <p className="mt-3 text-xs font-bold uppercase tracking-wider text-slate-500">Sessions you teach</p>
-          <p className="text-3xl font-extrabold text-slate-900 tabular-nums">{taught.length}</p>
+      <section aria-label="Your teaching" className="grid gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-3">
+        <div className="bg-card p-6">
+          <CalendarCheck className="w-5 h-5 text-primary" aria-hidden="true" />
+          <p className="mt-3 text-sm font-medium text-slate-600">Sessions you teach</p>
+          <p className="text-4xl font-semibold text-slate-900 tabular-nums">{taught.length}</p>
         </div>
-        <div className="rounded-2xl border bg-white p-5 shadow-sm">
-          <Users className="w-5 h-5 text-indigo-600" aria-hidden="true" />
-          <p className="mt-3 text-xs font-bold uppercase tracking-wider text-slate-500">Check-ins at your sessions</p>
-          <p className="text-3xl font-extrabold text-slate-900 tabular-nums">{taught.reduce((sum, session) => sum + session.attendeeCount, 0)}</p>
+        <div className="bg-card p-5">
+          <Users className="w-5 h-5 text-primary" aria-hidden="true" />
+          <p className="mt-3 text-sm font-medium text-slate-600">Check-ins at your sessions</p>
+          <p className="text-2xl font-semibold text-slate-900 tabular-nums">{taught.reduce((sum, session) => sum + session.attendeeCount, 0)}</p>
         </div>
-        <div className="rounded-2xl border bg-white p-5 shadow-sm">
+        <div className="bg-card p-5">
           <CheckCircle2 className="w-5 h-5 text-emerald-600" aria-hidden="true" />
-          <p className="mt-3 text-xs font-bold uppercase tracking-wider text-slate-500">Completions granted</p>
-          <p className="text-3xl font-extrabold text-slate-900 tabular-nums">{taught.reduce((sum, session) => sum + session.completionCount, 0)}</p>
+          <p className="mt-3 text-sm font-medium text-slate-600">Completions granted</p>
+          <p className="text-2xl font-semibold text-slate-900 tabular-nums">{taught.reduce((sum, session) => sum + session.completionCount, 0)}</p>
         </div>
       </section>
 
       {analytics?.success && (
-        <section aria-label="Organization snapshot" className="rounded-2xl border bg-slate-50 p-5">
+        <section aria-label="Organization snapshot" className="rounded-xl border bg-slate-50 p-5">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-slate-600 flex items-center gap-2"><Activity className="w-4 h-4" aria-hidden="true" />Organization</h2>
-            <Link href="/admin/analytics" className="text-sm font-semibold text-indigo-600 hover:underline">Analytics</Link>
+            <h2 className="text-sm font-semibold text-slate-600 flex items-center gap-2"><Activity className="w-4 h-4" aria-hidden="true" />Organization</h2>
+            <Link href="/admin/analytics" className="text-sm font-semibold text-primary hover:underline">Analytics</Link>
           </div>
           <dl className="mt-3 grid grid-cols-2 md:grid-cols-4 gap-4">
             {[
@@ -109,7 +109,7 @@ export default async function AdminDashboardPage() {
               ['Completions this year', analytics.data.completionsThisYear],
               ['Published Modules', analytics.data.totalModules],
             ].map(([label, value]) => (
-              <div key={label}><dt className="text-xs text-slate-500">{label}</dt><dd className="text-2xl font-extrabold text-slate-900 tabular-nums">{value}</dd></div>
+              <div key={label}><dt className="text-xs text-slate-500">{label}</dt><dd className="text-2xl font-semibold text-slate-900 tabular-nums">{value}</dd></div>
             ))}
           </dl>
         </section>

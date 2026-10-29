@@ -2,7 +2,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 
 export default function LearnerLoading() {
   return (
-    <div className="space-y-32 max-w-5xl mx-auto animate-in fade-in duration-500">
+    <div className="space-y-32 max-w-5xl mx-auto">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-12 border-b border-slate-100 pb-12">
         <div className="space-y-4 max-w-xl">
           <Skeleton className="h-16 w-72" />

@@ -82,65 +82,65 @@ export function UploadPdfDialog({ moduleId, moduleTitle, currentVersion, open, o
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md bg-white border border-slate-100 rounded-none shadow-premium p-0 overflow-hidden font-sans">
-        <div className="bg-slate-50/50 p-8 border-b border-slate-100">
+      <DialogContent className="sm:max-w-md bg-white border border-slate-100 rounded-2xl shadow-overlay p-0 overflow-hidden font-sans">
+        <div className="bg-slate-50/50 p-6 border-b border-slate-100">
           <DialogHeader>
-            <DialogTitle className="text-2xl font-serif tracking-tight text-primary leading-none">Notes Update</DialogTitle>
-            <DialogDescription className="text-muted-foreground text-xs uppercase tracking-[0.2em] font-bold mt-3 leading-none">
+            <DialogTitle className="text-2xl font-semibold tracking-tight text-foreground leading-none">Notes Update</DialogTitle>
+            <DialogDescription className="text-muted-foreground text-xs font-semibold mt-3 leading-none">
               v{currentVersion} <span className="mx-2 opacity-20">→</span> v{currentVersion + 1}
             </DialogDescription>
           </DialogHeader>
         </div>
 
-        <div className="p-10 space-y-8">
+        <div className="p-6 space-y-6">
           <div className="space-y-1">
-            <p className="text-[9px] font-bold text-slate-300 uppercase tracking-[0.3em]">Active Study</p>
-            <p className="text-lg font-serif italic text-primary leading-none">{moduleTitle}</p>
+            <p className="text-xs font-semibold text-slate-600">Active Study</p>
+            <p className="text-lg font-semibold text-foreground leading-none">{moduleTitle}</p>
           </div>
 
-          <div 
+          <div
             className={cn(
-              "aspect-[4/3] border border-slate-100 transition-all duration-700 flex flex-col items-center justify-center text-center p-8 cursor-pointer group relative overflow-hidden bg-slate-50/30",
-              selectedFile ? "border-primary bg-white shadow-premium" : "hover:border-primary/50"
+              "aspect-[4/3] rounded-xl border border-border transition-colors duration-150 flex flex-col items-center justify-center text-center p-8 cursor-pointer group relative overflow-hidden bg-slate-50/30",
+              selectedFile ? "border-primary bg-white" : "hover:border-primary/50"
             )}
             onClick={() => fileInputRef.current?.click()}
           >
             <input type="file" accept="application/pdf" className="hidden" ref={fileInputRef} onChange={handleFileChange} placeholder="Select a PDF file" />
-            
+
             {selectedFile ? (
-              <div className="space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-700 relative z-10">
-                <div className="w-12 h-12 bg-primary text-primary-foreground flex items-center justify-center rounded-none mx-auto shadow-premium">
+              <div className="space-y-4 relative z-10">
+                <div className="w-12 h-12 bg-primary text-primary-foreground flex items-center justify-center rounded-lg mx-auto">
                   <Check className="w-6 h-6" strokeWidth={2} />
                 </div>
                 <div className="space-y-1 px-4">
-                  <p className="text-[11px] font-serif font-medium text-primary truncate max-w-[180px] mx-auto uppercase tracking-widest">{selectedFile.name}</p>
-                  <p className="text-[9px] text-muted-foreground font-bold uppercase tracking-[0.2em] mt-2">Verified notes</p>
+                  <p className="text-xs font-medium text-primary truncate max-w-[180px] mx-auto">{selectedFile.name}</p>
+                  <p className="text-xs text-muted-foreground font-medium mt-2">Verified notes</p>
                 </div>
               </div>
             ) : (
               <div className="space-y-6 relative z-10">
-                <div className="w-12 h-12 bg-white border border-slate-100 text-slate-300 flex items-center justify-center rounded-none mx-auto transition-all group-hover:bg-primary group-hover:text-white">
+                <div className="w-12 h-12 bg-white border border-slate-100 text-slate-500 flex items-center justify-center rounded-lg mx-auto transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
                   <Upload className="w-5 h-5" strokeWidth={1.5} />
                 </div>
                 <div className="space-y-2">
-                  <p className="text-[10px] font-bold text-primary uppercase tracking-[0.3em]">Select PDF</p>
-                  <p className="text-[9px] text-slate-300 font-bold uppercase tracking-[0.15em]">Maximum size 20MB</p>
+                  <p className="text-xs font-semibold text-primary">Select PDF</p>
+                  <p className="text-xs text-slate-600 font-medium">Maximum size 20MB</p>
                 </div>
               </div>
             )}
-            <div className="absolute inset-0 opacity-[0.02] pointer-events-none bg-dot-pattern" />
+            <div className="hidden" />
           </div>
 
           <div className="flex gap-2 w-full pt-2">
             <button
               onClick={() => setLanguage('en')}
-              className={cn("flex-1 h-10 text-xs font-bold uppercase tracking-widest border transition-colors rounded-none", language === 'en' ? 'bg-primary text-primary-foreground border-primary' : 'bg-transparent text-slate-500 border-slate-200 hover:border-slate-300')}
+              className={cn("flex-1 h-11 text-xs font-semibold border transition-colors rounded-lg", language === 'en' ? 'bg-primary text-primary-foreground border-primary' : 'bg-transparent text-slate-500 border-slate-200 hover:border-slate-300')}
             >
               English
             </button>
             <button
               onClick={() => setLanguage('zh')}
-              className={cn("flex-1 h-10 text-xs font-bold uppercase tracking-widest border transition-colors rounded-none", language === 'zh' ? 'bg-primary text-primary-foreground border-primary' : 'bg-transparent text-slate-500 border-slate-200 hover:border-slate-300')}
+              className={cn("flex-1 h-11 text-xs font-semibold border transition-colors rounded-lg", language === 'zh' ? 'bg-primary text-primary-foreground border-primary' : 'bg-transparent text-slate-500 border-slate-200 hover:border-slate-300')}
             >
               Chinese
             </button>
@@ -150,7 +150,7 @@ export function UploadPdfDialog({ moduleId, moduleTitle, currentVersion, open, o
             <Button
               onClick={handleUpload}
               disabled={!selectedFile || isPending}
-              className="w-full rounded-none h-14 bg-primary hover:opacity-90 text-primary-foreground text-[10px] font-bold uppercase tracking-[0.4em] transition-all shadow-premium disabled:opacity-30 disabled:translate-y-0"
+              className="w-full rounded-lg h-11 bg-primary hover:bg-primary/90 text-primary-foreground text-sm font-semibold transition-colors disabled:opacity-30 disabled:translate-y-0"
             >
               {isPending ? (
                 <>
@@ -164,7 +164,7 @@ export function UploadPdfDialog({ moduleId, moduleTitle, currentVersion, open, o
             <button
               onClick={() => { setSelectedFile(null); onOpenChange(false); }}
               disabled={isPending}
-              className="text-[9px] font-bold text-slate-300 hover:text-primary uppercase tracking-[0.4em] transition-colors py-2"
+              className="text-xs font-semibold text-slate-600 hover:text-primary transition-colors py-2"
             >
               Cancel Transaction
             </button>

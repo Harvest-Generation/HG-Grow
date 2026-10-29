@@ -82,7 +82,7 @@ export function SessionDetailsClient({ session, currentUserId, viewerIsSuperAdmi
         </Link>
         <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
           <div className="flex items-start gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 shadow-sm shrink-0">
+            <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0">
               <Calendar className="w-6 h-6" />
             </div>
             <div className="space-y-2">
@@ -105,16 +105,16 @@ export function SessionDetailsClient({ session, currentUserId, viewerIsSuperAdmi
           <div className="flex flex-wrap gap-2">
             {session.canManage && !isClosed && (
               <>
-                <Button onClick={displayQr} disabled={isPending} className="rounded-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold">
+                <Button onClick={displayQr} disabled={isPending} className="rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold">
                   <QrCode className="w-4 h-4 mr-2" />Display QR
                 </Button>
-                <Button variant="outline" onClick={() => setIsEditOpen(true)} disabled={isPending} className="rounded-full">
+                <Button variant="outline" onClick={() => setIsEditOpen(true)} disabled={isPending} className="rounded-lg">
                   <Edit2 className="w-4 h-4 mr-2" />Edit
                 </Button>
-                <Button variant="outline" onClick={() => setConfirmClose('completed')} disabled={isPending} className="rounded-full">
+                <Button variant="outline" onClick={() => setConfirmClose('completed')} disabled={isPending} className="rounded-lg">
                   <Flag className="w-4 h-4 mr-2" />End Session
                 </Button>
-                <Button variant="outline" onClick={() => setConfirmClose('cancelled')} disabled={isPending} className="rounded-full text-rose-600 border-rose-200 hover:bg-rose-50">
+                <Button variant="outline" onClick={() => setConfirmClose('cancelled')} disabled={isPending} className="rounded-lg text-rose-600 border-rose-200 hover:bg-rose-50">
                   <Ban className="w-4 h-4 mr-2" />Cancel Session
                 </Button>
               </>
@@ -124,16 +124,16 @@ export function SessionDetailsClient({ session, currentUserId, viewerIsSuperAdmi
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <div className="bg-white border rounded-xl p-5 shadow-sm">
-          <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Attendees</p>
+        <div className="bg-white border rounded-xl p-5">
+          <p className="text-xs font-semibold text-slate-600">Attendees</p>
           <p className="text-3xl font-extrabold text-slate-900 mt-1 flex items-center gap-2"><Users className="w-6 h-6 text-indigo-500" />{session.attendeeCount}</p>
         </div>
-        <div className="bg-white border rounded-xl p-5 shadow-sm">
-          <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Completions from this session</p>
+        <div className="bg-white border rounded-xl p-5">
+          <p className="text-xs font-semibold text-slate-600">Completions from this session</p>
           <p className="text-3xl font-extrabold text-slate-900 mt-1 flex items-center gap-2"><CheckCircle2 className="w-6 h-6 text-emerald-500" />{session.completionCount}</p>
         </div>
-        <div className="bg-white border rounded-xl p-5 shadow-sm">
-          <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Check-in QR</p>
+        <div className="bg-white border rounded-xl p-5">
+          <p className="text-xs font-semibold text-slate-600">Check-in QR</p>
           <p className="text-lg font-bold text-slate-900 mt-2">{session.canManage ? QR_LABELS[qrState] : 'Managed by the session host'}</p>
           {session.canManage && session.qr && qrState === 'active' && (
             <div className="flex items-center justify-between gap-2 mt-1">
@@ -144,7 +144,7 @@ export function SessionDetailsClient({ session, currentUserId, viewerIsSuperAdmi
         </div>
       </div>
 
-      <div className="bg-white border rounded-xl shadow-sm overflow-hidden">
+      <div className="bg-white border rounded-xl overflow-hidden">
         <div className="px-6 py-5 border-b border-slate-100 bg-slate-50/50 flex justify-between items-center">
           <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
             <Users className="w-5 h-5 text-indigo-500" />

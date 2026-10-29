@@ -157,14 +157,14 @@ export function PdfViewer({ enPath, zhPath, moduleId, moduleTitle, allowDownload
         <FileWarning className="w-8 h-8 text-red-400" />
         <div className="space-y-1">
           <h4 className="font-medium text-red-900">Study material unavailable</h4>
-          <p className="text-xs text-red-500/70 italic">{error}</p>
+          <p className="text-xs text-red-700">{error}</p>
         </div>
       </div>
     )
   }
 
   return (
-    <div id="pdf-container" className="flex flex-col space-y-8 animate-in fade-in duration-700">
+    <div id="pdf-container" className="flex flex-col space-y-8">
       {/* Header / Actions */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-4 md:pb-6 min-h-[60px]">
         <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
@@ -180,14 +180,14 @@ export function PdfViewer({ enPath, zhPath, moduleId, moduleTitle, allowDownload
                <button
                  onClick={() => setLanguage('en')}
                  disabled={!enPath}
-                 className={cn("px-3 py-1 text-xs font-bold uppercase tracking-widest rounded-md transition-colors", language === 'en' ? 'bg-white text-primary shadow-sm' : 'text-slate-500 hover:text-slate-600', !enPath && 'opacity-30 cursor-not-allowed')}
+                 className={cn("touch-target-44 px-3 py-1 text-xs font-semibold rounded-md transition-colors", language === 'en' ? 'bg-white text-primary' : 'text-slate-500 hover:text-slate-600', !enPath && 'opacity-30 cursor-not-allowed')}
                >
                  EN
                </button>
                <button
                  onClick={() => setLanguage('zh')}
                  disabled={!zhPath}
-                 className={cn("px-3 py-1 text-xs font-bold uppercase tracking-widest rounded-md transition-colors", language === 'zh' ? 'bg-white text-primary shadow-sm' : 'text-slate-500 hover:text-slate-600', !zhPath && 'opacity-30 cursor-not-allowed')}
+                 className={cn("touch-target-44 px-3 py-1 text-xs font-semibold rounded-md transition-colors", language === 'zh' ? 'bg-white text-primary' : 'text-slate-500 hover:text-slate-600', !zhPath && 'opacity-30 cursor-not-allowed')}
                >
                  中文
                </button>
@@ -196,11 +196,11 @@ export function PdfViewer({ enPath, zhPath, moduleId, moduleTitle, allowDownload
         </div>
         
         <div className="flex items-center gap-4">
-          <div className={cn("flex items-center gap-2 sm:mr-4 transition-opacity", numPages ? "opacity-100" : "opacity-0 pointer-events-none")}>
+          <div className={cn("flex items-center gap-3 sm:mr-4 transition-opacity", numPages ? "opacity-100" : "opacity-0 pointer-events-none")}>
             <Button
               variant="outline"
               size="icon"
-              className="h-8 w-8"
+              className="h-8 w-8 touch-target-44"
               onClick={() => changePage(-1)}
               disabled={pageNumber <= 1}
             >
@@ -209,7 +209,7 @@ export function PdfViewer({ enPath, zhPath, moduleId, moduleTitle, allowDownload
             <Button
               variant="outline"
               size="icon"
-              className="h-8 w-8"
+              className="h-8 w-8 touch-target-44"
               onClick={() => changePage(1)}
               disabled={!numPages || pageNumber >= numPages}
             >
@@ -222,7 +222,7 @@ export function PdfViewer({ enPath, zhPath, moduleId, moduleTitle, allowDownload
               variant="outline" 
               onClick={processAdminDownload}
               disabled={isDownloading}
-              className={cn("h-9 px-4 transition-all", (!url || isDownloading) && "opacity-0 pointer-events-none hidden sm:inline-flex")}
+              className={cn("h-11 sm:h-9 px-4 transition-opacity", (!url || isDownloading) && "opacity-0 pointer-events-none hidden sm:inline-flex")}
             >
               {isDownloading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Download className="w-4 h-4 mr-2" />} 
               {isDownloading ? 'Downloading...' : 'Download PDF'}
@@ -232,7 +232,7 @@ export function PdfViewer({ enPath, zhPath, moduleId, moduleTitle, allowDownload
               variant="outline" 
               onClick={() => processDownload()}
               disabled={isDownloading}
-              className={cn("h-9 px-4 transition-all", (!url || isDownloading) && "opacity-0 pointer-events-none hidden sm:inline-flex")}
+              className={cn("h-11 sm:h-9 px-4 transition-opacity", (!url || isDownloading) && "opacity-0 pointer-events-none hidden sm:inline-flex")}
             >
               {isDownloading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Download className="w-4 h-4 mr-2" />} 
               {isDownloading ? 'Downloading...' : 'Download PDF'}
@@ -242,7 +242,7 @@ export function PdfViewer({ enPath, zhPath, moduleId, moduleTitle, allowDownload
       </div>
 
       {/* PDF Viewport */}
-      <div id="pdf-viewport" className="relative flex flex-col items-center bg-slate-50/50 p-4 md:p-8 border border-slate-100 shadow-inner group min-h-[400px] w-full overflow-hidden rounded-xl md:rounded-2xl">
+      <div id="pdf-viewport" className="relative flex flex-col items-center bg-slate-50/50 p-4 md:p-8 border border-border group min-h-[400px] w-full overflow-hidden rounded-xl">
         {loadingUrl ? (
           <div className="p-20 text-center flex flex-col items-center justify-center space-y-4 my-auto h-full">
             <Loader2 className="w-8 h-8 text-muted-foreground animate-spin" />
@@ -261,7 +261,7 @@ export function PdfViewer({ enPath, zhPath, moduleId, moduleTitle, allowDownload
             className="flex flex-col items-center gap-8 w-full max-w-full"
           >
             {numPages && (
-              <div className="shadow-2xl ring-1 ring-slate-900/5 bg-white relative max-w-full overflow-hidden flex justify-center">
+              <div className="shadow-overlay bg-white relative max-w-full overflow-hidden flex justify-center">
                 <Page
                   pageNumber={pageNumber}
                   width={containerWidth || 300}

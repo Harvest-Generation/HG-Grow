@@ -41,11 +41,11 @@ export function RoleSelector({ userId, currentRole }: RoleSelectorProps) {
   return (
     <Select value={optimisticRole} onValueChange={onRoleChange} disabled={isPending}>
       <SelectTrigger
-        className="w-24 h-7 px-2 text-xs font-medium bg-transparent border-slate-200/60 focus:ring-1 focus:ring-slate-900 outline-none rounded-md border hover:bg-slate-50 capitalize"
+        className="w-32 data-[size=default]:h-9 rounded-lg border-border bg-background px-3 text-sm font-medium hover:bg-muted/50"
       >
         <SelectValue placeholder="Select Role" />
       </SelectTrigger>
-      <SelectContent className="bg-white border-slate-200 text-slate-900 rounded-md shadow-sm font-medium text-sm">
+      <SelectContent className="bg-white border-slate-200 text-slate-900 rounded-2xl shadow-overlay font-medium text-sm">
         <SelectItem value="user" className="focus:bg-slate-50 focus:text-slate-900 rounded-md cursor-pointer">Learner</SelectItem>
         <SelectItem value="admin" className="focus:bg-slate-50 focus:text-slate-900 rounded-md cursor-pointer">Admin</SelectItem>
         <SelectItem value="super_admin" className="focus:bg-slate-50 focus:text-slate-900 rounded-md cursor-pointer">Super Admin</SelectItem>

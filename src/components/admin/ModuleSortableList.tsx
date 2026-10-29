@@ -53,7 +53,7 @@ export function ModuleSortableList({ initialModules }: ModuleSortableListProps) 
   }, [initialModules])
 
   const filteredModules = modules.filter(m => {
-    const matchesSearch = m.title.toLowerCase().includes(search.toLowerCase()) || 
+    const matchesSearch = m.title.toLowerCase().includes(search.toLowerCase()) ||
                           (m.module_code?.toLowerCase().includes(search.toLowerCase()))
     const matchesCategory = categoryFilter === 'all' || m.category === categoryFilter
     return matchesSearch && matchesCategory
@@ -75,7 +75,7 @@ export function ModuleSortableList({ initialModules }: ModuleSortableListProps) 
     if (over && active.id !== over.id) {
       const oldIndex = modules.findIndex((m) => m.id === active.id)
       const newIndex = modules.findIndex((m) => m.id === over.id)
-      
+
       const newOrder = arrayMove(modules, oldIndex, newIndex)
       setModules(newOrder)
 
@@ -95,17 +95,17 @@ export function ModuleSortableList({ initialModules }: ModuleSortableListProps) 
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row items-center gap-4">
         <div className="relative flex-1 group w-full">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500 group-focus-within:text-blue-600 transition-colors" />
-          <Input 
-            placeholder="Search curriculum..." 
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500 group-focus-within:text-primary transition-colors" />
+          <Input
+            placeholder="Search curriculum..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-11 h-12 w-full lg:w-[450px] rounded-md text-base shadow-sm border-slate-200 focus-visible:ring-blue-500 transition-all" 
+            className="pl-11 h-11 w-full lg:w-[450px] rounded-lg text-base border-border focus-visible:ring-primary/30 transition-colors"
           />
         </div>
         <div className="w-full md:w-[220px]">
           <Select value={categoryFilter} onValueChange={(val) => setCategoryFilter(val || 'all')}>
-            <SelectTrigger className="h-12 px-4 rounded-md text-base font-medium shadow-sm border-slate-200 bg-white hover:bg-slate-50 transition-colors focus:ring-blue-500 capitalize">
+            <SelectTrigger className="h-11 px-4 rounded-lg text-base font-medium border-border bg-white hover:bg-slate-50 transition-colors focus:ring-primary/30 capitalize">
               <SelectValue placeholder="Filter category" />
             </SelectTrigger>
             <SelectContent className="rounded-md border-slate-200 shadow-lg">
@@ -118,7 +118,7 @@ export function ModuleSortableList({ initialModules }: ModuleSortableListProps) 
         </div>
       </div>
 
-      <div className="bg-white border rounded-xl shadow-sm overflow-hidden">
+      <div className="bg-white border rounded-xl overflow-hidden">
       {/* Refined Gallery Header */}
       <div className="bg-slate-50 border-b px-6 py-4 grid grid-cols-[40px_1fr_100px_80px] md:grid-cols-[60px_1fr_140px_140px_100px_80px] gap-4 items-center">
         <div className="text-xs font-semibold text-muted-foreground">Order</div>
@@ -146,11 +146,11 @@ export function ModuleSortableList({ initialModules }: ModuleSortableListProps) 
               </div>
             ) : (
               filteredModules.map((module, idx) => (
-                <SortableItem 
-                  key={module.id} 
-                  module={module} 
-                  index={modules.findIndex(m => m.id === module.id) + 1} 
-                  onDelete={(id) => setModules(prev => prev.filter(m => m.id !== id))} 
+                <SortableItem
+                  key={module.id}
+                  module={module}
+                  index={modules.findIndex(m => m.id === module.id) + 1}
+                  onDelete={(id) => setModules(prev => prev.filter(m => m.id !== id))}
                 />
               ))
             )}
@@ -184,25 +184,25 @@ function SortableItem({ module, index, onDelete }: { module: Module; index: numb
     : 0
 
   return (
-    <div 
-      ref={setNodeRef} 
-      style={style} 
+    <div
+      ref={setNodeRef}
+      style={style}
       className={cn(
         "grid grid-cols-[40px_1fr_100px_80px] md:grid-cols-[60px_1fr_140px_140px_100px_80px] gap-4 px-6 py-4 items-center hover:bg-slate-50 transition-colors bg-white group",
         isDragging && "shadow-md border-y border-slate-200 z-10"
       )}
     >
       <div className="flex items-center gap-4">
-        <button 
+        <button
           className="cursor-grab active:cursor-grabbing text-slate-200 hover:text-primary transition-colors focus:outline-none"
-          {...attributes} 
+          {...attributes}
           {...listeners}
         >
           <GripVertical className="w-4 h-4" />
         </button>
         <span className="text-sm font-medium text-muted-foreground">{index}</span>
       </div>
-      
+
       <div className="min-w-0">
         <p className="font-medium text-sm flex items-center gap-2">
           {module.module_code && (
@@ -239,11 +239,11 @@ function SortableItem({ module, index, onDelete }: { module: Module; index: numb
       </div>
 
       <div className="text-right">
-        <ModuleRowActions 
-          moduleId={module.id} 
+        <ModuleRowActions
+          moduleId={module.id}
           moduleTitle={module.title}
           currentVersion={latestVersion}
-          onDeleted={() => onDelete(module.id)} 
+          onDeleted={() => onDelete(module.id)}
         />
       </div>
     </div>

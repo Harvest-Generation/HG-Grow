@@ -23,7 +23,7 @@ export function DeleteUserButton({ userId, userName }: DeleteUserButtonProps) {
         toast.error(result.error)
         return
       }
-      
+
       toast.success('User deleted successfully')
       setOpen(false)
     })
@@ -31,9 +31,9 @@ export function DeleteUserButton({ userId, userName }: DeleteUserButtonProps) {
 
   return (
     <>
-      <Button 
-        variant="ghost" 
-        size="icon" 
+      <Button
+        variant="ghost"
+        size="icon"
         onClick={() => setOpen(true)}
         className="text-slate-400 hover:text-red-600 hover:bg-red-50"
         title="Delete User"
@@ -42,7 +42,7 @@ export function DeleteUserButton({ userId, userName }: DeleteUserButtonProps) {
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-md bg-white p-0 overflow-hidden rounded-2xl shadow-xl border-slate-100">
+        <DialogContent className="sm:max-w-md bg-white p-0 overflow-hidden rounded-2xl shadow-overlay border-slate-100">
           <div className="p-6 bg-red-50/50 border-b border-red-100 flex items-center gap-4">
             <div className="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center shrink-0">
               <AlertTriangle className="w-6 h-6" />
@@ -54,7 +54,7 @@ export function DeleteUserButton({ userId, userName }: DeleteUserButtonProps) {
               </DialogDescription>
             </div>
           </div>
-          
+
           <div className="p-6">
             <p className="text-slate-700">
               This action will mark <span className="font-semibold text-slate-900">{userName}</span> as deleted and deactivate their account. They will no longer be able to log in or access the system.
@@ -62,21 +62,21 @@ export function DeleteUserButton({ userId, userName }: DeleteUserButtonProps) {
           </div>
 
           <DialogFooter className="p-6 pt-0 sm:justify-end gap-2">
-            <Button 
-              type="button" 
-              variant="outline" 
+            <Button
+              type="button"
+              variant="outline"
               onClick={() => setOpen(false)}
               disabled={isPending}
-              className="rounded-full font-medium"
+              className="rounded-lg font-medium"
             >
               Cancel
             </Button>
-            <Button 
-              type="button" 
-              variant="destructive" 
+            <Button
+              type="button"
+              variant="destructive"
               onClick={handleDelete}
               disabled={isPending}
-              className="rounded-full font-bold bg-red-600 hover:bg-red-700 text-white"
+              className="rounded-lg font-semibold bg-destructive hover:bg-destructive/90 text-white"
             >
               {isPending ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Trash2 className="w-4 h-4 mr-2" />}
               Delete Account

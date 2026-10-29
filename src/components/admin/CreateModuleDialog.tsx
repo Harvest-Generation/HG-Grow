@@ -129,16 +129,16 @@ export function CreateModuleDialog({ parentId }: { parentId?: string }) {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
         render={
-          <Button className="h-10 px-4">
+          <Button className="h-11 px-4">
             <Plus className="w-4 h-4 mr-2" />
             {parentId ? 'Add Module' : 'Create Track'}
           </Button>
         }
       />
-      <DialogContent className="sm:max-w-4xl p-0 overflow-hidden rounded-xl">
+      <DialogContent className="sm:max-w-4xl p-0 overflow-hidden rounded-2xl shadow-overlay">
         <div className="flex flex-col lg:flex-row h-full">
           {/* Form Side */}
-          <div className="flex-1 p-6 lg:p-10">
+          <div className="flex-1 p-6 lg:p-8">
             <DialogHeader className="mb-8">
               <DialogTitle className="text-2xl font-bold">{parentId ? 'Add Module' : 'Create Track'}</DialogTitle>
               <DialogDescription className="text-muted-foreground text-sm mt-2">
@@ -147,7 +147,7 @@ export function CreateModuleDialog({ parentId }: { parentId?: string }) {
             </DialogHeader>
 
             <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-12">
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
                 <div className="grid grid-cols-2 gap-6">
                   <FormField
                     control={form.control}
@@ -176,7 +176,7 @@ export function CreateModuleDialog({ parentId }: { parentId?: string }) {
                     )}
                   />
                 </div>
-                
+
                 <div className="grid grid-cols-2 gap-6">
                   <FormField
                     control={form.control}
@@ -219,8 +219,8 @@ export function CreateModuleDialog({ parentId }: { parentId?: string }) {
                     <FormItem>
                       <FormLabel>Description</FormLabel>
                       <FormControl>
-                        <textarea 
-                          className="flex min-h-[100px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 resize-none"
+                        <textarea
+                          className="flex min-h-[100px] w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 resize-none"
                           placeholder="Enter description..."
                           {...field}
                         />
@@ -234,14 +234,14 @@ export function CreateModuleDialog({ parentId }: { parentId?: string }) {
           </div>
 
           {/* Sidebar: Upload & Actions */}
-          <div className="w-full lg:w-96 bg-slate-50 p-6 lg:p-10 border-l flex flex-col">
+          <div className="w-full lg:w-96 bg-slate-50 p-6 lg:p-8 border-l flex flex-col">
             <div className="flex-1 space-y-6">
               <div className="space-y-2">
                 <h4 className="text-sm font-semibold">PDF Document</h4>
                 <p className="text-xs text-muted-foreground">Upload the study material (optional).</p>
               </div>
 
-              <div 
+              <div
                 className={cn(
                   "aspect-[3/4] border-2 border-dashed rounded-lg transition-colors flex flex-col items-center justify-center text-center p-6 cursor-pointer bg-white hover:bg-slate-50",
                   selectedFile ? "border-primary" : "border-slate-200"
@@ -249,17 +249,17 @@ export function CreateModuleDialog({ parentId }: { parentId?: string }) {
                 onClick={() => fileInputRef.current?.click()}
               >
                 <input type="file" accept="application/pdf" className="hidden" ref={fileInputRef} onChange={handleFileChange} placeholder="Upload PDF" />
-                
+
                 {selectedFile ? (
                   <div className="space-y-4">
-                    <div className="w-12 h-12 bg-primary/10 text-primary flex items-center justify-center rounded-full mx-auto">
+                    <div className="w-12 h-12 bg-primary/10 text-primary flex items-center justify-center rounded-lg mx-auto">
                       <Check className="w-6 h-6" />
                     </div>
                     <div className="space-y-1">
                       <p className="text-sm font-medium text-primary truncate max-w-[150px] mx-auto">{selectedFile.name}</p>
                     </div>
-                    <Button 
-                      type="button" 
+                    <Button
+                      type="button"
                       variant="ghost"
                       size="sm"
                       className="text-muted-foreground hover:text-red-500 mt-4"
@@ -270,7 +270,7 @@ export function CreateModuleDialog({ parentId }: { parentId?: string }) {
                   </div>
                 ) : (
                   <div className="space-y-4">
-                    <div className="w-12 h-12 bg-slate-100 text-muted-foreground flex items-center justify-center rounded-full mx-auto">
+                    <div className="w-12 h-12 bg-slate-100 text-muted-foreground flex items-center justify-center rounded-lg mx-auto">
                       <Upload className="w-5 h-5" />
                     </div>
                     <div className="space-y-1">
@@ -284,7 +284,7 @@ export function CreateModuleDialog({ parentId }: { parentId?: string }) {
 
             {/* Action Buttons */}
             <div className="space-y-4 mt-8 pt-8 border-t border-slate-200">
-              <Button 
+              <Button
                 onClick={form.handleSubmit(onSubmit)}
                 disabled={isPending || (!!parentId && !selectedFile)}
                 className="w-full h-10"
@@ -298,8 +298,8 @@ export function CreateModuleDialog({ parentId }: { parentId?: string }) {
                   parentId ? 'Create Module' : 'Create Track'
                 )}
               </Button>
-              <Button 
-                type="button" 
+              <Button
+                type="button"
                 variant="ghost"
                 onClick={() => setOpen(false)}
                 className="w-full"

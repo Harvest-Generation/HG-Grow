@@ -66,11 +66,11 @@ export function ProfileSettingsForm({ initialData }: ProfileSettingsFormProps) {
   }
 
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-10 max-w-2xl">
+    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8 max-w-2xl">
       {/* Avatar Section */}
-      <div className="flex items-center gap-8 bg-slate-50 p-6 rounded-xl border">
+      <div className="flex items-center gap-6 bg-muted/50 p-6 rounded-xl">
         <div className="relative group">
-          <div className="w-24 h-24 rounded-full overflow-hidden bg-slate-100 border-4 border-white shadow-md flex items-center justify-center">
+          <div className="w-24 h-24 rounded-full overflow-hidden bg-slate-100 border border-border flex items-center justify-center">
             {avatarUrl ? (
               <Image
                 src={avatarUrl}
@@ -84,7 +84,7 @@ export function ProfileSettingsForm({ initialData }: ProfileSettingsFormProps) {
               <User className="w-10 h-10 text-slate-500" />
             )}
           </div>
-          <label className="absolute bottom-0 right-0 w-8 h-8 bg-blue-600 text-white rounded-full flex items-center justify-center shadow-md hover:bg-blue-700 transition-colors cursor-pointer">
+          <label className="absolute bottom-0 right-0 touch-target-44 w-8 h-8 bg-primary text-primary-foreground rounded-full flex items-center justify-center hover:bg-primary/90 transition-colors cursor-pointer">
             <Camera className="w-4 h-4" />
             <input 
               type="file" 
@@ -107,10 +107,10 @@ export function ProfileSettingsForm({ initialData }: ProfileSettingsFormProps) {
         
         <div className="space-y-4">
           <div>
-            <label className="block text-sm font-bold text-slate-700 mb-1.5 uppercase tracking-widest text-[10px]">Full Name</label>
+            <label className="block text-sm font-bold text-slate-700 mb-1.5">Full Name</label>
             <input
               {...form.register('fullName')}
-              className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all bg-slate-50"
+              className="w-full h-11 px-4 rounded-lg border border-border focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors bg-white"
               placeholder="Your full name"
             />
             {form.formState.errors.fullName && (
@@ -119,10 +119,10 @@ export function ProfileSettingsForm({ initialData }: ProfileSettingsFormProps) {
           </div>
 
           <div>
-            <label className="block text-sm font-bold text-slate-700 mb-1.5 uppercase tracking-widest text-[10px]">Phone Number</label>
+            <label className="block text-sm font-bold text-slate-700 mb-1.5">Phone Number</label>
             <input
               {...form.register('phone')}
-              className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all bg-slate-50"
+              className="w-full h-11 px-4 rounded-lg border border-border focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors bg-white"
               placeholder="+6012-3456789"
             />
             {form.formState.errors.phone && (
@@ -138,7 +138,7 @@ export function ProfileSettingsForm({ initialData }: ProfileSettingsFormProps) {
         <Button 
           type="submit" 
           disabled={isPending || !form.formState.isDirty}
-          className="h-12 px-8 rounded-full text-sm font-bold shadow-md"
+          className="h-11 px-8 rounded-lg text-sm font-semibold"
         >
           {isPending ? (
             <Loader2 className="w-4 h-4 mr-2 animate-spin" />
