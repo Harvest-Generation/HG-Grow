@@ -129,7 +129,7 @@ export function SessionQrDisplay({ session, issued, onClose, onRegenerate, onRev
 
         {state === 'active' ? (
           <>
-            <div className="bg-white p-4 sm:p-8 rounded-3xl shadow-2xl">
+            <div className="bg-white p-4 sm:p-8 rounded-xl shadow-overlay">
               <QRCode value={url} size={512} className="w-[min(64vw,44vh)] sm:w-[min(70vw,60vh)] h-auto" />
             </div>
             <div className="space-y-1">
@@ -139,19 +139,19 @@ export function SessionQrDisplay({ session, issued, onClose, onRegenerate, onRev
               </p>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-2">
-              <Button variant="ghost" onClick={copyLink} className="h-10 rounded-full border border-white/20 px-4 text-white hover:bg-white/10 hover:text-white">
+              <Button variant="ghost" onClick={copyLink} className="h-11 rounded-lg border border-white/20 px-4 text-white hover:bg-white/10 hover:text-white">
                 {copied ? <Check className="w-4 h-4 mr-2 text-emerald-300" /> : <Copy className="w-4 h-4 mr-2" />}
                 {copied ? 'Copied' : 'Copy link'}
               </Button>
               {canShare && (
-                <Button onClick={shareLink} className="h-10 rounded-full bg-white px-4 text-slate-900 hover:bg-slate-200">
+                <Button onClick={shareLink} className="h-11 rounded-lg bg-white px-4 text-slate-900 hover:bg-slate-200">
                   <Share2 className="w-4 h-4 mr-2" />Share
                 </Button>
               )}
             </div>
           </>
         ) : (
-          <div className="max-w-md space-y-3 bg-white/5 border border-white/10 rounded-3xl p-10">
+          <div className="max-w-md space-y-3 bg-white/5 border border-white/10 rounded-2xl p-6">
             <p className="text-3xl font-bold">{STATE_COPY[state].title}</p>
             <p className="text-slate-300">{STATE_COPY[state].message}</p>
           </div>
