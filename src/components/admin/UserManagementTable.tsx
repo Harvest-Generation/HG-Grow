@@ -41,8 +41,8 @@ export function UserManagementTable({ initialUsers, canManageAdmins = false }: U
   })
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col gap-3 md:flex-row md:items-center">
+    <div className="space-y-6">
+      <div className="flex flex-col gap-4 md:flex-row md:items-center">
         <div className="group relative w-full min-w-0 flex-1">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500 group-focus-within:text-primary transition-colors" />
           <Input
@@ -78,15 +78,15 @@ export function UserManagementTable({ initialUsers, canManageAdmins = false }: U
       ) : (
         <div className="bg-white border rounded-xl overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="min-w-[880px] w-full text-left text-sm">
+            <table className="min-w-[1020px] w-full text-left text-sm leading-6">
               <thead className="bg-muted/30 border-b">
                 <tr>
-                  <th className="px-2 py-2 text-xs font-semibold text-slate-600">Name</th>
-                  <th className="px-2 py-2 text-xs font-semibold text-slate-600">Email</th>
-                  <th className="px-2 py-2 text-xs font-semibold text-slate-600">Role</th>
-                  <th className="px-2 py-2 text-xs font-semibold text-slate-600">Status</th>
-                  <th className="px-2 py-2 text-xs font-semibold text-slate-600">Joined</th>
-                  <th className="px-2 py-2 text-xs font-semibold text-slate-600 text-right">Actions</th>
+                  <th className="px-4 py-3 text-xs font-semibold text-slate-600">Name</th>
+                  <th className="px-4 py-3 text-xs font-semibold text-slate-600">Email</th>
+                  <th className="px-4 py-3 text-xs font-semibold text-slate-600">Role</th>
+                  <th className="px-4 py-3 text-xs font-semibold text-slate-600">Status</th>
+                  <th className="px-4 py-3 text-xs font-semibold text-slate-600">Joined</th>
+                  <th className="px-4 py-3 text-xs font-semibold text-slate-600 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -94,7 +94,7 @@ export function UserManagementTable({ initialUsers, canManageAdmins = false }: U
 
                   return (
                     <tr key={user.id} className="hover:bg-slate-50 transition-colors">
-                      <td className="min-w-[12rem] px-2 py-2">
+                      <td className="min-w-[12rem] px-4 py-3">
                         {canManageAdmins ? <Link
                           href={`/admin/users/${user.id}`}
                           className="font-semibold text-slate-900 text-sm hover:text-primary hover:underline transition-colors block text-left"
@@ -102,22 +102,24 @@ export function UserManagementTable({ initialUsers, canManageAdmins = false }: U
                           {user.full_name || '—'}
                         </Link> : <span className="font-semibold text-sm">{user.full_name || '—'}</span>}
                       </td>
-                      <td className="min-w-[14rem] px-2 py-2 text-sm text-slate-600">{user.email}</td>
-                      <td className="min-w-[9rem] px-2 py-2">
+                      <td className="min-w-[14rem] px-4 py-3 text-sm text-slate-600">{user.email}</td>
+                      <td className="min-w-[9rem] px-4 py-3">
                         {canManageAdmins ? <RoleSelector userId={user.id} currentRole={user.role as UserRole} /> : ROLE_LABELS[user.role as UserRole]}
                       </td>
-                      <td className="whitespace-nowrap px-2 py-2">
+                      <td className="whitespace-nowrap px-4 py-3">
                         <div className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 ${user.is_active ? 'bg-emerald-50 text-emerald-800' : 'bg-muted text-muted-foreground'}`}>
                           <span className={`w-2 h-2 rounded-full ${user.is_active ? 'bg-emerald-600' : 'bg-slate-500'}`} />
                           <span className="text-xs font-medium">{user.is_active ? 'Active' : 'Inactive'}</span>
                         </div>
                       </td>
-                      <td className="whitespace-nowrap px-2 py-2 text-sm text-slate-600">
+                      <td className="whitespace-nowrap px-4 py-3 text-sm text-slate-600">
                         {formatInAppZone(user.created_at, 'd MMM yyyy')}
                       </td>
-                      <td className="whitespace-nowrap px-2 py-2 text-right">
-                        {(canManageAdmins || user.role === 'user') && user.is_active && <SendSignInEmailButton userId={user.id} userName={user.full_name || user.email} />}
-                        {(canManageAdmins || user.role === 'user') && <DeleteUserButton userId={user.id} userName={user.full_name || user.email} />}
+                      <td className="whitespace-nowrap px-4 py-3 text-right">
+                        <div className="inline-flex items-center gap-1">
+                          {(canManageAdmins || user.role === 'user') && user.is_active && <SendSignInEmailButton userId={user.id} userName={user.full_name || user.email} />}
+                          {(canManageAdmins || user.role === 'user') && <DeleteUserButton userId={user.id} userName={user.full_name || user.email} />}
+                        </div>
                       </td>
                     </tr>
                   )

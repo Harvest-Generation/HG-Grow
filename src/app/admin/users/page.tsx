@@ -17,7 +17,7 @@ export default async function UsersPage() {
     .order('created_at', { ascending: false })
 
   return (
-    <div className="mx-auto max-w-7xl space-y-8 pb-12">
+    <div className="mx-auto max-w-7xl space-y-10 pb-12">
       <div className="flex flex-col justify-between gap-4 border-b pb-6 md:flex-row md:items-end">
         <div className="max-w-2xl">
           <h1 className="text-3xl font-semibold tracking-tight text-slate-800 md:text-4xl">

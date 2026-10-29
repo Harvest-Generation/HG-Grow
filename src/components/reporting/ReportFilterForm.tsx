@@ -20,8 +20,8 @@ export function ReportFilterForm({ filters, dates = {}, tracks, modules, teacher
   const years = Array.from({ length: 6 }, (_, index) => new Date().getUTCFullYear() - index)
   const trackTitle = new Map(tracks.map(track => [track.id, track.title]))
   return (
-    <form method="get" action={action} className="rounded-xl border border-border bg-card p-4 sm:p-5" aria-label="Report filters">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <form method="get" action={action} className="rounded-xl border border-border bg-card p-5 sm:p-6" aria-label="Report filters">
+      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
       <label className={labelClass}>Year
         <select name="year" defaultValue={filters.year} className={selectClass}>
           {years.map(year => <option key={year} value={year}>{year}</option>)}
@@ -69,7 +69,7 @@ export function ReportFilterForm({ filters, dates = {}, tracks, modules, teacher
         </label>
       )}
       </div>
-      <div className="mt-4 flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
+      <div className="mt-6 flex items-center justify-end gap-2 border-t border-slate-100 pt-5">
         <a href={action} className="inline-flex h-11 items-center rounded-lg px-4 text-sm font-medium text-slate-500 hover:bg-slate-50 hover:text-slate-800">Reset</a>
         <button type="submit" className="h-11 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary/90">Apply filters</button>
       </div>
