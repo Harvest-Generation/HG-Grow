@@ -30,12 +30,13 @@ export default function LandingPage() {
 
       <main className="relative flex flex-1">
         {/* Hero Section */}
-        <section className="w-full pt-20 pb-20 md:pt-32 md:pb-32 relative overflow-hidden flex items-center justify-center bg-background">
+        <section className="landing-hero relative flex w-full items-center justify-center overflow-hidden px-2 py-20 md:py-32">
           
           <div className="container px-6 mx-auto relative z-10 text-center">
             <div className="max-w-5xl mx-auto space-y-6">
-              <h1 className="text-5xl sm:text-6xl md:text-7xl font-bold tracking-tight leading-tight text-foreground">
-                Grow in <span className="text-foreground">the Word.</span>
+              <h1 className="mx-auto max-w-5xl text-foreground">
+                <span className="block text-[clamp(2.75rem,5vw,5rem)] font-semibold leading-[1.08] tracking-tight">Discipled to</span>{' '}
+                <span className="landing-script mt-1 block text-[clamp(3rem,7vw,6.5rem)] leading-[1.1] text-primary">make disciples</span>
               </h1>
               
               <p className="max-w-2xl mx-auto text-lg md:text-xl text-muted-foreground font-medium leading-relaxed">
