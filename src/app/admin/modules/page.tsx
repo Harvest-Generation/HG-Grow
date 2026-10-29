@@ -15,7 +15,7 @@ export default async function ModulesPage() {
   const modules = await getAllActiveModules()
 
   return (
-    <div className="space-y-8 max-w-7xl mx-auto pb-20 animate-in fade-in duration-700">
+    <div className="space-y-8 max-w-7xl mx-auto pb-20">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b pb-6">
         <div className="space-y-2 max-w-2xl">
           <h2 className="text-3xl font-bold tracking-tight">
