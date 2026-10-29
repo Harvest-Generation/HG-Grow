@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import Image from 'next/image'
-import { ArrowRight, BarChart3, FileText } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
@@ -19,9 +19,6 @@ export default function LandingPage() {
           </span>
         </Link>
         <nav className="ml-auto flex items-center gap-4 md:gap-8">
-          <Link className="text-sm font-medium text-slate-500 hover:text-slate-900 transition-colors hidden md:block tracking-wide" href="#features">
-            Features
-          </Link>
           <Link className="text-sm font-semibold text-slate-900 hover:text-slate-600 transition-colors hidden md:block tracking-wide" href="/login">
             Sign In
           </Link>
@@ -31,7 +28,7 @@ export default function LandingPage() {
         </nav>
       </header>
 
-      <main className="flex-1 relative">
+      <main className="relative flex flex-1">
         {/* Hero Section */}
         <section className="w-full pt-20 pb-20 md:pt-32 md:pb-32 relative overflow-hidden flex items-center justify-center bg-background">
           
@@ -45,41 +42,11 @@ export default function LandingPage() {
                 A discipleship platform for Harvest Generation Church. Manage modules, track progress, and support learners.
               </p>
               
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+              <div className="flex items-center justify-center pt-2">
                 <Link href="/login" className={cn(buttonVariants({ size: "lg" }), "h-11 px-8 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground text-base font-semibold group transition-colors")}>
                   Start Learning
                   <ArrowRight className="ml-2 h-5 w-5" />
                 </Link>
-                <Link href="#features" className={cn(buttonVariants({ size: "lg", variant: "outline" }), "h-11 px-8 rounded-lg border-border text-slate-900 hover:bg-slate-50 text-base font-semibold transition-colors")}>
-                  Learn More
-                </Link>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Features Section */}
-        <section id="features" className="w-full py-20 md:py-24 bg-muted/50">
-          <div className="container px-6 mx-auto">
-            <div className="text-center mb-12 max-w-3xl mx-auto">
-              <h2 className="text-4xl md:text-6xl font-bold tracking-tighter text-slate-900 mb-6">Equip the Church.</h2>
-              <p className="text-slate-500 text-xl font-medium tracking-tight">A simple environment for spiritual growth and learning.</p>
-            </div>
-            
-            <div className="grid gap-6 md:grid-cols-2 max-w-5xl mx-auto">
-              <div className="h-full">
-                <FeatureCard 
-                  icon={<FileText className="h-8 w-8" />}
-                  title="Study Notes"
-                  desc="Download PDF study materials for your enrolled modules."
-                />
-              </div>
-              <div className="h-full">
-                <FeatureCard 
-                  icon={<BarChart3 className="h-8 w-8" />}
-                  title="Track Progress"
-                  desc="Track your completed modules and progression."
-                />
               </div>
             </div>
           </div>
@@ -101,18 +68,3 @@ export default function LandingPage() {
     </div>
   )
 }
-
-function FeatureCard({ title, desc, icon }: { title: string, desc: string, icon: React.ReactNode }) {
-  return (
-    <div className="p-8 rounded-xl bg-white border border-border transition-colors group flex flex-col h-full">
-      <div className="h-12 w-12 rounded-lg bg-muted text-primary flex items-center justify-center mb-8 group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
-        <div>
-          {icon}
-        </div>
-      </div>
-      <h3 className="text-2xl font-bold tracking-tight text-slate-900 mb-4">{title}</h3>
-      <p className="text-slate-500 font-medium leading-relaxed text-lg">{desc}</p>
-    </div>
-  )
-}
-
