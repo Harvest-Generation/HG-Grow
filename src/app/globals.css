@@ -32,26 +32,51 @@
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
+  --color-status-success: var(--status-success);
+  --color-status-warning: var(--status-warning);
+  --color-status-danger: var(--destructive);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
   
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 8px);
+  /* Controls / cards / overlays use rounded-lg / xl / 2xl respectively. */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1rem;
+
+  /* A named rhythm complements Tailwind's existing numeric spacing scale. */
+  --spacing-group: var(--space-group);
+  --spacing-card: var(--space-card);
+  --spacing-section: var(--space-section);
+  --spacing-page: var(--space-page);
+
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1rem;
+  --text-body: 0.875rem;
+  --text-body--line-height: 1.375rem;
+  --text-card-title: 1.125rem;
+  --text-card-title--line-height: 1.5rem;
+  --text-section-title: 1.5rem;
+  --text-section-title--line-height: 2rem;
+  --text-page-title: 2.25rem;
+  --text-page-title--line-height: 2.625rem;
+
+  --shadow-none: none;
+  --shadow-subtle: 0 1px 2px rgb(0 0 0 / 0.06);
+  --shadow-overlay: 0 12px 28px -12px rgb(0 0 0 / 0.18), 0 4px 10px -4px rgb(0 0 0 / 0.08);
   
+  /* Legacy shadows remain while existing call sites still reference them. */
   --shadow-minimal: 0 1px 2px 0 rgb(0 0 0 / 0.05);
   --shadow-premium: 0 20px 25px -5px rgb(0 0 0 / 0.05), 0 8px 10px -6px rgb(0 0 0 / 0.01);
-  --shadow-glass: 0 8px 32px 0 rgba(31, 38, 135, 0.07);
 }
 
 :root {
-  /* High Contrast Professional Palette */
-  --background: oklch(0.98 0.005 260);
-  --foreground: oklch(0.15 0.01 260); /* Darker text for readability */
+  /* Neutral surfaces, one indigo action, and semantic status colors. */
+  --background: oklch(0.985 0.003 260);
+  --foreground: oklch(0.18 0.01 260);
   
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.15 0.01 260);
@@ -59,23 +84,31 @@
   --popover: oklch(1 0 0 / 0.98);
   --popover-foreground: oklch(0.15 0.01 260);
   
-  --primary: oklch(0.4 0.2 260); /* Deeper, richer Indigo */
+  --primary: oklch(0.4 0.2 260);
   --primary-foreground: oklch(0.99 0.01 260);
   
-  --secondary: oklch(0.96 0.01 260);
-  --secondary-foreground: oklch(0.25 0.02 260);
+  --secondary: oklch(0.96 0 0);
+  --secondary-foreground: oklch(0.25 0 0);
   
-  --muted: oklch(0.96 0.01 260);
-  --muted-foreground: oklch(0.45 0.01 260); /* Darker muted text */
+  --muted: oklch(0.96 0 0);
+  --muted-foreground: oklch(0.45 0 0);
   
-  --accent: oklch(0.96 0.01 260);
-  --accent-foreground: oklch(0.25 0.02 260);
+  --accent: oklch(0.96 0 0);
+  --accent-foreground: oklch(0.25 0 0);
   
+  --status-success: oklch(0.43 0.13 155);
+  --status-warning: oklch(0.45 0.11 75);
   --destructive: oklch(0.55 0.2 25);
-  --border: oklch(0.95 0.01 260);
-  --input: oklch(0.95 0.01 260);
-  --ring: oklch(0.45 0.2 260 / 0.15);
-  --radius: 1.5rem; /* Extremely soft, pill-like rounded corners */
+  --border: oklch(0.91 0 0);
+  --input: oklch(0.91 0 0);
+  --ring: oklch(0.4 0.2 260);
+  --radius: 0.75rem;
+
+  /* 8px within groups, 16px inside cards, 32px between sections, 48px for wide page margins. */
+  --space-group: 0.5rem;
+  --space-card: 1rem;
+  --space-section: 2rem;
+  --space-page: 3rem;
 }
 
 .dark {
@@ -128,13 +161,19 @@
   text-wrap: balance;
 }
 
-.shadow-bespoke {
-  box-shadow: 0 10px 40px -10px oklch(0.45 0.2 260 / 0.15);
-}
-
 @layer utilities {
-  .glass {
-    @apply bg-white/60 dark:bg-black/30 backdrop-blur-xl border border-white/20 dark:border-white/10 shadow-glass;
+  /* Expand touch hit areas while retaining compact visible controls. */
+  .touch-target-44 { position: relative; }
+  @media (pointer: coarse) {
+    .touch-target-44::before {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, 44px);
+      height: max(100%, 44px);
+      transform: translate(-50%, -50%);
+    }
   }
   .glass-panel {
     @apply bg-white/95 dark:bg-black/80 backdrop-blur-3xl border border-slate-200/60 dark:border-white/10 shadow-premium;
