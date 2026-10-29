@@ -69,16 +69,16 @@ export function CreateUserDialog({ canManageAdmins = false }: { canManageAdmins?
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogTrigger 
+      <DialogTrigger
         render={
-          <Button id="create-user-btn" className="flex items-center gap-2 h-10 px-4">
+          <Button id="create-user-btn" className="flex items-center gap-2 h-11 px-4">
             <UserPlus className="w-4 h-4" />
             Register Member
           </Button>
-        } 
+        }
       />
 
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-[425px] rounded-2xl shadow-overlay">
         <DialogHeader>
           <DialogTitle>Register Member</DialogTitle>
           <DialogDescription>
@@ -160,10 +160,10 @@ export function CreateUserDialog({ canManageAdmins = false }: { canManageAdmins?
             />
 
             <DialogFooter>
-              <Button variant="ghost" type="button" className="h-10 px-4" onClick={() => handleOpenChange(false)}>
+              <Button variant="ghost" type="button" className="h-11 px-4" onClick={() => handleOpenChange(false)}>
                 Cancel
               </Button>
-              <Button type="submit" className="h-10 px-4" disabled={isPending}>
+              <Button type="submit" className="h-11 px-4" disabled={isPending}>
                 {isPending ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin mr-2" />

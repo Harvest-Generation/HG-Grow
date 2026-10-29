@@ -71,7 +71,7 @@ export function ReportFilterForm({ filters, dates = {}, tracks, modules, teacher
       </div>
       <div className="mt-4 flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
         <a href={action} className="inline-flex h-10 items-center rounded-lg px-4 text-sm font-medium text-slate-500 hover:bg-slate-50 hover:text-slate-800">Reset</a>
-        <button type="submit" className="h-10 rounded-lg bg-slate-900 px-5 text-sm font-bold text-white hover:bg-slate-800">Apply filters</button>
+        <button type="submit" className="h-11 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary/90">Apply filters</button>
       </div>
     </form>
   )

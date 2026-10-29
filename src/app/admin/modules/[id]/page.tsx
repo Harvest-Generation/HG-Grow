@@ -53,7 +53,7 @@ export default async function ModuleDetailPage({ params }: { params: Promise<{ i
   }
 
   return (
-    <div className="max-w-6xl mx-auto space-y-24 pb-24">
+    <div className="max-w-6xl mx-auto space-y-8 pb-16">
       {/* Dynamic Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-12 border-b border-slate-100 pb-12">
         <div className="space-y-4 max-w-2xl">
@@ -96,7 +96,7 @@ export default async function ModuleDetailPage({ params }: { params: Promise<{ i
 
         {isCurriculum && (
           <TabsContent value="lessons" className="mt-0 outline-none">
-            <div className="bg-white border rounded-xl shadow-sm p-6 md:p-8">
+            <div className="bg-white border rounded-xl p-6 md:p-8">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8 border-b pb-6">
                 <h3 className="text-xl font-semibold">Modules</h3>
                 <CreateModuleDialog parentId={module.id} />
@@ -119,7 +119,7 @@ export default async function ModuleDetailPage({ params }: { params: Promise<{ i
         )}
 
         <TabsContent value="preview" className="mt-0 outline-none">
-          <div className="bg-white border rounded-xl shadow-sm p-6 md:p-10 relative overflow-hidden">
+          <div className="bg-white border rounded-xl p-6 md:p-8 relative overflow-hidden">
             {(enVersion || zhVersion) ? (
               <PdfViewerWrapper enPath={enVersion?.storage_path} zhPath={zhVersion?.storage_path} moduleId={module.id} moduleTitle={module.title} allowDownload={true} />
             ) : (
@@ -133,7 +133,7 @@ export default async function ModuleDetailPage({ params }: { params: Promise<{ i
         <TabsContent value="settings" className="mt-0 outline-none">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
             <div className="lg:col-span-8">
-               <div className="bg-white border rounded-xl shadow-sm p-6 md:p-8">
+               <div className="bg-white border rounded-xl p-6 md:p-8">
                   <div className="mb-8 border-b pb-6">
                      <h3 className="text-xl font-semibold">Module Settings</h3>
                   </div>
@@ -141,7 +141,7 @@ export default async function ModuleDetailPage({ params }: { params: Promise<{ i
                </div>
             </div>
             <div className="lg:col-span-4 space-y-8">
-               <div className="p-6 bg-slate-50 border rounded-xl shadow-sm">
+               <div className="p-6 bg-slate-50 border rounded-xl">
                   <h4 className="text-sm font-semibold mb-6">Module Info</h4>
                   <div className="space-y-4">
                      <div className="flex justify-between border-b pb-3">
@@ -154,7 +154,7 @@ export default async function ModuleDetailPage({ params }: { params: Promise<{ i
                      </div>
                      <div className="flex justify-between border-b pb-3">
                         <span className="text-sm text-muted-foreground">Status</span>
-                        <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-slate-100 border">{module.is_published ? 'Public' : 'Hidden'}</span>
+                        <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-slate-100">{module.is_published ? 'Public' : 'Hidden'}</span>
                      </div>
                   </div>
                </div>
@@ -163,7 +163,7 @@ export default async function ModuleDetailPage({ params }: { params: Promise<{ i
         </TabsContent>
 
         <TabsContent value="versions" className="mt-0 outline-none">
-          <div className="bg-white border rounded-xl shadow-sm p-6 md:p-8">
+          <div className="bg-white border rounded-xl p-6 md:p-8">
             <div className="mb-8 border-b pb-6">
                <h3 className="text-xl font-semibold">Version History</h3>
             </div>
@@ -189,7 +189,7 @@ export default async function ModuleDetailPage({ params }: { params: Promise<{ i
                         {v.is_current ? (
                           <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-primary/10 text-primary">Current</span>
                         ) : (
-                          <span className="text-xs font-medium px-2.5 py-1 rounded-full border text-muted-foreground">Archived</span>
+                          <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-muted-foreground">Archived</span>
                         )}
                       </td>
                     </tr>

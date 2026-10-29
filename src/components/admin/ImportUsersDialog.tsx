@@ -40,8 +40,8 @@ export function ImportUsersDialog({ canManageAdmins }: { canManageAdmins: boolea
 
   return (
     <Dialog open={open} onOpenChange={value => { setOpen(value); if (!value) { setSummary(null); setCsv('') } }}>
-      <DialogTrigger render={<Button variant="outline" className="flex items-center gap-2 h-10 px-4"><FileUp className="w-4 h-4" />Import CSV</Button>} />
-      <DialogContent className="sm:max-w-2xl">
+      <DialogTrigger render={<Button variant="outline" className="flex items-center gap-2 h-11 px-4"><FileUp className="w-4 h-4" />Import CSV</Button>} />
+      <DialogContent className="sm:max-w-2xl rounded-2xl shadow-overlay">
         <DialogHeader>
           <DialogTitle>Import accounts from CSV</DialogTitle>
           <DialogDescription>
@@ -70,7 +70,7 @@ export function ImportUsersDialog({ canManageAdmins }: { canManageAdmins: boolea
         ) : (
           <div className="space-y-3">
             <p className="text-sm font-semibold">{summary.created} created · {summary.rows.length - summary.created} not created</p>
-            <div className="max-h-80 overflow-y-auto rounded-lg border">
+            <div className="max-h-80 overflow-x-auto overflow-y-auto rounded-lg border">
               <table className="w-full text-left text-sm">
                 <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-3 py-2">Line</th><th className="px-3 py-2">Email</th><th className="px-3 py-2">Result</th></tr></thead>
                 <tbody className="divide-y">
