@@ -33,7 +33,7 @@ export default async function TrackingPage({ searchParams }: { searchParams: Sea
   ]
 
   return (
-    <div className="space-y-8 pb-12">
+    <div className="space-y-10 pb-12">
       <div className="border-b pb-6">
         <h1 className="text-3xl md:text-4xl font-semibold tracking-tight text-slate-800">Session Tracking</h1>
         <p className="text-slate-500 mt-2 max-w-3xl">
@@ -57,28 +57,28 @@ export default async function TrackingPage({ searchParams }: { searchParams: Sea
       </section>
 
       <section className="rounded-xl border bg-white overflow-hidden">
-        <h2 className="px-6 py-4 border-b text-lg font-bold text-slate-800">Session participation</h2>
+        <h2 className="px-6 py-5 border-b text-lg font-bold text-slate-800">Session participation</h2>
         <div className="overflow-x-auto">
-          <table className="min-w-[1080px] w-full text-left text-sm">
-            <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 whitespace-nowrap">
+          <table className="min-w-[1160px] w-full text-left text-sm leading-6">
+            <thead className="bg-slate-50 text-xs font-semibold text-slate-600 whitespace-nowrap">
               <tr>
-                <th className="px-2 py-2">Session</th><th className="px-2 py-2">Track</th><th className="px-2 py-2">Module</th>
-                <th className="px-2 py-2">Date</th><th className="px-2 py-2">Teachers</th>
-                <th className="px-2 py-2 text-right">Attendees</th><th className="px-2 py-2 text-right" title="Completions granted by this session">Completions</th><th className="px-2 py-2">Status</th>
+                <th className="px-3 py-3">Session</th><th className="px-3 py-3">Track</th><th className="px-3 py-3">Module</th>
+                <th className="px-3 py-3">Date</th><th className="px-3 py-3">Teachers</th>
+                <th className="px-3 py-3 text-right">Attendees</th><th className="px-3 py-3 text-right" title="Completions granted by this session">Completions</th><th className="px-3 py-3">Status</th>
               </tr>
             </thead>
             <tbody className="divide-y">
               {report.sessions.length === 0 && <tr><td colSpan={8} className="px-6 py-10 text-center text-slate-500">No sessions match these filters.</td></tr>}
               {report.sessions.map(session => (
                 <tr key={session.id} className="hover:bg-slate-50">
-                  <td className="px-2 py-2 font-semibold min-w-[8rem]"><Link href={`/admin/sessions/${session.id}`} className="hover:text-primary hover:underline">{session.title}</Link></td>
-                  <td className="px-2 py-2 text-slate-600 whitespace-nowrap">{session.trackTitle ?? '—'}</td>
-                  <td className="px-2 py-2 text-slate-700 min-w-[8.5rem]">{session.moduleCode && <span className="font-mono text-xs text-slate-500 mr-1">{session.moduleCode}</span>}{session.moduleTitle}</td>
-                  <td className="px-2 py-2 text-slate-600 whitespace-nowrap">{formatInAppZone(session.starts_at, 'd MMM yyyy')}</td>
-                  <td className="px-2 py-2 text-slate-600 min-w-[6.5rem]">{session.teacherNames.join(', ') || '—'}</td>
-                  <td className="px-2 py-2 text-right tabular-nums">{session.attendees}</td>
-                  <td className="px-2 py-2 text-right tabular-nums">{session.completionsGranted}</td>
-                  <td className="px-2 py-2 whitespace-nowrap"><SessionPhaseBadge phase={sessionPhase({ status: session.status, startsAt: session.starts_at, endsAt: session.ends_at })} /></td>
+                  <td className="px-3 py-3 font-semibold min-w-[8rem]"><Link href={`/admin/sessions/${session.id}`} className="hover:text-primary hover:underline">{session.title}</Link></td>
+                  <td className="px-3 py-3 text-slate-600 whitespace-nowrap">{session.trackTitle ?? '—'}</td>
+                  <td className="px-3 py-3 text-slate-700 min-w-[8.5rem]">{session.moduleCode && <span className="font-mono text-xs text-slate-500 mr-1">{session.moduleCode}</span>}{session.moduleTitle}</td>
+                  <td className="px-3 py-3 text-slate-600 whitespace-nowrap">{formatInAppZone(session.starts_at, 'd MMM yyyy')}</td>
+                  <td className="px-3 py-3 text-slate-600 min-w-[6.5rem]">{session.teacherNames.join(', ') || '—'}</td>
+                  <td className="px-3 py-3 text-right tabular-nums">{session.attendees}</td>
+                  <td className="px-3 py-3 text-right tabular-nums">{session.completionsGranted}</td>
+                  <td className="px-3 py-3 whitespace-nowrap"><SessionPhaseBadge phase={sessionPhase({ status: session.status, startsAt: session.starts_at, endsAt: session.ends_at })} /></td>
                 </tr>
               ))}
             </tbody>
@@ -87,28 +87,28 @@ export default async function TrackingPage({ searchParams }: { searchParams: Sea
       </section>
 
       <section className="rounded-xl border bg-white overflow-hidden">
-        <div className="px-6 py-4 border-b">
+        <div className="px-6 py-5 border-b">
           <h2 className="text-lg font-bold text-slate-800">Module performance</h2>
-          <p className="text-xs text-slate-500">Sessions held in the period; unique learners attending and completing. No completion rate is shown because Modules have no fixed enrolment.</p>
+          <p className="mt-1 text-xs leading-5 text-slate-500">Sessions held in the period; unique learners attending and completing. No completion rate is shown because Modules have no fixed enrolment.</p>
         </div>
         <div className="overflow-x-auto">
-          <table className="min-w-[860px] w-full text-left text-sm">
-            <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 whitespace-nowrap">
+          <table className="min-w-[960px] w-full text-left text-sm leading-6">
+            <thead className="bg-slate-50 text-xs font-semibold text-slate-600 whitespace-nowrap">
               <tr>
-                <th className="px-2 py-2">Track</th><th className="px-2 py-2">Module</th><th className="px-2 py-2 text-right">Sessions</th>
-                <th className="px-2 py-2 text-right" title="Unique learners attending">Attendees</th><th className="px-2 py-2 text-right" title="Unique learners completing">Completions</th><th className="px-2 py-2">Latest session</th>
+                <th className="px-3 py-3">Track</th><th className="px-3 py-3">Module</th><th className="px-3 py-3 text-right">Sessions</th>
+                <th className="px-3 py-3 text-right" title="Unique learners attending">Attendees</th><th className="px-3 py-3 text-right" title="Unique learners completing">Completions</th><th className="px-3 py-3">Latest session</th>
               </tr>
             </thead>
             <tbody className="divide-y">
               {report.modules.length === 0 && <tr><td colSpan={6} className="px-6 py-10 text-center text-slate-500">No Modules match these filters.</td></tr>}
               {report.modules.map(module => (
                 <tr key={module.moduleId}>
-                  <td className="px-2 py-2 text-slate-600 whitespace-nowrap">{module.trackTitle ?? '—'}</td>
-                  <td className="px-2 py-2 text-slate-800 min-w-[10rem]">{module.moduleCode && <span className="font-mono text-xs text-slate-500 mr-1">{module.moduleCode}</span>}{module.moduleTitle}</td>
-                  <td className="px-2 py-2 text-right tabular-nums">{module.sessionsHeld}</td>
-                  <td className="px-2 py-2 text-right tabular-nums">{module.uniqueAttendees}</td>
-                  <td className="px-2 py-2 text-right tabular-nums">{module.uniqueCompleted}</td>
-                  <td className="px-2 py-2 text-slate-600 whitespace-nowrap">{module.latestSession ? formatInAppZone(module.latestSession, 'd MMM yyyy') : '—'}</td>
+                  <td className="px-3 py-3 text-slate-600 whitespace-nowrap">{module.trackTitle ?? '—'}</td>
+                  <td className="px-3 py-3 text-slate-800 min-w-[10rem]">{module.moduleCode && <span className="font-mono text-xs text-slate-500 mr-1">{module.moduleCode}</span>}{module.moduleTitle}</td>
+                  <td className="px-3 py-3 text-right tabular-nums">{module.sessionsHeld}</td>
+                  <td className="px-3 py-3 text-right tabular-nums">{module.uniqueAttendees}</td>
+                  <td className="px-3 py-3 text-right tabular-nums">{module.uniqueCompleted}</td>
+                  <td className="px-3 py-3 text-slate-600 whitespace-nowrap">{module.latestSession ? formatInAppZone(module.latestSession, 'd MMM yyyy') : '—'}</td>
                 </tr>
               ))}
             </tbody>

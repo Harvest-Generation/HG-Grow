@@ -59,7 +59,7 @@ export default async function AnalyticsPage() {
   ]
 
   return (
-    <div className="space-y-8 pb-12">
+    <div className="space-y-10 pb-12">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b pb-6">
         <div>
           <h1 className="text-3xl md:text-4xl font-semibold tracking-tight text-slate-800">Platform Analytics</h1>
@@ -90,37 +90,37 @@ export default async function AnalyticsPage() {
         ))}
       </section>
 
-      <section aria-label="Monthly trends" className="grid gap-4 lg:grid-cols-2">
+      <section aria-label="Monthly trends" className="grid gap-6 lg:grid-cols-2">
         <MonthlyBars title="Sessions per month" points={data.monthly} pick={point => point.sessions} barClass="bg-primary" />
         <MonthlyBars title="Check-ins per month" points={data.monthly} pick={point => point.attendances} barClass="bg-slate-500" />
       </section>
-      <details className="rounded-xl border border-border bg-card p-4 text-sm">
+      <details className="rounded-xl border border-border bg-card p-5 text-sm sm:p-6">
         <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-foreground">Monthly figures as a table</summary>
-        <table className="mt-3 w-full text-left">
-          <thead className="text-xs uppercase text-slate-500"><tr><th className="py-1">Month</th><th className="py-1 text-right">Sessions</th><th className="py-1 text-right">Check-ins</th></tr></thead>
+        <table className="mt-4 w-full text-left">
+          <thead className="text-xs font-semibold text-slate-600"><tr><th className="px-3 py-3">Month</th><th className="px-3 py-3 text-right">Sessions</th><th className="px-3 py-3 text-right">Check-ins</th></tr></thead>
           <tbody>{data.monthly.map(point => (
-            <tr key={point.month} className="border-t"><td className="py-1">{point.label}</td><td className="py-1 text-right tabular-nums">{point.sessions}</td><td className="py-1 text-right tabular-nums">{point.attendances}</td></tr>
+            <tr key={point.month} className="border-t"><td className="px-3 py-3">{point.label}</td><td className="px-3 py-3 text-right tabular-nums">{point.sessions}</td><td className="px-3 py-3 text-right tabular-nums">{point.attendances}</td></tr>
           ))}</tbody>
         </table>
       </details>
 
-      <div className="grid gap-6">
+      <div className="grid gap-8">
         <section className="overflow-hidden rounded-xl border bg-white">
-          <div className="px-6 py-4 border-b">
+          <div className="px-6 py-5 border-b">
             <h2 className="text-lg font-bold text-slate-800">Completion by Track</h2>
-            <p className="text-xs text-slate-500">Tracks are never counted as completions; only their Modules are.</p>
+            <p className="mt-1 text-xs leading-5 text-slate-500">Tracks are never counted as completions; only their Modules are.</p>
           </div>
           <div className="overflow-x-auto">
-            <table className="min-w-[640px] w-full text-left text-sm">
-              <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
-                <tr><th className="px-2 py-2">Track</th><th className="px-2 py-2 text-right">Modules</th><th className="px-2 py-2 text-right">Completions</th><th className="px-2 py-2 text-right">Learners with a completion</th></tr>
+            <table className="min-w-[720px] w-full text-left text-sm leading-6">
+              <thead className="bg-slate-50 text-xs font-semibold text-slate-600">
+                <tr><th className="px-4 py-3">Track</th><th className="px-4 py-3 text-right">Modules</th><th className="px-4 py-3 text-right">Completions</th><th className="px-4 py-3 text-right">Learners with a completion</th></tr>
               </thead>
               <tbody className="divide-y">
                 {data.completionByTrack.map(track => (
-                  <tr key={track.trackId}><td className="px-2 py-2 font-semibold text-slate-800">{track.trackTitle}</td>
-                    <td className="px-2 py-2 text-right tabular-nums">{track.modules}</td>
-                    <td className="px-2 py-2 text-right tabular-nums">{track.completions}</td>
-                    <td className="px-2 py-2 text-right tabular-nums">{track.learnersCompleted}</td></tr>
+                  <tr key={track.trackId}><td className="px-4 py-3 font-semibold text-slate-800">{track.trackTitle}</td>
+                    <td className="px-4 py-3 text-right tabular-nums">{track.modules}</td>
+                    <td className="px-4 py-3 text-right tabular-nums">{track.completions}</td>
+                    <td className="px-4 py-3 text-right tabular-nums">{track.learnersCompleted}</td></tr>
                 ))}
               </tbody>
             </table>
@@ -128,22 +128,22 @@ export default async function AnalyticsPage() {
         </section>
 
         <section className="overflow-hidden rounded-xl border bg-white">
-          <div className="px-6 py-4 border-b">
+          <div className="px-6 py-5 border-b">
             <h2 className="text-lg font-bold text-slate-800">Teaching activity</h2>
-            <p className="text-xs text-slate-500">From sessions actually taught, not permissions held.</p>
+            <p className="mt-1 text-xs leading-5 text-slate-500">From sessions actually taught, not permissions held.</p>
           </div>
           {data.teachingActivity.length === 0 ? <p className="p-6 text-sm text-slate-500">No sessions taught yet.</p> : (
             <div className="overflow-x-auto">
-              <table className="min-w-[640px] w-full text-left text-sm">
-                <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
-                  <tr><th className="px-2 py-2">Admin</th><th className="px-2 py-2 text-right">Sessions</th><th className="px-2 py-2 text-right">Learners</th><th className="px-2 py-2 text-right">Modules</th></tr>
+              <table className="min-w-[720px] w-full text-left text-sm leading-6">
+                <thead className="bg-slate-50 text-xs font-semibold text-slate-600">
+                  <tr><th className="px-4 py-3">Admin</th><th className="px-4 py-3 text-right">Sessions</th><th className="px-4 py-3 text-right">Learners</th><th className="px-4 py-3 text-right">Modules</th></tr>
                 </thead>
                 <tbody className="divide-y">
                   {data.teachingActivity.map(row => (
-                    <tr key={row.adminName}><td className="px-2 py-2 font-semibold text-slate-800">{row.adminName}</td>
-                      <td className="px-2 py-2 text-right tabular-nums">{row.sessionsTaught}</td>
-                      <td className="px-2 py-2 text-right tabular-nums">{row.uniqueLearners}</td>
-                      <td className="px-2 py-2 text-right tabular-nums">{row.modulesTaught}</td></tr>
+                    <tr key={row.adminName}><td className="px-4 py-3 font-semibold text-slate-800">{row.adminName}</td>
+                      <td className="px-4 py-3 text-right tabular-nums">{row.sessionsTaught}</td>
+                      <td className="px-4 py-3 text-right tabular-nums">{row.uniqueLearners}</td>
+                      <td className="px-4 py-3 text-right tabular-nums">{row.modulesTaught}</td></tr>
                   ))}
                 </tbody>
               </table>
@@ -153,22 +153,22 @@ export default async function AnalyticsPage() {
       </div>
 
       <section className="overflow-hidden rounded-xl border bg-white">
-        <div className="px-6 py-4 border-b flex items-center gap-2"><Layers className="w-4 h-4 text-primary" aria-hidden="true" />
+        <div className="px-6 py-5 border-b flex items-center gap-2"><Layers className="w-4 h-4 text-primary" aria-hidden="true" />
           <h2 className="text-lg font-bold text-slate-800">Module performance</h2></div>
         <div className="overflow-x-auto">
-          <table className="min-w-[640px] w-full text-left text-sm">
-            <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
-              <tr><th className="px-2 py-2">Track</th><th className="px-2 py-2">Module</th><th className="px-2 py-2 text-right">Sessions held</th><th className="px-2 py-2 text-right">Unique attendees</th><th className="px-2 py-2 text-right">Unique completions</th><th className="px-2 py-2">Latest session</th></tr>
+          <table className="min-w-[960px] w-full text-left text-sm leading-6">
+            <thead className="bg-slate-50 text-xs font-semibold text-slate-600">
+              <tr><th className="px-4 py-3">Track</th><th className="px-4 py-3">Module</th><th className="px-4 py-3 text-right">Sessions held</th><th className="px-4 py-3 text-right">Unique attendees</th><th className="px-4 py-3 text-right">Unique completions</th><th className="px-4 py-3">Latest session</th></tr>
             </thead>
             <tbody className="divide-y">
               {data.modulePerformance.map(module => (
                 <tr key={module.moduleId}>
-                  <td className="px-2 py-2 text-slate-600">{module.trackTitle ?? '—'}</td>
-                  <td className="px-2 py-2 text-slate-800">{module.moduleCode && <span className="font-mono text-xs text-slate-500 mr-1">{module.moduleCode}</span>}{module.moduleTitle}</td>
-                  <td className="px-2 py-2 text-right tabular-nums">{module.sessionsHeld}</td>
-                  <td className="px-2 py-2 text-right tabular-nums">{module.uniqueAttendees}</td>
-                  <td className="px-2 py-2 text-right tabular-nums">{module.uniqueCompleted}</td>
-                  <td className="px-2 py-2 text-slate-600">{module.latestSession ? formatInAppZone(module.latestSession, 'd MMM yyyy') : '—'}</td>
+                  <td className="px-4 py-3 text-slate-600">{module.trackTitle ?? '—'}</td>
+                  <td className="px-4 py-3 text-slate-800">{module.moduleCode && <span className="font-mono text-xs text-slate-500 mr-1">{module.moduleCode}</span>}{module.moduleTitle}</td>
+                  <td className="px-4 py-3 text-right tabular-nums">{module.sessionsHeld}</td>
+                  <td className="px-4 py-3 text-right tabular-nums">{module.uniqueAttendees}</td>
+                  <td className="px-4 py-3 text-right tabular-nums">{module.uniqueCompleted}</td>
+                  <td className="px-4 py-3 text-slate-600">{module.latestSession ? formatInAppZone(module.latestSession, 'd MMM yyyy') : '—'}</td>
                 </tr>
               ))}
             </tbody>
