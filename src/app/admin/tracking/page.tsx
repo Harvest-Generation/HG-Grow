@@ -59,7 +59,7 @@ export default async function TrackingPage({ searchParams }: { searchParams: Sea
       <section className="rounded-xl border bg-white overflow-hidden">
         <h2 className="px-6 py-4 border-b text-lg font-bold text-slate-800">Session participation</h2>
         <div className="overflow-x-auto">
-          <table className="min-w-[720px] w-full text-left text-sm">
+          <table className="min-w-[1080px] w-full text-left text-sm">
             <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 whitespace-nowrap">
               <tr>
                 <th className="px-2 py-2">Session</th><th className="px-2 py-2">Track</th><th className="px-2 py-2">Module</th>
@@ -92,7 +92,7 @@ export default async function TrackingPage({ searchParams }: { searchParams: Sea
           <p className="text-xs text-slate-500">Sessions held in the period; unique learners attending and completing. No completion rate is shown because Modules have no fixed enrolment.</p>
         </div>
         <div className="overflow-x-auto">
-          <table className="min-w-[720px] w-full text-left text-sm">
+          <table className="min-w-[860px] w-full text-left text-sm">
             <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 whitespace-nowrap">
               <tr>
                 <th className="px-2 py-2">Track</th><th className="px-2 py-2">Module</th><th className="px-2 py-2 text-right">Sessions</th>

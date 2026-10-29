@@ -78,7 +78,7 @@ export function UserManagementTable({ initialUsers, canManageAdmins = false }: U
       ) : (
         <div className="bg-white border rounded-xl overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="min-w-[640px] w-full text-left text-sm">
+            <table className="min-w-[880px] w-full text-left text-sm">
               <thead className="bg-muted/30 border-b">
                 <tr>
                   <th className="px-2 py-2 text-xs font-semibold text-slate-600">Name</th>
@@ -94,7 +94,7 @@ export function UserManagementTable({ initialUsers, canManageAdmins = false }: U
 
                   return (
                     <tr key={user.id} className="hover:bg-slate-50 transition-colors">
-                      <td className="px-2 py-2">
+                      <td className="min-w-[12rem] px-2 py-2">
                         {canManageAdmins ? <Link
                           href={`/admin/users/${user.id}`}
                           className="font-semibold text-slate-900 text-sm hover:text-primary hover:underline transition-colors block text-left"
@@ -102,20 +102,20 @@ export function UserManagementTable({ initialUsers, canManageAdmins = false }: U
                           {user.full_name || '—'}
                         </Link> : <span className="font-semibold text-sm">{user.full_name || '—'}</span>}
                       </td>
-                      <td className="px-2 py-2 text-sm text-slate-500">{user.email}</td>
-                      <td className="px-2 py-2">
+                      <td className="min-w-[14rem] px-2 py-2 text-sm text-slate-600">{user.email}</td>
+                      <td className="min-w-[9rem] px-2 py-2">
                         {canManageAdmins ? <RoleSelector userId={user.id} currentRole={user.role as UserRole} /> : ROLE_LABELS[user.role as UserRole]}
                       </td>
-                      <td className="px-2 py-2">
-                        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-muted/50 whitespace-nowrap">
-                          <span className={`w-2 h-2 rounded-full ${user.is_active ? 'bg-emerald-500' : 'bg-slate-400'}`} />
-                          <span className="text-xs font-semibold text-slate-700">{user.is_active ? 'Active' : 'Inactive'}</span>
+                      <td className="whitespace-nowrap px-2 py-2">
+                        <div className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 ${user.is_active ? 'bg-emerald-50 text-emerald-800' : 'bg-muted text-muted-foreground'}`}>
+                          <span className={`w-2 h-2 rounded-full ${user.is_active ? 'bg-emerald-600' : 'bg-slate-500'}`} />
+                          <span className="text-xs font-medium">{user.is_active ? 'Active' : 'Inactive'}</span>
                         </div>
                       </td>
-                      <td className="px-2 py-2 text-sm font-medium text-slate-600">
+                      <td className="whitespace-nowrap px-2 py-2 text-sm text-slate-600">
                         {formatInAppZone(user.created_at, 'd MMM yyyy')}
                       </td>
-                      <td className="px-2 py-2 text-right">
+                      <td className="whitespace-nowrap px-2 py-2 text-right">
                         {(canManageAdmins || user.role === 'user') && user.is_active && <SendSignInEmailButton userId={user.id} userName={user.full_name || user.email} />}
                         {(canManageAdmins || user.role === 'user') && <DeleteUserButton userId={user.id} userName={user.full_name || user.email} />}
                       </td>

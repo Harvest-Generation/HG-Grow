@@ -14,19 +14,19 @@ function MonthlyBars({ title, points, pick, barClass }: {
 }) {
   const max = Math.max(1, ...points.map(pick))
   return (
-    <figure className="rounded-xl border bg-white p-6">
-      <figcaption className="text-sm font-bold text-slate-800">{title}</figcaption>
-      <div className="mt-6 grid h-40 items-end gap-[2px]" style={{ gridTemplateColumns: `repeat(${points.length}, minmax(0, 1fr))` }} aria-hidden="true">
+    <figure className="rounded-xl border border-border bg-card p-4 sm:p-6">
+      <figcaption className="text-base font-semibold text-foreground">{title}</figcaption>
+      <div className="mt-6 grid h-48 items-end gap-1 border-b border-border/70" style={{ gridTemplateColumns: `repeat(${points.length}, minmax(0, 1fr))` }} aria-hidden="true">
         {points.map(point => (
           <div key={point.month} className="group relative flex h-full flex-col justify-end" title={`${point.label}: ${pick(point)}`}>
             <span className="pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2 rounded bg-foreground px-1.5 py-0.5 text-xs font-semibold text-background opacity-0 transition-opacity group-hover:opacity-100">
               {pick(point)}
             </span>
-            <div className={`mx-auto w-3/5 rounded-t ${barClass}`} style={{ height: `${(pick(point) / max) * 100}%`, minHeight: pick(point) ? 4 : 0 }} />
+            <div className={`mx-auto w-2/3 rounded-t-sm ${barClass}`} style={{ height: `${(pick(point) / max) * 100}%`, minHeight: pick(point) ? 4 : 0 }} />
           </div>
         ))}
       </div>
-      <div className="mt-2 grid gap-[2px] text-center text-xs text-slate-500" style={{ gridTemplateColumns: `repeat(${points.length}, minmax(0, 1fr))` }} aria-hidden="true">
+      <div className="mt-3 grid gap-1 text-center text-xs text-muted-foreground" style={{ gridTemplateColumns: `repeat(${points.length}, minmax(0, 1fr))` }} aria-hidden="true">
         {points.map(point => <span key={point.month} className="truncate">{point.label}</span>)}
       </div>
     </figure>
@@ -42,7 +42,7 @@ export default async function AnalyticsPage() {
 
   if (!result.success) {
     return (
-      <div className="p-12 flex flex-col items-center justify-center text-center border rounded-2xl bg-slate-50">
+      <div className="flex flex-col items-center justify-center rounded-xl border bg-card px-6 py-12 text-center">
         <ShieldAlert className="w-10 h-10 text-red-500 mb-4" />
         <h2 className="text-xl font-bold text-slate-900 mb-2">Analytics unavailable</h2>
         <p className="text-slate-500">{result.error}</p>
@@ -92,10 +92,10 @@ export default async function AnalyticsPage() {
 
       <section aria-label="Monthly trends" className="grid gap-4 lg:grid-cols-2">
         <MonthlyBars title="Sessions per month" points={data.monthly} pick={point => point.sessions} barClass="bg-primary" />
-        <MonthlyBars title="Check-ins per month" points={data.monthly} pick={point => point.attendances} barClass="bg-emerald-500" />
+        <MonthlyBars title="Check-ins per month" points={data.monthly} pick={point => point.attendances} barClass="bg-slate-500" />
       </section>
-      <details className="rounded-xl border bg-white p-4 text-sm">
-        <summary className="cursor-pointer font-semibold text-slate-700">Monthly figures as a table</summary>
+      <details className="rounded-xl border border-border bg-card p-4 text-sm">
+        <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-foreground">Monthly figures as a table</summary>
         <table className="mt-3 w-full text-left">
           <thead className="text-xs uppercase text-slate-500"><tr><th className="py-1">Month</th><th className="py-1 text-right">Sessions</th><th className="py-1 text-right">Check-ins</th></tr></thead>
           <tbody>{data.monthly.map(point => (

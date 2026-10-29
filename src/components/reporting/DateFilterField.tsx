@@ -30,8 +30,8 @@ export function DateFilterField({ name, label, defaultValue, className }: {
   const [open, setOpen] = useState(false)
 
   return (
-    <div className={cn('flex flex-col gap-1', className)}>
-      <span className="text-xs font-semibold text-slate-600">{label}</span>
+    <div className={cn('flex flex-col gap-1.5', className)}>
+      <span className="text-sm font-medium text-foreground">{label}</span>
       <input type="hidden" name={name} value={date ? format(date, VALUE_FORMAT) : ''} />
       <div className="relative">
         <Popover open={open} onOpenChange={setOpen}>
