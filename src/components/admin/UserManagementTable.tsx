@@ -54,8 +54,8 @@ export function UserManagementTable({ initialUsers, canManageAdmins = false }: U
         </div>
         <div className="w-full md:w-[220px]">
           <Select value={roleFilter} onValueChange={(val) => setRoleFilter(val || 'all')}>
-            <SelectTrigger className="h-11 px-4 rounded-lg border-border bg-white text-base font-medium transition-colors focus:ring-primary/30 capitalize w-full">
-              <SelectValue placeholder="Filter by Role" />
+            <SelectTrigger className="h-11 px-4 rounded-lg border-border bg-white text-base font-medium transition-colors focus:ring-primary/30 w-full">
+              <SelectValue>{(value: string | null) => value === 'all' ? 'All Roles' : ROLE_LABELS[value as UserRole] ?? 'Filter by Role'}</SelectValue>
             </SelectTrigger>
             <SelectContent className="rounded-2xl border-border shadow-overlay p-1.5">
               <SelectItem value="all" className="cursor-pointer">All Roles</SelectItem>

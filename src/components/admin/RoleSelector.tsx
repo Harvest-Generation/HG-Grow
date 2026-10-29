@@ -10,6 +10,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { updateUserRole } from '@/lib/actions/auth.actions'
+import { ROLE_LABELS } from '@/lib/auth/roles'
 import type { UserRole } from '@/lib/types/app.types'
 
 interface RoleSelectorProps {
@@ -43,7 +44,7 @@ export function RoleSelector({ userId, currentRole }: RoleSelectorProps) {
       <SelectTrigger
         className="w-32 data-[size=default]:h-9 rounded-lg border-border bg-background px-3 text-sm font-medium hover:bg-muted/50"
       >
-        <SelectValue placeholder="Select Role" />
+        <SelectValue>{(value: UserRole | null) => value ? ROLE_LABELS[value] : 'Select Role'}</SelectValue>
       </SelectTrigger>
       <SelectContent className="bg-white border-slate-200 text-slate-900 rounded-2xl shadow-overlay font-medium text-sm">
         <SelectItem value="user" className="focus:bg-slate-50 focus:text-slate-900 rounded-md cursor-pointer">Learner</SelectItem>
