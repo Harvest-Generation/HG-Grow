@@ -14,7 +14,7 @@ import type { CreateUserInput, UpdateUserRoleInput } from '@/lib/schemas/user.sc
 import type { RequestResetInput, UpdatePasswordInput, SignUpInput } from '@/lib/schemas/auth.schemas'
 import { signUpSchema, verifyOtpSchema, loginOtpSchema } from '@/lib/schemas/auth.schemas'
 import type { VerifyOtpInput, LoginOtpInput } from '@/lib/schemas/auth.schemas'
-import { actionError, requireActiveUser, requireSuperAdmin, requirePermission } from '@/lib/auth/authorization'
+import { actionError, AuthorizationError, requireActiveUser, requireSuperAdmin, requirePermission } from '@/lib/auth/authorization'
 import { safeReturnTo } from '@/lib/auth/return-to'
 import { parseCsv } from '@/lib/reporting/csv'
 
@@ -44,7 +44,9 @@ export async function getSessionUser(): Promise<ActionResult<SessionUser>> {
       }
     }
   } catch (err) {
-    console.error('[getSessionUser]', err)
+    if (!(err instanceof AuthorizationError && err.code === 'UNAUTHENTICATED')) {
+      console.error('[getSessionUser]', err)
+    }
     return { success: false, error: actionError(err, 'Operation failed. Please try again.') }
   }
 }
