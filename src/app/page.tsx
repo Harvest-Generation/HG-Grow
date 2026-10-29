@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import Image from 'next/image'
-import { ArrowRight, BarChart3, FileText, CheckCircle2 } from 'lucide-react'
+import { ArrowRight, BarChart3, FileText } from 'lucide-react'
 import { buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
@@ -21,9 +21,6 @@ export default function LandingPage() {
         <nav className="ml-auto flex items-center gap-4 md:gap-8">
           <Link className="text-sm font-medium text-slate-500 hover:text-slate-900 transition-colors hidden md:block tracking-wide" href="#features">
             Features
-          </Link>
-          <Link className="text-sm font-medium text-slate-500 hover:text-slate-900 transition-colors hidden md:block tracking-wide" href="#how-it-works">
-            How it Works
           </Link>
           <Link className="text-sm font-semibold text-slate-900 hover:text-slate-600 transition-colors hidden md:block tracking-wide" href="/login">
             Sign In
@@ -53,7 +50,7 @@ export default function LandingPage() {
                   Start Learning
                   <ArrowRight className="ml-2 h-5 w-5" />
                 </Link>
-                <Link href="#how-it-works" className={cn(buttonVariants({ size: "lg", variant: "outline" }), "h-11 px-8 rounded-lg border-border text-slate-900 hover:bg-slate-50 text-base font-semibold transition-colors")}>
+                <Link href="#features" className={cn(buttonVariants({ size: "lg", variant: "outline" }), "h-11 px-8 rounded-lg border-border text-slate-900 hover:bg-slate-50 text-base font-semibold transition-colors")}>
                   Learn More
                 </Link>
               </div>
@@ -88,71 +85,6 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* How it Works Section */}
-        <section id="how-it-works" className="w-full py-20 md:py-24 bg-white">
-          <div className="container px-6 mx-auto max-w-7xl">
-            <div className="flex flex-col lg:flex-row gap-12 items-center">
-              <div className="flex-1 space-y-12">
-                <h2 className="text-5xl md:text-7xl font-bold tracking-tighter text-slate-900 leading-[1.1]">A clear path forward.</h2>
-                <div className="space-y-10">
-                  <div className="flex gap-6 group">
-                    <div className="flex-shrink-0 mt-1">
-                      <div className="flex items-center justify-center h-12 w-12 rounded-lg bg-slate-100 text-slate-900 font-bold text-lg group-hover:bg-primary group-hover:text-primary-foreground transition-colors">1</div>
-                    </div>
-                    <div>
-                      <h3 className="text-2xl font-bold text-slate-900 mb-3 tracking-tight">Passwordless Login</h3>
-                      <p className="text-slate-500 text-lg leading-relaxed font-medium">Enter your email to receive a secure One-Time Password (OTP). No passwords to remember.</p>
-                    </div>
-                  </div>
-                  <div className="flex gap-6 group">
-                    <div className="flex-shrink-0 mt-1">
-                      <div className="flex items-center justify-center h-12 w-12 rounded-lg bg-slate-100 text-slate-900 font-bold text-lg group-hover:bg-primary group-hover:text-primary-foreground transition-colors">2</div>
-                    </div>
-                    <div>
-                      <h3 className="text-2xl font-bold text-slate-900 mb-3 tracking-tight">Enrol</h3>
-                      <p className="text-slate-500 text-lg leading-relaxed font-medium">Browse available modules and enrol in the topics you want to explore.</p>
-                    </div>
-                  </div>
-                  <div className="flex gap-6 group">
-                    <div className="flex-shrink-0 mt-1">
-                      <div className="flex items-center justify-center h-12 w-12 rounded-lg bg-slate-100 text-slate-900 font-bold text-lg group-hover:bg-primary group-hover:text-primary-foreground transition-colors">3</div>
-                    </div>
-                    <div>
-                      <h3 className="text-2xl font-bold text-slate-900 mb-3 tracking-tight">Learn</h3>
-                      <p className="text-slate-500 text-lg leading-relaxed font-medium">Download study notes, complete your modules, and grow in your faith.</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              
-              <div className="flex-1 w-full relative">
-                <div className="aspect-square md:aspect-[4/3] rounded-xl bg-muted/50 border border-border overflow-hidden p-6 flex flex-col">
-                  {/* Minimalist Mockup UI */}
-                  <div className="flex flex-col h-full space-y-6">
-                    <div className="flex justify-between items-center pb-6 border-b border-slate-200">
-                      <div className="h-8 w-40 bg-slate-200/60 rounded-lg"></div>
-                      <div className="h-12 w-12 bg-slate-200/60 rounded-lg"></div>
-                    </div>
-                    <div className="space-y-4 flex-1">
-                      {[1, 2, 3].map((i) => (
-                        <div key={i} className="flex items-center justify-between p-5 bg-white rounded-lg">
-                          <div className="flex items-center gap-5">
-                            <div className="h-12 w-12 bg-slate-100 rounded-xl"></div>
-                            <div className="space-y-3">
-                              <div className="h-4 w-32 bg-slate-200 rounded-lg"></div>
-                              <div className="h-3 w-20 bg-slate-100 rounded-lg"></div>
-                            </div>
-                          </div>
-                          <CheckCircle2 className="h-6 w-6 text-slate-900" />
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
       </main>
 
       <footer className="w-full py-12 bg-white border-t border-slate-100">
