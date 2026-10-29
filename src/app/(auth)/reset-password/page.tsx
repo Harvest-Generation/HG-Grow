@@ -78,7 +78,7 @@ export default function ResetPasswordPage() {
 
   if (hasToken) {
     return (
-      <Card className="border-slate-200 shadow-md">
+      <Card className="border-border">
         <CardHeader className="space-y-1">
           <CardTitle className="text-2xl font-bold">Set new password</CardTitle>
           <CardDescription>
@@ -126,7 +126,7 @@ export default function ResetPasswordPage() {
 
   if (isEmailSent) {
     return (
-      <Card className="border-slate-200 shadow-md">
+      <Card className="border-border">
         <CardHeader className="space-y-1">
           <CardTitle className="text-2xl font-bold text-center">Check your email</CardTitle>
           <CardDescription className="text-center">
@@ -143,7 +143,7 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <Card className="border-slate-200 shadow-md">
+    <Card className="border-border">
       <CardHeader className="space-y-1">
         <CardTitle className="text-2xl font-bold">Reset password</CardTitle>
         <CardDescription>
@@ -175,7 +175,7 @@ export default function ResetPasswordPage() {
       <CardFooter className="flex flex-wrap items-center justify-center gap-2">
         <div className="text-sm text-slate-500">
           Remember your password?{' '}
-          <Link href="/login" className="font-semibold text-indigo-600 hover:text-indigo-500 transition-colors">
+          <Link href="/login" className="font-semibold text-primary hover:text-primary/80 transition-colors">
             Sign in
           </Link>
         </div>

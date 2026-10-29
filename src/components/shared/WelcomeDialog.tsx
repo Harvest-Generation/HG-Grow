@@ -34,8 +34,8 @@ export function WelcomeDialog() {
   }
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-300">
-      <div className="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-300">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 bg-foreground/40 backdrop-blur-sm">
+      <div className="bg-white w-full max-w-md rounded-2xl shadow-overlay overflow-hidden">
         <div className="p-6 sm:p-8">
           <div className="mb-6">
             <h2 className="text-2xl font-bold text-slate-900 tracking-tight">Welcome to Harvest Generation!</h2>
@@ -57,14 +57,14 @@ export function WelcomeDialog() {
                 autoComplete="name"
                 autoFocus
                 disabled={isPending}
-                className="h-12 bg-slate-50 border-slate-200"
+                className="h-11 rounded-lg bg-slate-50 border-border"
               />
             </div>
             
             <Button 
               type="submit" 
               disabled={isPending || name.trim().length < 2}
-              className="w-full h-12 text-base font-semibold bg-zinc-900 hover:bg-zinc-800 text-white rounded-xl"
+              className="w-full h-11 text-base font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg"
             >
               {isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
               {isPending ? 'Saving...' : 'Save & Continue'}

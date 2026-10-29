@@ -145,13 +145,13 @@ function LoginContent() {
     })
   }
 
-  const inputClass = 'h-12 rounded-[12px] border-slate-300 bg-white px-4 text-base shadow-none focus-visible:border-slate-900 focus-visible:ring-slate-900/10'
-  const buttonClass = 'w-full h-12 rounded-[12px] bg-slate-900 hover:bg-slate-800 text-white font-semibold text-base disabled:opacity-50'
+  const inputClass = 'h-11 rounded-lg border-border bg-white px-4 text-base shadow-none focus-visible:border-primary focus-visible:ring-primary/20'
+  const buttonClass = 'w-full h-11 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-base disabled:opacity-50'
   const labelClass = 'block text-sm font-medium text-slate-700'
 
   return (
     <div className="w-full mx-auto">
-      <div className="bg-white rounded-[20px] border border-slate-200 shadow-sm p-6 sm:p-8">
+      <div className="bg-white rounded-xl border border-border p-6 sm:p-8">
         <div className="mb-6">
           <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
             {step === 'name' ? 'Finish setting up' : step === 'verify' ? 'Check your email' : 'Sign in'}
@@ -165,7 +165,7 @@ function LoginContent() {
 
         <div className="space-y-5">
           {error && (
-            <p role="alert" className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-[12px] px-4 py-3">
+            <p role="alert" className="text-sm text-destructive bg-destructive/10 rounded-lg px-4 py-3">
               {error}
             </p>
           )}
@@ -209,7 +209,7 @@ function LoginContent() {
                     setStep('email')
                     setCode('')
                   }}
-                  className="inline-flex items-center py-1 text-slate-500 hover:text-slate-900 transition-colors"
+                  className="inline-flex min-h-11 items-center py-1 text-slate-500 hover:text-slate-900 transition-colors"
                 >
                   <ChevronLeft className="w-4 h-4 mr-1" /> Different email
                 </button>
@@ -217,7 +217,7 @@ function LoginContent() {
                   type="button"
                   onClick={handleResend}
                   disabled={countdown > 0 || isPending}
-                  className="py-1 font-medium text-slate-900 hover:underline underline-offset-4 disabled:text-slate-400 disabled:no-underline"
+                  className="min-h-11 py-1 font-medium text-slate-900 hover:underline underline-offset-4 disabled:text-slate-400 disabled:no-underline"
                 >
                   {countdown > 0 ? `Resend in ${countdown}s` : 'Resend code'}
                 </button>
