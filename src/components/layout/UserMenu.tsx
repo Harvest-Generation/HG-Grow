@@ -41,7 +41,7 @@ export function UserMenu({ user }: UserMenuProps) {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" className="relative h-8 w-8 rounded-full" />}>
+      <DropdownMenuTrigger render={<Button variant="ghost" className="touch-target-44 relative h-8 w-8 rounded-full" />}>
         <Avatar className="h-8 w-8">
           <AvatarImage src={user.avatarUrl || ''} alt={user.fullName || user.email} />
           <AvatarFallback>{initials}</AvatarFallback>
