@@ -13,7 +13,7 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
   const { supabase } = await requireSuperAdmin()
 
   const { id } = await params
-  
+
   // Get Learner
   const { data: learner } = await supabase
     .from('users')
@@ -68,14 +68,14 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
     : [null, null]
 
   return (
-    <div className="max-w-7xl mx-auto space-y-12 pb-24">
-      <Link href="/admin/users" className="inline-flex items-center text-sm font-bold text-slate-500 hover:text-slate-800 transition-colors uppercase tracking-widest">
+    <div className="max-w-7xl mx-auto space-y-8 pb-16">
+      <Link href="/admin/users" className="inline-flex items-center text-sm font-bold text-slate-500 hover:text-slate-800 transition-colors ">
         <ArrowLeft className="w-4 h-4 mr-2" /> Back to Users
       </Link>
-      
+
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-slate-100 pb-10">
         <div className="flex min-w-0 items-center gap-4 md:gap-6">
-          <div className="w-16 h-16 md:w-20 md:h-20 shrink-0 rounded-[1.5rem] bg-indigo-100 flex items-center justify-center text-indigo-600 text-3xl font-bold shadow-sm border-4 border-white">
+          <div className="w-16 h-16 md:w-20 md:h-20 shrink-0 rounded-xl bg-primary/10 flex items-center justify-center text-primary text-3xl font-bold border-4 border-white">
             {learner.full_name?.[0] || '?'}
           </div>
           <div className="min-w-0 space-y-1 max-w-2xl">
@@ -94,7 +94,7 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
       {grants && curriculum && (
         <div className="space-y-3">
           <p className="text-sm text-slate-500">
-            Shortcut to this Admin&apos;s grants. All Admins are managed in <Link href={`/admin/permissions?admin=${id}`} className="text-indigo-600 hover:underline">Permissions</Link>.
+            Shortcut to this Admin&apos;s grants. All Admins are managed in <Link href={`/admin/permissions?admin=${id}`} className="text-primary hover:underline">Permissions</Link>.
           </p>
           <AdminPermissionsEditor userId={id} adminName={learner.full_name || learner.email}
             permissions={grants.permissions} moduleIds={grants.moduleIds} curriculum={curriculum} />

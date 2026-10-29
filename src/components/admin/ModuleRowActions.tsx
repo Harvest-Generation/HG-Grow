@@ -56,9 +56,9 @@ export function ModuleRowActions({ moduleId, moduleTitle, currentVersion, onDele
   return (
     <div className="flex items-center justify-end gap-1">
       {!isTrack && (
-        <Button 
-          variant="ghost" 
-          size="icon" 
+        <Button
+          variant="ghost"
+          size="icon"
           className="h-8 w-8 text-slate-500 hover:text-primary"
           onClick={() => setIsUploadPdfOpen(true)}
           title="Upload PDF"
@@ -80,8 +80,8 @@ export function ModuleRowActions({ moduleId, moduleTitle, currentVersion, onDele
             <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">
                Options
             </div>
-            
-            <DropdownMenuItem 
+
+            <DropdownMenuItem
               render={<Link href={`/admin/modules/${moduleId}`} />}
               className="cursor-pointer"
             >
@@ -91,26 +91,26 @@ export function ModuleRowActions({ moduleId, moduleTitle, currentVersion, onDele
 
             {!isTrack && (
               <>
-                <DropdownMenuItem 
+                <DropdownMenuItem
                   className="cursor-pointer"
                   onClick={() => setIsUploadPdfOpen(true)}
                 >
                   <UploadCloud className="w-4 h-4 mr-2" />
                   Upload PDF
                 </DropdownMenuItem>
-                <DropdownMenuItem 
+                <DropdownMenuItem
                   className="cursor-pointer"
                   onClick={() => setIsCreateSessionOpen(true)}
                 >
-                  <QrCode className="w-4 h-4 mr-2 text-indigo-600" />
+                  <QrCode className="w-4 h-4 mr-2 text-primary" />
                   Create Session
                 </DropdownMenuItem>
               </>
             )}
 
             <DropdownMenuSeparator />
-            
-            <DropdownMenuItem 
+
+            <DropdownMenuItem
               className="text-red-600 focus:text-red-600 cursor-pointer"
               onClick={() => setIsDeleteDialogOpen(true)}
             >

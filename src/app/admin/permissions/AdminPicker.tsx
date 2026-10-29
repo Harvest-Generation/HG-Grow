@@ -16,7 +16,7 @@ export function AdminPicker({ admins, selectedId }: {
     !needle || (admin.full_name || '').toLowerCase().includes(needle) || admin.email.toLowerCase().includes(needle))
 
   return (
-    <nav aria-label="Admins" className="rounded-2xl border bg-white p-3 shadow-sm lg:sticky lg:top-20">
+    <nav aria-label="Admins" className="rounded-2xl border bg-white p-3 lg:sticky lg:top-20">
       <div className="relative mb-2">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" aria-hidden="true" />
         <Input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search Admins" className="pl-9" aria-label="Search Admins" />

@@ -7,14 +7,14 @@ import { toast } from 'sonner'
 import { Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
-export function ModuleCohortEditor({ 
-  learnerId, 
-  moduleId, 
-  currentCohort, 
-  availableCohorts = [] 
-}: { 
-  learnerId: string, 
-  moduleId: string, 
+export function ModuleCohortEditor({
+  learnerId,
+  moduleId,
+  currentCohort,
+  availableCohorts = []
+}: {
+  learnerId: string,
+  moduleId: string,
   currentCohort: string,
   availableCohorts?: string[]
 }) {
@@ -34,8 +34,8 @@ export function ModuleCohortEditor({
 
   return (
     <div className="flex items-center gap-2">
-      <Select 
-        value={value || 'None'} 
+      <Select
+        value={value || 'None'}
         onValueChange={(val: string | null) => {
           if (val === null) return
           const newValue = val === 'None' ? '' : val
@@ -44,12 +44,12 @@ export function ModuleCohortEditor({
         }}
         disabled={isPending}
       >
-        <SelectTrigger 
+        <SelectTrigger
           size="sm"
           className={cn(
-            "w-full min-w-[120px] max-w-[180px] h-8 text-xs font-semibold tracking-wide transition-all",
-            value 
-              ? "bg-indigo-50 border-indigo-200 text-indigo-700 hover:bg-indigo-100" 
+            "w-full min-w-[120px] max-w-[180px] h-8 text-xs font-semibold tracking-wide transition-colors",
+            value
+              ? "bg-primary/10 border-primary/20 text-primary hover:bg-primary/15"
               : "bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100"
           )}
         >
@@ -58,7 +58,7 @@ export function ModuleCohortEditor({
           </div>
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="None" className="text-slate-500 italic font-medium">No cohort</SelectItem>
+          <SelectItem value="None" className="text-slate-500 font-medium">No cohort</SelectItem>
           {availableCohorts.map(cohort => (
             <SelectItem key={cohort} value={cohort} className="font-medium">{cohort}</SelectItem>
           ))}

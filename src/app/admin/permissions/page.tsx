@@ -33,12 +33,12 @@ export default async function PermissionsPage({ searchParams }: { searchParams: 
         <h1 className="text-3xl font-bold tracking-tight text-slate-900">Permissions</h1>
         <p className="text-slate-500 mt-1 max-w-3xl">
           Grant Admins system permissions and the Modules they may teach. Super Admins implicitly hold every permission and may teach every Module.
-          Promote or demote accounts in <Link href="/admin/users" className="text-indigo-600 hover:underline">Members</Link>.
+          Promote or demote accounts in <Link href="/admin/users" className="text-primary hover:underline">Members</Link>.
         </p>
       </div>
 
       {list.length === 0 ? (
-        <div className="rounded-xl border bg-white p-10 text-center text-slate-500">
+        <div className="rounded-xl border bg-white p-6 text-center text-slate-500">
           There are no Admin accounts yet. Promote a member to Admin in Members first.
         </div>
       ) : (

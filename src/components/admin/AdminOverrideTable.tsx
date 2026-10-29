@@ -66,12 +66,12 @@ export function AdminOverrideTable({ learnerId, allModules, availableCohorts = [
       {/* Table Header Action Bar */}
       <div className="bg-transparent px-2 py-4 flex flex-wrap items-center justify-between gap-3 mb-4">
         <div className="flex items-center gap-4">
-          <button 
+          <button
             onClick={toggleAll}
             className="-m-2 flex h-9 w-9 items-center justify-center rounded-md text-slate-500 hover:text-slate-600 transition-colors"
           >
             {selectedIds.size === allModules.length && allModules.length > 0 ? (
-              <CheckSquare className="w-5 h-5 text-indigo-600" />
+              <CheckSquare className="w-5 h-5 text-primary" />
             ) : (
               <Square className="w-5 h-5" />
             )}
@@ -80,11 +80,11 @@ export function AdminOverrideTable({ learnerId, allModules, availableCohorts = [
             {selectedIds.size} selected
           </span>
         </div>
-        <Button 
-          onClick={handleBulkComplete} 
+        <Button
+          onClick={handleBulkComplete}
           disabled={selectedIds.size === 0 || isPending}
           size="sm"
-          className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-sm"
+          className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold rounded-lg"
         >
           {isPending ? 'Processing...' : 'Manual Completion Override'}
         </Button>
@@ -94,66 +94,66 @@ export function AdminOverrideTable({ learnerId, allModules, availableCohorts = [
         <table className="w-full text-left min-w-[600px]">
           <thead className="border-b">
             <tr>
-              <th className="w-16 px-4 md:px-8 py-4 md:py-5"></th>
-              <th className="px-4 md:px-8 py-4 md:py-5 text-[10px] font-bold text-slate-500 uppercase tracking-widest">Module</th>
-              <th className="px-4 md:px-8 py-4 md:py-5 text-[10px] font-bold text-slate-500 uppercase tracking-widest">Status</th>
-              <th className="px-4 md:px-8 py-4 md:py-5 text-[10px] font-bold text-slate-500 uppercase tracking-widest">Cohort Label</th>
-              <th className="px-4 md:px-8 py-4 md:py-5 text-[10px] font-bold text-slate-500 uppercase tracking-widest text-right">Manual Override</th>
+              <th className="w-16 px-2 py-2"></th>
+              <th className="px-2 py-2 text-xs font-semibold text-slate-600">Module</th>
+              <th className="px-2 py-2 text-xs font-semibold text-slate-600">Status</th>
+              <th className="px-2 py-2 text-xs font-semibold text-slate-600">Cohort Label</th>
+              <th className="px-2 py-2 text-xs font-semibold text-slate-600 text-right">Manual Override</th>
             </tr>
           </thead>
           <tbody className="divide-y">
             {allModules?.map((m: any) => (
-              <tr key={m.id} className={`hover:bg-slate-50 transition-colors ${selectedIds.has(m.id) ? 'bg-indigo-50/30' : ''}`}>
-                <td className="px-4 md:px-8 py-4 md:py-6">
-                  <button 
+              <tr key={m.id} className={`hover:bg-slate-50 transition-colors ${selectedIds.has(m.id) ? 'bg-primary/5' : ''}`}>
+                <td className="px-2 py-2">
+                  <button
                     onClick={() => toggleSelection(m.id)}
                     className="-m-2 flex h-9 w-9 items-center justify-center rounded-md text-slate-500 hover:text-slate-600 transition-colors"
                   >
                     {selectedIds.has(m.id) ? (
-                      <CheckSquare className="w-5 h-5 text-indigo-600" />
+                      <CheckSquare className="w-5 h-5 text-primary" />
                     ) : (
                       <Square className="w-5 h-5" />
                     )}
                   </button>
                 </td>
-                <td className="px-4 md:px-8 py-4 md:py-6 font-bold text-slate-800">{m.title}</td>
-                <td className="px-4 md:px-8 py-4 md:py-6">
+                <td className="px-2 py-2 font-bold text-slate-800">{m.title}</td>
+                <td className="px-2 py-2">
                     {m.status === 'overdue' && (
-                      <div className="inline-flex items-center gap-2 bg-rose-50 px-3 py-1 rounded-full border border-rose-100 text-rose-700 whitespace-nowrap">
+                      <div className="inline-flex items-center gap-2 bg-rose-50 px-3 py-1 rounded-full text-rose-700 whitespace-nowrap">
                         <Bell className="w-3.5 h-3.5" />
-                        <span className="text-[10px] font-bold uppercase tracking-widest">Overdue</span>
+                        <span className="text-xs font-semibold">Overdue</span>
                       </div>
                     )}
                     {m.status === 'in_progress' && (
-                      <div className="inline-flex items-center gap-2 bg-blue-50 px-3 py-1 rounded-full border border-blue-100 text-blue-600 whitespace-nowrap">
+                      <div className="inline-flex items-center gap-2 bg-amber-50 px-3 py-1 rounded-full text-amber-700 whitespace-nowrap">
                         <Clock className="w-3.5 h-3.5" />
-                        <span className="text-[10px] font-bold uppercase tracking-widest">In Progress</span>
+                        <span className="text-xs font-semibold">In Progress</span>
                       </div>
                     )}
                     {m.status === 'completed' && (
-                      <div className="inline-flex items-center gap-2 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-100 text-emerald-700 whitespace-nowrap">
+                      <div className="inline-flex items-center gap-2 bg-emerald-50 px-3 py-1 rounded-full text-emerald-700 whitespace-nowrap">
                         <CheckCircle className="w-3.5 h-3.5" />
-                        <span className="text-[10px] font-bold uppercase tracking-widest">Completed</span>
+                        <span className="text-xs font-semibold">Completed</span>
                       </div>
                     )}
                     {m.status === 'not_started' && (
-                      <div className="inline-flex items-center gap-2 bg-slate-50 px-3 py-1 rounded-full border border-slate-200 text-slate-500 whitespace-nowrap">
+                      <div className="inline-flex items-center gap-2 bg-slate-50 px-3 py-1 rounded-full text-slate-500 whitespace-nowrap">
                         <span className="w-2 h-2 rounded-full bg-slate-300" />
-                        <span className="text-[10px] font-bold uppercase tracking-widest">Pending</span>
+                        <span className="text-xs font-semibold">Pending</span>
                       </div>
                     )}
                 </td>
-                <td className="px-4 md:px-8 py-4 md:py-6">
+                <td className="px-2 py-2">
                   <ModuleCohortEditor learnerId={learnerId} moduleId={m.id} currentCohort={m.cohort_label} availableCohorts={availableCohorts} />
                 </td>
-                <td className="px-4 md:px-8 py-4 md:py-6 text-right">
+                <td className="px-2 py-2 text-right">
                   <MarkCompleteButton learnerId={learnerId} moduleId={m.id} currentStatus={m.status} allowUncomplete={true} />
                 </td>
               </tr>
             ))}
             {(!allModules || allModules.length === 0) && (
               <tr>
-                <td colSpan={5} className="px-8 py-20 text-slate-500 text-center italic">
+                <td colSpan={5} className="px-2 py-12 text-slate-500 text-center">
                   <div className="flex flex-col items-center justify-center space-y-3">
                     <Sparkles className="w-6 h-6 text-slate-300" />
                     <span>No modules available to track.</span>

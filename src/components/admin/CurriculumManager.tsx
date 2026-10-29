@@ -125,7 +125,7 @@ export function CurriculumManager({ initialModules }: CurriculumManagerProps) {
 
   if (tracks.length === 0) {
     return (
-      <div className="bg-white border rounded-xl shadow-sm p-12 text-center">
+      <div className="bg-white border rounded-xl p-12 text-center">
         <FolderTree className="w-12 h-12 text-slate-300 mx-auto mb-4" />
         <h3 className="text-lg font-medium text-slate-900 mb-2">No Tracks Found</h3>
         <p className="text-slate-500 mb-6 max-w-sm mx-auto">
@@ -169,7 +169,7 @@ export function CurriculumManager({ initialModules }: CurriculumManagerProps) {
         {/* Ghost card shown while dragging a track */}
         <DragOverlay dropAnimation={null}>
           {activeTrack ? (
-            <div className="bg-slate-50 border-2 border-blue-400 rounded-xl shadow-2xl p-4 md:p-6 flex items-center gap-3 cursor-grabbing w-full">
+            <div className="bg-slate-50 border-2 border-primary/50 rounded-xl shadow-overlay p-4 md:p-6 flex items-center gap-3 cursor-grabbing w-full">
               <GripVertical className="w-5 h-5 text-blue-400 flex-shrink-0" />
               <div>
                 <h3 className="font-semibold text-lg text-slate-900">{activeTrack.title}</h3>
@@ -249,8 +249,8 @@ function TrackItem({
       ref={setNodeRef}
       style={style}
       className={cn(
-        'bg-white border rounded-xl shadow-sm overflow-hidden',
-        isDragging && 'shadow-lg ring-2 ring-blue-400'
+        'bg-white border rounded-xl overflow-hidden',
+        isDragging && 'shadow-lg ring-2 ring-primary/50'
       )}
     >
       {/* Track header */}
@@ -344,7 +344,7 @@ function TrackItem({
 
             <DragOverlay>
               {activeLesson ? (
-                <div className="bg-white border-2 border-blue-400 rounded-lg shadow-xl p-4 opacity-90 flex items-center gap-3">
+                <div className="bg-white border-2 border-primary/50 rounded-lg shadow-overlay p-4 opacity-90 flex items-center gap-3">
                   <GripVertical className="w-4 h-4 text-slate-500" />
                   <span className="font-medium text-sm text-slate-900">
                     {activeLesson.title}
@@ -395,7 +395,7 @@ function LessonItem({
       style={style}
       className={cn(
         'grid grid-cols-[40px_1fr_100px_80px] md:grid-cols-[50px_1fr_120px_100px_80px] gap-4 p-4 items-center bg-white border rounded-lg hover:border-slate-300 transition-colors',
-        isDragging && 'shadow-md ring-1 ring-blue-400'
+        isDragging && 'shadow-md ring-1 ring-primary/50'
       )}
     >
       <div className="flex items-center gap-3">

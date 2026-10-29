@@ -27,10 +27,10 @@ export function CohortEditor({ userId, currentCohort }: { userId: string, curren
   if (isEditing) {
     return (
       <div className="flex items-center gap-2">
-        <Input 
-          value={value} 
-          onChange={e => setValue(e.target.value)} 
-          className="h-8 w-40 text-xs" 
+        <Input
+          value={value}
+          onChange={e => setValue(e.target.value)}
+          className="h-8 w-40 text-xs"
           placeholder="e.g. Fall 2026 Batch"
           disabled={isPending}
           autoFocus
@@ -52,7 +52,7 @@ export function CohortEditor({ userId, currentCohort }: { userId: string, curren
   return (
     <div className="flex items-center gap-2 group">
       <span className="text-sm font-medium text-slate-500 bg-slate-100 px-3 py-1 rounded-full">{currentCohort || 'No Cohort'}</span>
-      <Button size="icon" variant="ghost" className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity text-slate-500 hover:text-blue-600" onClick={() => setIsEditing(true)}>
+      <Button size="icon" variant="ghost" className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity text-slate-500 hover:text-primary" onClick={() => setIsEditing(true)}>
         <Edit2 className="w-3 h-3" />
       </Button>
     </div>
