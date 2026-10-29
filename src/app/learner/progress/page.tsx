@@ -87,8 +87,8 @@ export default async function LearnerProgressPage() {
   return (
     <div className="space-y-10 max-w-5xl mx-auto pb-20">
       <header className="border-b pb-8">
-        <p className="text-sm font-semibold text-blue-600">Study Wrapped · {year}</p>
-        <h1 className="mt-2 max-w-3xl text-3xl md:text-5xl font-extrabold tracking-tight text-slate-900 text-balance">{headline}</h1>
+        <p className="text-sm font-semibold text-primary">Study Wrapped · {year}</p>
+        <h1 className="mt-2 max-w-3xl text-3xl md:text-4xl font-semibold tracking-tight text-slate-900 text-balance">{headline}</h1>
         <p className="mt-3 max-w-2xl text-slate-500 md:text-lg">
           {hasYear
             ? `You were in class in ${plural(review.activeMonths, 'month')} of ${review.lastMonth === 12 ? 'the year' : `${plural(review.lastMonth, 'month')} so far`}.`
@@ -98,19 +98,19 @@ export default async function LearnerProgressPage() {
 
       <section aria-label={`${year} in numbers`} className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
         {stats.map(stat => (
-          <div key={stat.label} className="rounded-2xl border bg-white p-4 md:p-5 shadow-sm">
+          <div key={stat.label} className="rounded-xl border bg-white p-4 md:p-5">
             <p className="text-sm font-semibold text-slate-600">{stat.label}</p>
-            <p className="mt-1 text-3xl md:text-4xl font-extrabold tracking-tight text-slate-900 tabular-nums">{stat.value}</p>
+            <p className="mt-1 text-3xl md:text-4xl font-semibold tracking-tight text-slate-900 tabular-nums">{stat.value}</p>
             <p className="mt-1 text-xs text-slate-500">{stat.hint}</p>
           </div>
         ))}
       </section>
 
-      <section aria-labelledby="months-heading" className="rounded-2xl border bg-white p-5 md:p-6 shadow-sm">
+      <section aria-labelledby="months-heading" className="rounded-xl border bg-white p-5 md:p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="months-heading" className="text-lg font-bold text-slate-900">Your year, month by month</h2>
           <p className="flex items-center gap-4 text-xs text-slate-500">
-            <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-blue-600" aria-hidden="true" />Classes</span>
+            <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-primary" aria-hidden="true" />Classes</span>
             <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-emerald-500" aria-hidden="true" />Modules</span>
           </p>
         </div>
@@ -124,10 +124,10 @@ export default async function LearnerProgressPage() {
             return (
               <li key={entry.month} className="flex flex-col items-center gap-2" title={description} aria-label={description}>
                 <div className={`flex h-24 w-full items-end justify-center gap-0.5 rounded-md px-0.5 sm:gap-1 sm:px-1 ${future ? 'border border-dashed border-slate-200' : 'bg-slate-50'}`}>
-                  {entry.classes > 0 && <div className="w-1/2 max-w-3 rounded-t-sm bg-blue-600" style={{ height: `${(entry.classes / busiest) * 100}%` }} />}
+                  {entry.classes > 0 && <div className="w-1/2 max-w-3 rounded-t-sm bg-primary" style={{ height: `${(entry.classes / busiest) * 100}%` }} />}
                   {entry.modules > 0 && <div className="w-1/2 max-w-3 rounded-t-sm bg-emerald-500" style={{ height: `${(entry.modules / busiest) * 100}%` }} />}
                 </div>
-                <span className={`text-[11px] sm:text-xs ${future ? 'text-slate-300' : isCurrent ? 'font-bold text-slate-900' : 'text-slate-500'}`}>
+                <span className={`text-xs ${future ? 'text-slate-300' : isCurrent ? 'font-bold text-slate-900' : 'text-slate-500'}`}>
                   <span className="sm:hidden">{MONTHS[entry.month - 1][0]}</span>
                   <span className="hidden sm:inline">{MONTHS[entry.month - 1]}</span>
                 </span>
@@ -138,13 +138,13 @@ export default async function LearnerProgressPage() {
       </section>
 
       <div className={`grid gap-6 ${review.teachers.length ? 'lg:grid-cols-2' : ''}`}>
-        {review.teachers.length > 0 && <section aria-labelledby="teachers-heading" className="rounded-2xl border bg-white p-5 md:p-6 shadow-sm">
+        {review.teachers.length > 0 && <section aria-labelledby="teachers-heading" className="rounded-xl border bg-white p-5 md:p-6">
           <h2 id="teachers-heading" className="text-lg font-bold text-slate-900">Who taught you</h2>
           <ul className="mt-4 divide-y">
               {review.teachers.map(teacher => (
                 <li key={teacher.name} className="flex items-center justify-between gap-3 py-2.5">
                   <span className="flex min-w-0 items-center gap-3">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-50 text-sm font-bold text-blue-700" aria-hidden="true">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary" aria-hidden="true">
                       {teacher.name[0]?.toUpperCase()}
                     </span>
                     <span className="truncate font-medium text-slate-900">{teacher.name}</span>
@@ -155,7 +155,7 @@ export default async function LearnerProgressPage() {
           </ul>
         </section>}
 
-        <section aria-labelledby="milestones-heading" className="rounded-2xl border bg-white p-5 md:p-6 shadow-sm">
+        <section aria-labelledby="milestones-heading" className="rounded-xl border bg-white p-5 md:p-6">
           <h2 id="milestones-heading" className="text-lg font-bold text-slate-900">Milestones</h2>
           {!review.first ? (
             <p className="mt-3 text-sm text-slate-500">Your first Module of {year} will be recorded here.</p>
@@ -180,7 +180,7 @@ export default async function LearnerProgressPage() {
         </section>
       </div>
 
-      <section aria-labelledby="journey-heading" className="rounded-2xl border bg-white p-5 md:p-6 shadow-sm">
+      <section aria-labelledby="journey-heading" className="rounded-xl border bg-white p-5 md:p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="journey-heading" className="text-lg font-bold text-slate-900">Where you are</h2>
           <p className="text-sm text-slate-500 tabular-nums">{completedModules} of {totalModules} Modules overall</p>
@@ -193,7 +193,7 @@ export default async function LearnerProgressPage() {
                 <span className="text-slate-500 tabular-nums">{track.completed} / {track.total}</span>
               </div>
               <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-valuenow={track.percent} aria-valuemin={0} aria-valuemax={100} aria-label={`${track.title} progress`}>
-                <div className="h-full rounded-full bg-blue-600" style={{ width: `${track.percent}%` }} />
+                <div className="h-full rounded-full bg-primary" style={{ width: `${track.percent}%` }} />
               </div>
             </li>
           ))}
@@ -207,7 +207,7 @@ export default async function LearnerProgressPage() {
                 {next.module_code && <span className="mr-1.5 font-mono text-xs text-slate-500">{next.module_code}</span>}{next.title}
               </p>
             </div>
-            <Link href={`/learner/modules/${next.id}`} className="inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-slate-900 px-5 text-sm font-semibold text-white hover:bg-slate-800">
+            <Link href={`/learner/modules/${next.id}`} className="inline-flex h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary/90">
               View Module <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
@@ -217,9 +217,9 @@ export default async function LearnerProgressPage() {
       <section aria-labelledby="completed-heading" className="space-y-3">
         <h2 id="completed-heading" className="text-lg font-bold text-slate-900">Completed in {year}</h2>
         {completedThisYear.length === 0 ? (
-          <p className="rounded-2xl border border-dashed bg-white p-8 text-center text-sm text-slate-500">Modules you complete this year will be listed here.</p>
+          <p className="rounded-xl border border-dashed bg-white p-8 text-center text-sm text-slate-500">Modules you complete this year will be listed here.</p>
         ) : (
-          <ul className="divide-y rounded-2xl border bg-white shadow-sm">
+          <ul className="divide-y rounded-xl border bg-white">
             {completedThisYear.map(module => (
               <li key={module.id}>
                 <Link href={`/learner/modules/${module.id}`} className="flex items-center gap-4 px-4 py-3.5 md:px-5 hover:bg-slate-50">
@@ -232,7 +232,7 @@ export default async function LearnerProgressPage() {
                       {module.trackTitle}{module.completed_at && ` · ${formatInAppZone(module.completed_at, 'd MMM yyyy')}`}
                     </span>
                   </span>
-                  <span className="shrink-0 text-sm font-semibold text-blue-600">Notes</span>
+                  <span className="shrink-0 text-sm font-semibold text-primary">Notes</span>
                 </Link>
               </li>
             ))}

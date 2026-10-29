@@ -2,7 +2,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 
 export default function ModuleLoading() {
   return (
-    <div className="max-w-4xl mx-auto py-8 px-4 sm:px-6 animate-in fade-in duration-500">
+    <div className="max-w-4xl mx-auto py-8 px-4 sm:px-6">
       <div className="mb-8 space-y-4">
         <Skeleton className="h-10 w-96" />
         <Skeleton className="h-6 w-full" />
