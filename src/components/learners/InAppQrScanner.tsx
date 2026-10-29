@@ -44,7 +44,7 @@ export function InAppQrScanner({ variant = 'default', label = 'Check In', classN
         <Button
           type="button"
           onClick={() => setOpen(true)}
-          className={cn('h-9 whitespace-nowrap rounded-lg bg-indigo-600 px-3 text-xs font-bold text-white hover:bg-indigo-700', className)}
+          className={cn('h-11 sm:h-9 whitespace-nowrap rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground hover:bg-primary/90', className)}
         >
           <QrCode className="w-4 h-4 mr-1.5" aria-hidden="true" />
           {label}
@@ -52,7 +52,7 @@ export function InAppQrScanner({ variant = 'default', label = 'Check In', classN
       ) : (
         <Button
           onClick={() => setOpen(true)}
-          className={cn('w-full sm:w-auto h-12 px-6 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow-sm transition-colors', className)}
+          className={cn('w-full sm:w-auto h-11 px-6 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold transition-colors', className)}
         >
           <QrCode className="w-5 h-5 mr-2" aria-hidden="true" />
           {label}
@@ -60,11 +60,11 @@ export function InAppQrScanner({ variant = 'default', label = 'Check In', classN
       )}
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-md p-0 overflow-hidden bg-white rounded-3xl shadow-2xl border-slate-100">
+        <DialogContent className="sm:max-w-md p-0 overflow-hidden bg-white rounded-2xl shadow-overlay border-border">
           <div className="bg-slate-50 p-6 border-b border-slate-100 flex justify-between items-center">
             <DialogHeader>
               <DialogTitle className="text-xl font-bold tracking-tighter text-slate-900 flex items-center gap-2">
-                <QrCode className="w-5 h-5 text-indigo-600" />
+                <QrCode className="w-5 h-5 text-primary" />
                 Scan QR Code
               </DialogTitle>
               <DialogDescription className="text-sm text-slate-500 font-medium">
@@ -76,7 +76,7 @@ export function InAppQrScanner({ variant = 'default', label = 'Check In', classN
           <div className="relative bg-black w-full overflow-hidden flex items-center justify-center aspect-square md:aspect-[4/3]">
             {isProcessing ? (
               <div className="flex flex-col items-center gap-4 text-white z-10">
-                <Loader2 className="w-10 h-10 animate-spin text-indigo-400" />
+                <Loader2 className="w-10 h-10 animate-spin text-primary-foreground" />
                 <p className="font-bold tracking-tight">Checking in...</p>
               </div>
             ) : (

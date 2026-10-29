@@ -30,7 +30,7 @@ export function CheckInClient({ token }: { token: string }) {
   if (!outcome) {
     return (
       <Shell>
-        <Loader2 className="w-10 h-10 animate-spin text-indigo-600 mx-auto" />
+        <Loader2 className="w-10 h-10 animate-spin text-primary mx-auto" />
         <p className="font-medium text-slate-600">Checking you in…</p>
       </Shell>
     )
@@ -44,11 +44,11 @@ export function CheckInClient({ token }: { token: string }) {
         <h1 className="text-xl font-bold text-slate-900 tracking-tight">{copy.title}</h1>
         <p className="text-slate-500">{copy.message}</p>
         {outcome.result === 'unauthenticated' ? (
-          <Button render={<Link href={`/login?returnTo=${encodeURIComponent(checkInPath(token))}`} />} className="rounded-full">
+          <Button render={<Link href={`/login?returnTo=${encodeURIComponent(checkInPath(token))}`} />} className="rounded-lg">
             <LogIn className="w-4 h-4 mr-2" />Sign in
           </Button>
         ) : (
-          <Button variant="outline" render={<Link href="/learner" />} className="rounded-full">Go to my learning</Button>
+          <Button variant="outline" render={<Link href="/learner" />} className="rounded-lg">Go to my learning</Button>
         )}
       </Shell>
     )
@@ -58,11 +58,11 @@ export function CheckInClient({ token }: { token: string }) {
   return (
     <Shell>
       <CheckCircle2 className="w-14 h-14 text-emerald-500 mx-auto" />
-      <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">{SUCCESS_TITLES[data.result]}</h1>
+      <h1 className="text-2xl font-semibold text-slate-900 tracking-tight">{SUCCESS_TITLES[data.result]}</h1>
       {data.result === 'attended_previously_completed' && (
         <p className="text-sm text-slate-500">You had already completed this module. Your attendance for this session is recorded.</p>
       )}
-      <div className="text-left bg-slate-50 border border-slate-100 rounded-2xl p-5 space-y-2">
+      <div className="text-left bg-muted/50 rounded-xl p-5 space-y-2">
         <p className="text-lg font-bold text-slate-900">
           {data.module.moduleCode && <span className="font-mono mr-2">{data.module.moduleCode} —</span>}{data.module.title}
         </p>
@@ -74,8 +74,8 @@ export function CheckInClient({ token }: { token: string }) {
       </div>
       {data.notesUnlocked && (
         <div className="space-y-3">
-          <p className="text-sm font-bold text-emerald-700 uppercase tracking-wider">Study Notes Unlocked</p>
-          <Button render={<Link href={`/learner/modules/${data.module.id}`} />} className="w-full rounded-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold h-12">
+          <p className="text-sm font-semibold text-emerald-700">Study Notes Unlocked</p>
+          <Button render={<Link href={`/learner/modules/${data.module.id}`} />} className="w-full rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold h-11">
             <BookOpen className="w-4 h-4 mr-2" />View Notes
           </Button>
         </div>
@@ -87,7 +87,7 @@ export function CheckInClient({ token }: { token: string }) {
 function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4">
-      <div className="bg-white p-8 rounded-3xl shadow-sm border border-slate-100 max-w-md w-full text-center space-y-4">
+      <div className="bg-white p-8 rounded-xl border border-border max-w-md w-full text-center space-y-4">
         {children}
       </div>
     </div>
