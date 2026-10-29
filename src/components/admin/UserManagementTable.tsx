@@ -41,15 +41,15 @@ export function UserManagementTable({ initialUsers, canManageAdmins = false }: U
   })
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col md:flex-row items-center gap-4">
-        <div className="relative flex-1 group w-full">
+    <div className="space-y-4">
+      <div className="flex flex-col gap-3 md:flex-row md:items-center">
+        <div className="group relative w-full min-w-0 flex-1">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500 group-focus-within:text-primary transition-colors" />
           <Input
             placeholder="Search by Name or Email..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-11 h-11 w-full lg:w-[450px] rounded-lg text-base border-border focus-visible:ring-primary/30 transition-colors"
+            className="h-11 w-full rounded-lg pl-11 text-base border-border focus-visible:ring-primary/30 transition-colors"
           />
         </div>
         <div className="w-full md:w-[220px]">

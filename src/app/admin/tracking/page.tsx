@@ -33,7 +33,7 @@ export default async function TrackingPage({ searchParams }: { searchParams: Sea
   ]
 
   return (
-    <div className="space-y-8 pb-20">
+    <div className="space-y-8 pb-12">
       <div className="border-b pb-6">
         <h1 className="text-3xl md:text-4xl font-semibold tracking-tight text-slate-800">Session Tracking</h1>
         <p className="text-slate-500 mt-2 max-w-3xl">
@@ -45,9 +45,9 @@ export default async function TrackingPage({ searchParams }: { searchParams: Sea
       <ReportFilterForm action="/admin/tracking" filters={filters} dates={{ from: raw('from'), to: raw('to') }}
         tracks={report.options.tracks} modules={report.options.modules} teachers={report.options.teachers} />
 
-      <section aria-label="Key figures" className="admin-metrics grid gap-0 sm:grid-cols-3 overflow-hidden rounded-xl border bg-white">
+      <section aria-label="Key figures" className="admin-metrics grid gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-3">
         {kpis.map(kpi => (
-          <div key={kpi.label} className="border-b sm:border-b-0 sm:border-r p-5 first:bg-primary/5 last:border-0">
+          <div key={kpi.label} className="bg-card p-5 first:p-6">
             <kpi.icon className="w-5 h-5 text-primary" aria-hidden="true" />
             <p className="mt-3 text-sm font-medium text-slate-600">{kpi.label}</p>
             <p className="metric-value text-3xl font-semibold text-slate-900 tabular-nums">{kpi.value}</p>

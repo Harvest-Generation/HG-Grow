@@ -189,11 +189,11 @@ export function AppLayout({ children, user, permissions = [] }: AppLayoutProps) 
           </Link>
           <Link
             href={user.role === 'super_admin' ? '/admin/settings' : '/learner/settings'}
-            className="touch-target-44 ml-auto w-9 h-9 shrink-0 rounded-full bg-primary/10 flex items-center justify-center text-primary text-sm font-bold overflow-hidden relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+            className="touch-target-44 ml-auto w-9 h-9 shrink-0 rounded-full bg-primary/10 flex items-center justify-center text-primary text-sm font-bold relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
             aria-label={`Account settings for ${user.full_name || user.email}`}
           >
             {user.avatar_url
-              ? <Image src={user.avatar_url} alt="" fill className="object-cover" unoptimized />
+              ? <Image src={user.avatar_url} alt="" fill className="rounded-full object-cover" unoptimized />
               : <span aria-hidden="true">{user.full_name?.[0] || user.email[0].toUpperCase()}</span>}
           </Link>
         </header>

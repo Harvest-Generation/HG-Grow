@@ -60,36 +60,36 @@ export default async function AdminDashboardPage() {
   const scope = isSuperAdmin(user.role) ? 'All sessions' : 'Your sessions'
 
   return (
-    <div className="space-y-8 pb-20">
+    <div className="space-y-8 pb-12">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b pb-6">
         <div>
           <h1 className="text-3xl md:text-4xl font-semibold tracking-tight text-slate-800">Dashboard</h1>
           <p className="text-slate-500 mt-2">Welcome back{user.fullName ? `, ${user.fullName}` : ''}.</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {canHost && (
-            <Link href="/admin/sessions" className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 whitespace-nowrap">
+            <Link href="/admin/sessions" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90 whitespace-nowrap">
               <Plus className="w-4 h-4" aria-hidden="true" />Host a Session
             </Link>
           )}
-          <Link href="/admin/sessions" className="inline-flex items-center gap-2 rounded-lg border px-5 py-2.5 text-sm font-semibold hover:bg-slate-50 whitespace-nowrap">
+          <Link href="/admin/sessions" className="inline-flex min-h-11 items-center gap-2 rounded-lg border px-5 py-2 text-sm font-semibold hover:bg-slate-50 whitespace-nowrap">
             {scope}<ArrowRight className="w-4 h-4" aria-hidden="true" />
           </Link>
         </div>
       </div>
 
-      <section aria-label="Your teaching" className="grid gap-0 sm:grid-cols-3 overflow-hidden rounded-xl border bg-white">
-        <div className="border-b sm:border-b-0 sm:border-r bg-primary/5 p-6">
+      <section aria-label="Your teaching" className="grid gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-3">
+        <div className="bg-card p-6">
           <CalendarCheck className="w-5 h-5 text-primary" aria-hidden="true" />
           <p className="mt-3 text-sm font-medium text-slate-600">Sessions you teach</p>
           <p className="text-4xl font-semibold text-slate-900 tabular-nums">{taught.length}</p>
         </div>
-        <div className="border-b sm:border-b-0 sm:border-r p-5">
+        <div className="bg-card p-5">
           <Users className="w-5 h-5 text-primary" aria-hidden="true" />
           <p className="mt-3 text-sm font-medium text-slate-600">Check-ins at your sessions</p>
           <p className="text-2xl font-semibold text-slate-900 tabular-nums">{taught.reduce((sum, session) => sum + session.attendeeCount, 0)}</p>
         </div>
-        <div className="p-5">
+        <div className="bg-card p-5">
           <CheckCircle2 className="w-5 h-5 text-emerald-600" aria-hidden="true" />
           <p className="mt-3 text-sm font-medium text-slate-600">Completions granted</p>
           <p className="text-2xl font-semibold text-slate-900 tabular-nums">{taught.reduce((sum, session) => sum + session.completionCount, 0)}</p>

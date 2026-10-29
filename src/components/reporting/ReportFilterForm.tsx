@@ -3,7 +3,7 @@ import { moduleLabel } from '@/lib/curriculum/hierarchy'
 import { DateFilterField } from '@/components/reporting/DateFilterField'
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
-const selectClass = 'h-10 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-3 text-sm'
+const selectClass = 'h-11 w-full min-w-0 rounded-lg border border-border bg-white px-3 text-sm focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20'
 const labelClass = 'flex min-w-0 flex-col gap-1 text-xs font-semibold text-slate-600'
 
 /** Server-rendered GET form: filters live in the URL (shareable, no client JS required). */
@@ -20,8 +20,8 @@ export function ReportFilterForm({ filters, dates = {}, tracks, modules, teacher
   const years = Array.from({ length: 6 }, (_, index) => new Date().getUTCFullYear() - index)
   const trackTitle = new Map(tracks.map(track => [track.id, track.title]))
   return (
-    <form method="get" action={action} className="rounded-xl border bg-white p-4" aria-label="Report filters">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <form method="get" action={action} className="rounded-xl border bg-white p-4 sm:p-5" aria-label="Report filters">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <label className={labelClass}>Year
         <select name="year" defaultValue={filters.year} className={selectClass}>
           {years.map(year => <option key={year} value={year}>{year}</option>)}
@@ -70,7 +70,7 @@ export function ReportFilterForm({ filters, dates = {}, tracks, modules, teacher
       )}
       </div>
       <div className="mt-4 flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
-        <a href={action} className="inline-flex h-10 items-center rounded-lg px-4 text-sm font-medium text-slate-500 hover:bg-slate-50 hover:text-slate-800">Reset</a>
+        <a href={action} className="inline-flex h-11 items-center rounded-lg px-4 text-sm font-medium text-slate-500 hover:bg-slate-50 hover:text-slate-800">Reset</a>
         <button type="submit" className="h-11 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary/90">Apply filters</button>
       </div>
     </form>
