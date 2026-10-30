@@ -62,7 +62,7 @@ export function CreateUserDialog({ canManageAdmins = false }: { canManageAdmins?
         toast.error(result.error)
         return
       }
-      toast.success(result.data.invited ? 'Member registered and a sign-in email was sent.' : 'Member registered. They can sign in with an emailed code.')
+      toast.success(result.data.invited ? 'Account created; sign-in email sent. It will appear under Pending sign-in until they log in.' : 'Account created. It will appear under Pending sign-in until they log in.')
       handleOpenChange(false)
     })
   }

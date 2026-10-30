@@ -758,6 +758,7 @@ export type Database = {
           is_active: boolean
           phone: string | null
           role: string
+          removed_at: string | null
           updated_at: string
         }
         Insert: {
@@ -770,6 +771,7 @@ export type Database = {
           is_active?: boolean
           phone?: string | null
           role?: string
+          removed_at?: string | null
           updated_at?: string
         }
         Update: {
@@ -782,6 +784,7 @@ export type Database = {
           is_active?: boolean
           phone?: string | null
           role?: string
+          removed_at?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -841,6 +844,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_delete_unused_account: { Args: { target_user_id: string }; Returns: boolean }
       add_session_attendees: {
         Args: { learner_ids: string[]; target_session_id: string }
         Returns: number
