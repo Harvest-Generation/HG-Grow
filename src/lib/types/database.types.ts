@@ -841,6 +841,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_delete_unused_account: { Args: { target_user_id: string }; Returns: boolean }
       add_session_attendees: {
         Args: { learner_ids: string[]; target_session_id: string }
         Returns: number
