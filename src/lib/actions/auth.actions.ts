@@ -354,9 +354,9 @@ async function getManageableAccount(userId: string) {
 
   const adminClient = createAdminClient()
   const { data: target, error } = await adminClient.from('users')
-    .select('id, role, is_active, deleted_at').eq('id', userId).maybeSingle()
+    .select('id, role, is_active, deleted_at, removed_at').eq('id', userId).maybeSingle()
   if (error) throw error
-  if (!target) return { error: 'Account not found' } as const
+  if (!target || target.removed_at) return { error: 'Account not found' } as const
   if (target.role !== 'user') await requireSuperAdmin()
   return { admin, adminClient, target } as const
 }
@@ -369,7 +369,7 @@ export async function deactivateUser(userId: string): Promise<ActionResult<void>
     if (!target.is_active || target.deleted_at) return { success: false, error: 'Account is already deactivated.' }
 
     let query = adminClient.from('users').update({ is_active: false })
-      .eq('id', userId).eq('is_active', true)
+      .eq('id', userId).eq('is_active', true).is('removed_at', null)
     if (admin.role !== 'super_admin') query = query.eq('role', 'user')
     const { data, error } = await query.select('id').maybeSingle()
     if (error) {
@@ -397,7 +397,7 @@ export async function reactivateUser(userId: string): Promise<ActionResult<void>
     if (target.is_active && !target.deleted_at) return { success: false, error: 'Account is already active.' }
 
     let query = adminClient.from('users').update({ is_active: true, deleted_at: null })
-      .eq('id', userId).eq('is_active', false)
+      .eq('id', userId).eq('is_active', false).is('removed_at', null)
     if (admin.role !== 'super_admin') query = query.eq('role', 'user')
     const { data, error } = await query.select('id').maybeSingle()
     if (error) {
@@ -417,30 +417,57 @@ export async function reactivateUser(userId: string): Promise<ActionResult<void>
   }
 }
 
-export async function deleteUnusedUser(userId: string): Promise<ActionResult<void>> {
+export async function deleteAccountRecord(userId: string): Promise<ActionResult<void>> {
   try {
     const account = await getManageableAccount(userId)
     if ('error' in account) return { success: false, error: account.error ?? 'Account not found' }
     const { admin, adminClient, target } = account
-    const { data: allowed, error: checkError } = await adminClient
+
+    // An unused account without history can be removed from Auth entirely.
+    // Auth deletion cascades to public.users, so signed-in accounts and any
+    // account with history must instead retain their row for reporting.
+    const { data: canPermanentlyDelete, error: checkError } = await adminClient
       .rpc('can_delete_unused_account', { target_user_id: userId })
     if (checkError) throw checkError
-    if (!allowed) return {
-      success: false,
-      error: 'Only accounts that have never signed in and have no member history can be deleted.',
+    if (canPermanentlyDelete) {
+      const { error } = await adminClient.auth.admin.deleteUser(userId)
+      if (error) throw error
+      await logEvent(admin.id, 'account_updated', 'users', userId, {
+        action: 'unused_account_deleted', account_id: userId, role: target.role,
+      })
+      revalidatePath('/admin/users')
+      return { success: true, data: undefined }
     }
 
-    const { error } = await adminClient.auth.admin.deleteUser(userId)
-    if (error) throw error
+    if (target.is_active && !target.deleted_at) return {
+      success: false,
+      error: 'Deactivate this account before deleting its record.',
+    }
+
+    // Keep the user row and its foreign keys so attendance, progress, and
+    // reports remain intact. This also covers older soft-deleted accounts.
+    const removedAt = new Date().toISOString()
+    let query = adminClient.from('users').update({
+      is_active: false,
+      deleted_at: removedAt,
+      removed_at: removedAt,
+    }).eq('id', userId).or('is_active.eq.false,deleted_at.not.is.null').is('removed_at', null)
+    if (admin.role !== 'super_admin') query = query.eq('role', 'user')
+    const { data, error } = await query.select('id').maybeSingle()
+    if (error) {
+      if (error.code === '23514') return { success: false, error: error.message }
+      throw error
+    }
+    if (!data) return { success: false, error: 'Account changed. Refresh and try again.' }
 
     await logEvent(admin.id, 'account_updated', 'users', userId, {
-      action: 'unused_account_deleted', account_id: userId, role: target.role,
+      action: 'account_removed_history_retained', account_id: userId, role: target.role,
     })
     revalidatePath('/admin/users')
     return { success: true, data: undefined }
   } catch (err) {
-    console.error('[deleteUnusedUser]', err)
-    return { success: false, error: actionError(err, 'Could not delete account. It may have related records.') }
+    console.error('[deleteAccountRecord]', err)
+    return { success: false, error: actionError(err, 'Could not delete the account record.') }
   }
 }
 

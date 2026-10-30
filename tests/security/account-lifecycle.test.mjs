@@ -6,7 +6,7 @@ import vm from 'node:vm'
 
 const source = readFileSync(new URL('../../src/lib/actions/auth.actions.ts', import.meta.url), 'utf8')
 
-function actionsFor({ actorId = 'actor', role = 'super_admin', target = { id: 'target', role: 'user', is_active: true, deleted_at: null }, canDelete = false } = {}) {
+function actionsFor({ actorId = 'actor', role = 'super_admin', target = { id: 'target', role: 'user', is_active: true, deleted_at: null, removed_at: null }, canDelete = false } = {}) {
   let deletes = 0
   let updates = []
   let checks = 0
@@ -19,6 +19,7 @@ function actionsFor({ actorId = 'actor', role = 'super_admin', target = { id: 't
         select() { return chain },
         eq() { return chain },
         is() { return chain },
+        or() { return chain },
         update(value) { update = value; return chain },
         async maybeSingle() {
           if (update) {
@@ -59,25 +60,44 @@ test('deactivation keeps the record and reactivation restores even legacy soft-d
   assert.deepEqual(JSON.parse(JSON.stringify(active.calls().updates)), [{ is_active: false }])
   assert.equal(active.calls().deletes, 0)
 
-  const legacy = actionsFor({ target: { id: 'target', role: 'user', is_active: false, deleted_at: '2026-01-01' } })
+  const legacy = actionsFor({ target: { id: 'target', role: 'user', is_active: false, deleted_at: '2026-01-01', removed_at: null } })
   assert.equal((await legacy.actions.reactivateUser('target')).success, true)
   assert.deepEqual(JSON.parse(JSON.stringify(legacy.calls().updates)), [{ is_active: true, deleted_at: null }])
 })
 
-test('permanent deletion requires the database history guard', async () => {
-  const rejected = actionsFor({ canDelete: false })
-  assert.equal((await rejected.actions.deleteUnusedUser('target')).success, false)
-  assert.equal(rejected.calls().checks, 1)
-  assert.equal(rejected.calls().deletes, 0)
+test('signed-in active members must be deactivated before their record is removed', async () => {
+  const context = actionsFor({ canDelete: false })
+  const result = await context.actions.deleteAccountRecord('target')
+  assert.equal(result.success, false)
+  assert.match(result.error, /Deactivate this account/)
+  assert.deepEqual(context.calls(), { deletes: 0, updates: [], checks: 1 })
+})
 
-  const allowed = actionsFor({ canDelete: true })
-  assert.equal((await allowed.actions.deleteUnusedUser('target')).success, true)
-  assert.equal(allowed.calls().deletes, 1)
+test('signed-in Non-Active members are removed from the list while history stays linked', async () => {
+  const context = actionsFor({
+    canDelete: false,
+    target: { id: 'target', role: 'user', is_active: false, deleted_at: null, removed_at: null },
+  })
+  assert.equal((await context.actions.deleteAccountRecord('target')).success, true)
+  const { deletes, updates, checks } = context.calls()
+  assert.equal(checks, 1)
+  assert.equal(deletes, 0)
+  assert.equal(updates.length, 1)
+  assert.equal(updates[0].is_active, false)
+  assert.equal(updates[0].deleted_at, updates[0].removed_at)
+  assert.ok(updates[0].removed_at)
+})
+
+test('unused accounts without history are permanently deleted', async () => {
+  const context = actionsFor({ canDelete: true })
+  assert.equal((await context.actions.deleteAccountRecord('target')).success, true)
+  assert.equal(context.calls().deletes, 1)
+  assert.equal(context.calls().updates.length, 0)
 })
 
 test('no account action can target the actor', async () => {
   const context = actionsFor()
-  for (const action of ['deactivateUser', 'reactivateUser', 'deleteUnusedUser']) {
+  for (const action of ['deactivateUser', 'reactivateUser', 'deleteAccountRecord']) {
     assert.equal((await context.actions[action]('actor')).success, false)
   }
   assert.deepEqual(context.calls(), { deletes: 0, updates: [], checks: 0 })

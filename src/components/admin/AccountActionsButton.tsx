@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import { MoreHorizontal, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
-import { deactivateUser, reactivateUser, deleteUnusedUser } from '@/lib/actions/auth.actions'
+import { deactivateUser, reactivateUser, deleteAccountRecord } from '@/lib/actions/auth.actions'
 
 type Action = 'deactivate' | 'reactivate' | 'delete'
 
@@ -23,13 +23,13 @@ export function AccountActionsButton({ userId, userName, isActive, hasSignedIn }
     startTransition(async () => {
       const result = action === 'deactivate' ? await deactivateUser(userId)
         : action === 'reactivate' ? await reactivateUser(userId)
-        : await deleteUnusedUser(userId)
+        : await deleteAccountRecord(userId)
       if (!result.success) {
         toast.error(result.error)
         return
       }
       toast.success(action === 'deactivate' ? 'Account deactivated.'
-        : action === 'reactivate' ? 'Account reactivated.' : 'Unused account deleted.')
+        : action === 'reactivate' ? 'Account reactivated.' : 'Account record removed.')
       setConfirming(null)
       setOpen(false)
     })
@@ -50,7 +50,7 @@ export function AccountActionsButton({ userId, userName, isActive, hasSignedIn }
           {confirming ? (
             <div className="space-y-4 text-sm">
               <p>{confirming === 'delete'
-                ? 'Permanently delete this unused account? This cannot be undone. Accounts with a sign-in or member history cannot be deleted.'
+                ? hasSignedIn ? 'Remove this Non-Active account from member management? They will remain unable to access the app. Past attendance and progress stay in reports.' : 'Delete this account record? Unused accounts without history are permanently deleted. Accounts with history keep their reporting records.'
                 : confirming === 'deactivate'
                   ? 'Deactivate this account? They will lose access until reactivated from Non-Active.'
                   : 'Reactivate this account and restore their access?'}</p>
@@ -69,12 +69,13 @@ export function AccountActionsButton({ userId, userName, isActive, hasSignedIn }
                 {isActive ? 'Deactivate account' : 'Reactivate account'}
               </Button>
               <Button variant="outline" className="w-full justify-start text-destructive hover:text-destructive"
-                disabled={hasSignedIn} onClick={() => setConfirming('delete')}>
+                disabled={hasSignedIn && isActive} onClick={() => setConfirming('delete')}>
                 Delete record
               </Button>
               <p className="text-xs text-muted-foreground">
-                {hasSignedIn ? 'Signed-in members can be deactivated but not permanently deleted.'
-                  : 'Delete is available only if this account has never signed in and has no member history.'}
+                {hasSignedIn && isActive ? 'Deactivate this member before deleting their record.'
+                  : hasSignedIn ? 'Past attendance and progress will remain in reports.'
+                    : 'Unused accounts without history are permanently deleted.'}
               </p>
             </div>
           )}

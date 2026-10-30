@@ -1,3 +1,7 @@
+-- Distinguish records removed from account management from older soft-deleted
+-- accounts, which remain visible in Non-Active for reactivation.
+ALTER TABLE public.users ADD COLUMN removed_at timestamptz;
+
 -- A service-role-only check before removing an unused Auth account. A blank
 -- learner profile is created during provisioning and is not member history.
 CREATE OR REPLACE FUNCTION public.can_delete_unused_account(target_user_id uuid)

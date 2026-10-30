@@ -19,6 +19,7 @@ interface User {
   role: string
   is_active: boolean
   deleted_at: string | null
+  removed_at: string | null
   has_signed_in: boolean
   created_at: string
 }

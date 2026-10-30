@@ -12,8 +12,9 @@ export default async function UsersPage() {
   const { data: users, error: usersError } = await supabase
     .from('users')
     .select(`
-      id, email, full_name, role, is_active, deleted_at, created_at
+      id, email, full_name, role, is_active, deleted_at, removed_at, created_at
     `)
+    .is('removed_at', null)
     .order('created_at', { ascending: false })
   if (usersError) throw usersError
 
