@@ -38,13 +38,12 @@ import { cn } from '@/lib/utils'
 const moduleSchema = z.object({
   title: z.string().min(1, 'Title is required'),
   module_code: z.string().optional(),
-  module_group: z.string().max(100).optional(),
   description: z.string().optional(),
   estimated_minutes: z.preprocess((val) => (val === '' ? undefined : Number(val)), z.number().int().positive().optional()),
   reminder_days: z.preprocess((val) => (val === '' ? undefined : Number(val)), z.number().int().positive().optional()),
 })
 
-export function CreateModuleDialog({ parentId }: { parentId?: string }) {
+export function CreateModuleDialog({ parentId, defaultGroup }: { parentId?: string; defaultGroup?: string }) {
   const [open, setOpen] = useState(false)
   const [isPending, startTransition] = useTransition()
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
@@ -55,7 +54,6 @@ export function CreateModuleDialog({ parentId }: { parentId?: string }) {
     defaultValues: {
       title: '',
       module_code: '',
-      module_group: '',
       description: '',
       estimated_minutes: 30,
       reminder_days: 30,
@@ -83,7 +81,7 @@ export function CreateModuleDialog({ parentId }: { parentId?: string }) {
     }
 
     startTransition(async () => {
-      const moduleResult = await createModule({ ...values, parent_id: parentId })
+      const moduleResult = await createModule({ ...values, parent_id: parentId, module_group: defaultGroup ?? null })
       if (!moduleResult.success) {
         toast.error(moduleResult.error)
         return
@@ -178,23 +176,6 @@ export function CreateModuleDialog({ parentId }: { parentId?: string }) {
                     )}
                   />
                 </div>
-
-                {parentId && (
-                  <FormField
-                    control={form.control}
-                    name="module_group"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Module (optional)</FormLabel>
-                        <FormControl>
-                          <Input placeholder="e.g. Foundations" {...field} />
-                        </FormControl>
-                        <p className="text-xs text-muted-foreground">Lessons with the same module name appear together. Leave blank for a direct Track lesson.</p>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                )}
 
                 <div className="grid grid-cols-2 gap-6">
                   <FormField
