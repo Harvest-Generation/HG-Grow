@@ -72,6 +72,48 @@ export async function getLessons(parentId: string) {
   return data || []
 }
 
+/** Group existing lessons into a named Module without changing their IDs. */
+export async function saveTrackModuleGroup(
+  trackId: string,
+  previousGroup: string | null,
+  name: string,
+  lessonIds: string[]
+): Promise<ActionResult<void>> {
+  const auth = await requireCurriculumPermission()
+  if (auth.error) return { success: false, error: auth.error }
+  const { supabase, userId } = auth
+
+  if (!z.string().uuid().safeParse(trackId).success ||
+      !z.array(z.string().uuid()).max(500).safeParse(lessonIds).success ||
+      name.trim().length > 100) {
+    return { success: false, error: 'Invalid Module selection' }
+  }
+
+  try {
+    const { error } = await supabase.rpc('save_track_module_group', {
+      target_track_id: trackId,
+      previous_group: previousGroup,
+      new_group: name.trim(),
+      lesson_ids: lessonIds,
+    })
+    if (error) {
+      return { success: false, error: error.code === '22023' ? error.message : 'Could not save Module' }
+    }
+    await logEvent(userId, 'module_updated', 'modules', trackId, {
+      action: 'module_group_updated', previous_group: previousGroup, module_group: name.trim(),
+      lesson_count: lessonIds.length,
+    })
+    revalidatePath('/admin/modules')
+    revalidatePath(`/admin/modules/${trackId}`)
+    revalidatePath('/learner/modules')
+    revalidatePath('/learner')
+    return { success: true, data: undefined }
+  } catch (error) {
+    console.error('[saveTrackModuleGroup]', error)
+    return { success: false, error: 'Could not save Module' }
+  }
+}
+
 export async function createModule(input: z.infer<typeof moduleSchema>): Promise<ActionResult<{ id: string }>> {
   const auth = await requireCurriculumPermission()
   if (auth.error) return { success: false, error: auth.error }

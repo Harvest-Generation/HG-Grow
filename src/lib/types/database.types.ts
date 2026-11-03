@@ -15,6 +15,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      save_track_module_group: {
+        Args: {
+          target_track_id: string
+          previous_group: string | null
+          new_group: string
+          lesson_ids: string[]
+        }
+        Returns: undefined
+      }
       graphql: {
         Args: {
           extensions?: Json

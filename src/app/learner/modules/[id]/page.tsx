@@ -62,6 +62,9 @@ export default async function LearnerModulePage({ params }: { params: Promise<{ 
     <div className="max-w-4xl mx-auto py-12 px-6 sm:px-8">
       <ModuleViewTracker moduleId={moduleData.id} />
       <div className="mb-10 text-left flex flex-col items-start">
+        <p className="mb-3 text-sm font-semibold text-primary">
+          {moduleData.module_group ? `${moduleData.module_group} · Lesson` : 'Track lesson'}
+        </p>
         <h1 className="text-3xl md:text-4xl font-semibold text-slate-800 tracking-tight mb-4 flex items-center justify-start gap-3 flex-wrap">
           {moduleData.module_code && (
             <span className="text-2xl font-bold bg-slate-100 text-slate-500 px-3 py-1 rounded-lg font-sans tracking-widest uppercase">
@@ -129,7 +132,7 @@ export default async function LearnerModulePage({ params }: { params: Promise<{ 
             <div className="text-left py-12 flex flex-col items-start">
               <h3 className="text-xl font-bold text-slate-800">No content available</h3>
               <p className="mt-3 text-slate-500 max-w-md">
-                Study notes have not been uploaded for this Module yet.
+                Study notes have not been uploaded for this Lesson yet.
               </p>
             </div>
           )}

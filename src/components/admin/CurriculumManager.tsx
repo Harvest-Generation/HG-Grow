@@ -27,6 +27,7 @@ import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { CreateModuleDialog } from './CreateModuleDialog'
 import { groupLessons } from '@/lib/curriculum/hierarchy'
+import { ModuleGroupDialog } from './ModuleGroupDialog'
 
 interface Module {
   id: string
@@ -176,7 +177,7 @@ export function CurriculumManager({ initialModules }: CurriculumManagerProps) {
               <div>
                 <h3 className="font-semibold text-lg text-slate-900">{activeTrack.title}</h3>
                 <p className="text-sm text-slate-500 mt-0.5">
-                  {modules.filter(m => m.parent_id === activeTrack.id).length} modules
+                  {modules.filter(m => m.parent_id === activeTrack.id).length} lessons
                 </p>
               </div>
             </div>
@@ -235,7 +236,7 @@ function TrackItem({
     const newIndex = lessons.findIndex(m => m.id === over.id)
     if (oldIndex === -1 || newIndex === -1) return
     if ((lessons[oldIndex].module_group?.trim() || '') !== (lessons[newIndex].module_group?.trim() || '')) {
-      toast.info('Edit the lesson to move it to another Module')
+      toast.info('Use Manage Module to move lessons between Modules')
       return
     }
 
@@ -314,6 +315,7 @@ function TrackItem({
         </div>
 
         <div className="ml-auto flex shrink-0 items-center gap-2">
+          <ModuleGroupDialog trackId={track.id} lessons={lessons} />
           <CreateModuleDialog parentId={track.id} />
           <ModuleRowActions
             moduleId={track.id}
@@ -350,12 +352,15 @@ function TrackItem({
                   lessonGroups.map((group, groupIndex) => (
                     <section key={group.title ?? 'direct'} className="space-y-2">
                       {(group.title || lessonGroups.length > 1) && (
-                        <div className="flex items-baseline justify-between gap-3 border-b pb-2">
+                        <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-2">
                           <div>
                             <span className="text-xs font-semibold text-primary">{group.title ? `Module ${lessonGroups.slice(0, groupIndex + 1).filter(item => item.title).length}` : 'Direct lessons'}</span>
                             {group.title && <h4 className="font-semibold text-slate-800">{group.title}</h4>}
                           </div>
-                          <span className="text-xs text-slate-500">{group.lessons.length} {group.lessons.length === 1 ? 'lesson' : 'lessons'}</span>
+                          <div className="flex items-center gap-3">
+                            <span className="text-xs text-slate-500">{group.lessons.length} {group.lessons.length === 1 ? 'lesson' : 'lessons'}</span>
+                            {group.title && <ModuleGroupDialog trackId={track.id} lessons={lessons} groupName={group.title} />}
+                          </div>
                         </div>
                       )}
                       {group.lessons.map(lesson => (

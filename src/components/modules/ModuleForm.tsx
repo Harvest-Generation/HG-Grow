@@ -19,7 +19,6 @@ export function ModuleForm({ module, curriculums }: ModuleFormProps) {
   const [title, setTitle] = useState(module.title || '')
   const [description, setDescription] = useState(module.description || '')
   const [parentId, setParentId] = useState<string>(module.parent_id || 'None')
-  const [moduleGroup, setModuleGroup] = useState(module.module_group || '')
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -28,7 +27,7 @@ export function ModuleForm({ module, curriculums }: ModuleFormProps) {
         title,
         description,
         parent_id: parentId === 'None' ? null : parentId,
-        module_group: parentId === 'None' ? null : moduleGroup,
+        ...(parentId !== (module.parent_id || 'None') ? { module_group: null } : {}),
       }
 
       const result = await updateModule(module.id, payload)
@@ -52,21 +51,6 @@ export function ModuleForm({ module, curriculums }: ModuleFormProps) {
           className="rounded-lg border-border px-3 focus-visible:border-primary transition-colors h-11 text-base text-foreground"
         />
       </div>
-
-      {parentId !== 'None' && (
-        <div className="space-y-3">
-          <label className="text-sm font-semibold text-muted-foreground block" htmlFor="module-group">Module (optional)</label>
-          <Input
-            id="module-group"
-            value={moduleGroup}
-            onChange={(e) => setModuleGroup(e.target.value)}
-            maxLength={100}
-            placeholder="e.g. Foundations"
-            className="h-11 rounded-lg"
-          />
-          <p className="text-xs text-muted-foreground">Leave blank to show this lesson directly in the Track.</p>
-        </div>
-      )}
 
       <div className="space-y-3">
         <label className="text-sm font-semibold text-muted-foreground block">Description</label>
