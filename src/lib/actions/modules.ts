@@ -97,6 +97,13 @@ export async function saveTrackModuleGroup(
       lesson_ids: lessonIds,
     })
     if (error) {
+      console.error('[saveTrackModuleGroup]', error)
+      if (error.code === 'PGRST202' || error.code === '42883') {
+        return { success: false, error: 'Module grouping is unavailable until its database migration is applied' }
+      }
+      if (error.code === '42501') {
+        return { success: false, error: 'Curriculum permission required' }
+      }
       return { success: false, error: error.code === '22023' ? error.message : 'Could not save Module' }
     }
     await logEvent(userId, 'module_updated', 'modules', trackId, {

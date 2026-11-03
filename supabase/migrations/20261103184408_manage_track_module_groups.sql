@@ -1,6 +1,6 @@
 -- Reassign existing lesson rows to a named Module in one transaction. The
 -- session/progress/PDF foreign keys remain attached to those lesson rows.
-CREATE FUNCTION public.save_track_module_group(
+CREATE OR REPLACE FUNCTION public.save_track_module_group(
   target_track_id uuid,
   previous_group text,
   new_group text,
