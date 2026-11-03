@@ -7,7 +7,7 @@
 //  - No percentages are invented where the denominator is not well defined.
 import { isModule, type CurriculumRow } from '@/lib/curriculum/hierarchy'
 
-export type ReportModule = CurriculumRow & { is_published?: boolean }
+export type ReportModule = CurriculumRow & { is_published?: boolean; module_group?: string | null }
 export type ReportSession = {
   id: string
   module_id: string

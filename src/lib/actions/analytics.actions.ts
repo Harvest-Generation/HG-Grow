@@ -11,8 +11,10 @@ import {
 import type { Json } from '@/lib/types/database.types'
 import { APP_TIME_ZONE } from '@/lib/datetime'
 import type { ActionResult, ActivityEvent } from '@/lib/types/app.types'
+import { buildPeriodAnalytics, type AnalyticsPeriod } from '@/lib/reporting/analytics'
 
 export interface AnalyticsData {
+  period: ReturnType<typeof buildPeriodAnalytics>
   activeLearners: number
   totalLearners: number
   totalTracks: number
@@ -40,7 +42,7 @@ function isLearnerOriginated(event: ActivityEvent, metadata: Json | null) {
     && metadata.action !== 'admin_created' && metadata.learner_initiated !== false
 }
 
-export async function getAdminAnalytics(now = new Date()): Promise<ActionResult<AnalyticsData>> {
+export async function getAdminAnalytics(now = new Date(), period: AnalyticsPeriod = 'year'): Promise<ActionResult<AnalyticsData>> {
   try {
     await requirePermission('view_analytics')
     const data = await loadReportData({ kind: 'organization' })
@@ -48,13 +50,13 @@ export async function getAdminAnalytics(now = new Date()): Promise<ActionResult<
     const admin = createAdminClient()
     const sevenDaysAgo = new Date(now.getTime() - 7 * 86_400_000).toISOString()
     const [learners, activity] = await Promise.all([
-      fetchAllRows((from, to) => admin.from('users').select('id').eq('role', 'user').eq('is_active', true)
+      fetchAllRows((from, to) => admin.from('users').select('id, created_at, is_active').eq('role', 'user')
         .is('deleted_at', null).order('id').range(from, to)),
       fetchAllRows((from, to) => admin.from('activity_logs').select('user_id, event, metadata')
         .gte('created_at', sevenDaysAgo).order('id').range(from, to)),
     ])
 
-    const learnerIds = new Set(learners.map(row => row.id))
+    const learnerIds = new Set(learners.filter(row => row.is_active).map(row => row.id))
     const activeLearners = new Set(activity
       .filter(row => learnerIds.has(row.user_id) && isLearnerOriginated(row.event, row.metadata))
       .map(row => row.user_id)).size
@@ -67,6 +69,11 @@ export async function getAdminAnalytics(now = new Date()): Promise<ActionResult<
     return {
       success: true,
       data: {
+        period: buildPeriodAnalytics({
+          period, now, timeZone: APP_TIME_ZONE, members: learners,
+          modules: data.modules, sessions: data.sessions, attendances: data.attendances,
+          completions: data.completions, names: data.names,
+        }),
         activeLearners,
         totalLearners: learnerIds.size,
         totalTracks: data.modules.filter(module => module.parent_id === null).length,
