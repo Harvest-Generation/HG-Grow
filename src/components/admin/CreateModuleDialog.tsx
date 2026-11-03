@@ -38,6 +38,7 @@ import { cn } from '@/lib/utils'
 const moduleSchema = z.object({
   title: z.string().min(1, 'Title is required'),
   module_code: z.string().optional(),
+  module_group: z.string().max(100).optional(),
   description: z.string().optional(),
   estimated_minutes: z.preprocess((val) => (val === '' ? undefined : Number(val)), z.number().int().positive().optional()),
   reminder_days: z.preprocess((val) => (val === '' ? undefined : Number(val)), z.number().int().positive().optional()),
@@ -54,6 +55,7 @@ export function CreateModuleDialog({ parentId }: { parentId?: string }) {
     defaultValues: {
       title: '',
       module_code: '',
+      module_group: '',
       description: '',
       estimated_minutes: 30,
       reminder_days: 30,
@@ -76,7 +78,7 @@ export function CreateModuleDialog({ parentId }: { parentId?: string }) {
 
   async function onSubmit(values: any) {
     if (parentId && !selectedFile) {
-      toast.error('Please upload a PDF for this Module.')
+      toast.error('Please upload a PDF for this Lesson.')
       return
     }
 
@@ -89,7 +91,7 @@ export function CreateModuleDialog({ parentId }: { parentId?: string }) {
 
       const moduleId = moduleResult.data.id
 
-      // Only upload PDF and create version if a file was selected (lessons)
+      // Study notes are attached to lessons; revisions remain internal.
       if (selectedFile) {
         const urlResult = await getPresignedUploadUrl(moduleId, 1, selectedFile.name)
         if (!urlResult.success) {
@@ -118,7 +120,7 @@ export function CreateModuleDialog({ parentId }: { parentId?: string }) {
         }
       }
 
-      toast.success(parentId ? 'Module published.' : 'Track created.')
+      toast.success(parentId ? 'Lesson created.' : 'Track created.')
       setOpen(false)
       form.reset()
       setSelectedFile(null)
@@ -131,7 +133,7 @@ export function CreateModuleDialog({ parentId }: { parentId?: string }) {
         render={
           <Button className="h-11 px-4">
             <Plus className="w-4 h-4 mr-2" />
-            {parentId ? 'Add Module' : 'Create Track'}
+            {parentId ? 'Add Lesson' : 'Create Track'}
           </Button>
         }
       />
@@ -140,7 +142,7 @@ export function CreateModuleDialog({ parentId }: { parentId?: string }) {
           {/* Form Side */}
           <div className="flex-1 p-6 lg:p-8">
             <DialogHeader className="mb-8">
-              <DialogTitle className="text-2xl font-bold">{parentId ? 'Add Module' : 'Create Track'}</DialogTitle>
+              <DialogTitle className="text-2xl font-bold">{parentId ? 'Add Lesson' : 'Create Track'}</DialogTitle>
               <DialogDescription className="text-muted-foreground text-sm mt-2">
                 Enter the details below.
               </DialogDescription>
@@ -154,7 +156,7 @@ export function CreateModuleDialog({ parentId }: { parentId?: string }) {
                     name="module_code"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Module Code</FormLabel>
+                        <FormLabel>{parentId ? 'Lesson Code' : 'Track Code'}</FormLabel>
                         <FormControl>
                           <Input placeholder="e.g. NB01" {...field} />
                         </FormControl>
@@ -176,6 +178,23 @@ export function CreateModuleDialog({ parentId }: { parentId?: string }) {
                     )}
                   />
                 </div>
+
+                {parentId && (
+                  <FormField
+                    control={form.control}
+                    name="module_group"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Module (optional)</FormLabel>
+                        <FormControl>
+                          <Input placeholder="e.g. Foundations" {...field} />
+                        </FormControl>
+                        <p className="text-xs text-muted-foreground">Lessons with the same module name appear together. Leave blank for a direct Track lesson.</p>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                )}
 
                 <div className="grid grid-cols-2 gap-6">
                   <FormField
@@ -295,7 +314,7 @@ export function CreateModuleDialog({ parentId }: { parentId?: string }) {
                     Saving...
                   </>
                 ) : (
-                  parentId ? 'Create Module' : 'Create Track'
+                  parentId ? 'Create Lesson' : 'Create Track'
                 )}
               </Button>
               <Button

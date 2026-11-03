@@ -438,6 +438,7 @@ export type Database = {
           id: string
           is_published: boolean
           module_code: string | null
+          module_group: string | null
           module_order: number
           parent_id: string | null
           reminder_days: number | null
@@ -455,6 +456,7 @@ export type Database = {
           id?: string
           is_published?: boolean
           module_code?: string | null
+          module_group?: string | null
           module_order?: number
           parent_id?: string | null
           reminder_days?: number | null
@@ -472,6 +474,7 @@ export type Database = {
           id?: string
           is_published?: boolean
           module_code?: string | null
+          module_group?: string | null
           module_order?: number
           parent_id?: string | null
           reminder_days?: number | null

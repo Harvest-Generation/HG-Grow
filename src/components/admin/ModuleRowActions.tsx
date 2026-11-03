@@ -44,7 +44,7 @@ export function ModuleRowActions({ moduleId, moduleTitle, currentVersion, onDele
     startTransition(async () => {
       const result = await deleteModule(moduleId)
       if (result.success) {
-        toast.success('Module deleted')
+        toast.success(isTrack ? 'Track deleted' : 'Lesson deleted')
         setIsDeleteDialogOpen(false)
         onDeleted?.()
       } else {
@@ -115,7 +115,7 @@ export function ModuleRowActions({ moduleId, moduleTitle, currentVersion, onDele
               onClick={() => setIsDeleteDialogOpen(true)}
             >
               <Trash2 className="w-4 h-4 mr-2" />
-              Delete Module
+              Delete {isTrack ? 'Track' : 'Lesson'}
             </DropdownMenuItem>
           </DropdownMenuGroup>
         </DropdownMenuContent>
@@ -124,7 +124,7 @@ export function ModuleRowActions({ moduleId, moduleTitle, currentVersion, onDele
       <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Delete Module</DialogTitle>
+            <DialogTitle>Delete {isTrack ? 'Track' : 'Lesson'}</DialogTitle>
             <DialogDescription>
               Are you sure you want to delete "{moduleTitle}"? This action cannot be undone.
             </DialogDescription>

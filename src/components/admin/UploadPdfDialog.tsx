@@ -69,7 +69,7 @@ export function UploadPdfDialog({ moduleId, moduleTitle, currentVersion, open, o
           return
         }
 
-        toast.success(`Success: Version ${newVersion} synchronized (${language.toUpperCase()})`)
+        toast.success(`Study notes updated (${language.toUpperCase()})`)
         setSelectedFile(null)
         setLanguage('en')
         onOpenChange(false)
@@ -87,7 +87,7 @@ export function UploadPdfDialog({ moduleId, moduleTitle, currentVersion, open, o
           <DialogHeader>
             <DialogTitle className="text-2xl font-semibold tracking-tight text-foreground leading-none">Notes Update</DialogTitle>
             <DialogDescription className="text-muted-foreground text-xs font-semibold mt-3 leading-none">
-              v{currentVersion} <span className="mx-2 opacity-20">→</span> v{currentVersion + 1}
+              Upload a new PDF for this lesson.
             </DialogDescription>
           </DialogHeader>
         </div>

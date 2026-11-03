@@ -4,6 +4,7 @@ import { formatInAppZone } from '@/lib/datetime'
 import { CheckCircle2, Circle, Lock, BookOpen, GraduationCap } from 'lucide-react'
 import { getLearnerDashboardData } from '@/lib/actions/learner.actions'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
+import { groupLessons } from '@/lib/curriculum/hierarchy'
 
 export default async function LearnerCurriculumPage() {
   const result = await getLearnerDashboardData()
@@ -14,10 +15,10 @@ export default async function LearnerCurriculumPage() {
   const progressByTrack = new Map(journey.map(track => [track.trackId, track]))
 
   return (
-    <div className="space-y-8 max-w-5xl mx-auto pb-16">
-      <div className="border-b pb-8">
+    <div className="space-y-6 max-w-5xl mx-auto pb-12">
+      <div className="border-b pb-5">
         <h1 className="text-3xl md:text-4xl font-semibold tracking-tight text-slate-800">Curriculum</h1>
-        <p className="text-slate-500 text-lg mt-2">Each Track contains Modules. Attend a Module&apos;s session to complete it and unlock its study notes.</p>
+        <p className="text-slate-500 text-base mt-2">Explore Tracks, Modules and Lessons. Attend a lesson&apos;s session to complete it and unlock its study notes.</p>
       </div>
 
       {tracks.length === 0 && <p className="text-slate-500">No Tracks have been published yet.</p>}
@@ -25,28 +26,42 @@ export default async function LearnerCurriculumPage() {
         <Accordion className="w-full">
           {tracks.map(track => {
             const progress = progressByTrack.get(track.id)
+            const moduleGroups = groupLessons(track.modules)
             return (
-              <AccordionItem value={track.id} key={track.id} className="border-b border-slate-100 last:border-0 px-4 sm:px-6 md:px-8">
-                <AccordionTrigger className="hover:no-underline py-6 group">
+              <AccordionItem value={track.id} key={track.id} className="border-b border-slate-100 last:border-0 px-4 sm:px-6">
+                <AccordionTrigger className="hover:no-underline py-4 group">
                   <div className="flex flex-col text-left gap-1.5">
                     <span className="text-xs font-semibold text-primary">Track</span>
-                    <h2 className="text-2xl font-bold text-slate-800 tracking-tight group-hover:text-primary">{track.title}</h2>
+                    <h2 className="text-xl font-semibold text-slate-800 tracking-tight group-hover:text-primary">{track.title}</h2>
                     {track.description && <p className="text-slate-500 text-sm line-clamp-2">{track.description}</p>}
                     <p className="text-xs font-semibold text-slate-500 tabular-nums">
-                      {progress ? `${progress.completed} / ${progress.total} Modules completed` : 'No Modules yet'}
+                      {progress ? `${progress.completed} / ${progress.total} Lessons completed` : 'No Lessons yet'}
                     </p>
+                    {progress && <div className="h-1.5 w-40 max-w-full overflow-hidden rounded-full bg-slate-100" aria-hidden="true"><div className="h-full rounded-full bg-primary" style={{ width: `${progress.percent}%` }} /></div>}
                   </div>
                 </AccordionTrigger>
-                <AccordionContent className="pb-6">
+                <AccordionContent className="pb-5">
                   {track.modules.length === 0 ? (
-                    <p className="py-6 text-center text-sm text-slate-500 border border-dashed rounded-xl">No Modules published in this Track yet.</p>
+                    <p className="py-6 text-center text-sm text-slate-500">No Lessons published in this Track yet.</p>
                   ) : (
-                    <ul className="grid gap-4 md:grid-cols-2 pt-2">
-                      {track.modules.map(module => {
+                    <div className="space-y-5 pt-1">
+                    {moduleGroups.map((group, groupIndex) => (
+                      <section key={group.title ?? 'direct'} className="space-y-3">
+                        {(group.title || moduleGroups.length > 1) && (
+                          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-100 pb-2">
+                            <div>
+                              <span className="text-xs font-semibold text-primary">{group.title ? `Module ${moduleGroups.slice(0, groupIndex + 1).filter(item => item.title).length}` : 'Direct lessons'}</span>
+                              {group.title && <h3 className="text-base font-semibold text-slate-800">{group.title}</h3>}
+                            </div>
+                            <span className="text-xs text-slate-500 tabular-nums">{group.lessons.filter(lesson => lesson.status === 'completed').length} / {group.lessons.length} Lessons</span>
+                          </div>
+                        )}
+                    <ul className="grid gap-2.5 md:grid-cols-2">
+                      {group.lessons.map(module => {
                         const done = module.status === 'completed'
                         const teaching = module.notesAccess === 'teaching'
                         return (
-                          <li key={module.id} className="flex min-w-0 flex-col justify-between rounded-lg bg-muted/50 p-4 sm:p-5">
+                          <li key={module.id} className="flex min-w-0 flex-col justify-between rounded-lg bg-muted/40 p-4">
                             <div className="space-y-2">
                               <div className="flex items-start justify-between gap-3">
                                 <h3 className="min-w-0 break-words font-bold text-slate-800 leading-tight">
@@ -89,7 +104,7 @@ export default async function LearnerCurriculumPage() {
                                     description={`Scan the QR code shown in your ${module.title} class to check in and unlock its study notes.`} />
                                   <Link href={`/learner/modules/${module.id}`}
                                     className="inline-flex h-11 items-center justify-center whitespace-nowrap rounded-lg border bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-100 sm:h-9">
-                                    View Module
+                                    View Lesson
                                   </Link>
                                 </div>
                               </div>
@@ -98,6 +113,9 @@ export default async function LearnerCurriculumPage() {
                         )
                       })}
                     </ul>
+                      </section>
+                    ))}
+                    </div>
                   )}
                 </AccordionContent>
               </AccordionItem>

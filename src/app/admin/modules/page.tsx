@@ -15,14 +15,14 @@ export default async function ModulesPage() {
   const modules = await getAllActiveModules()
 
   return (
-    <div className="space-y-8 max-w-7xl mx-auto pb-20">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b pb-6">
+    <div className="space-y-6 max-w-7xl mx-auto pb-12">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-5 border-b pb-5">
         <div className="space-y-2 max-w-2xl">
           <h2 className="text-3xl font-bold tracking-tight">
             Curriculum
           </h2>
           <p className="text-muted-foreground text-lg">
-            Manage the Tracks and Modules that make up the curriculum. Sessions and teaching permissions attach to Modules.
+            Arrange Tracks, optional Modules and Lessons. Sessions and teaching permissions stay attached to Lessons.
           </p>
         </div>
         <div className="w-full md:w-auto">

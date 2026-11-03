@@ -23,6 +23,7 @@ export interface LearnerModule {
   completed_at: string | null
   started_at: string | null
   parent_id: string | null
+  module_group: string | null
   trackTitle: string | null
   provenance: CompletionProvenance | null
   /**
@@ -66,7 +67,7 @@ export async function getLearnerDashboardData(): Promise<ActionResult<LearnerDas
 
     const [modulesResult, progressResult, completionsResult] = await Promise.all([
       supabase.from('modules')
-        .select('id, parent_id, title, module_code, description, category, module_order, estimated_minutes')
+        .select('id, parent_id, title, module_code, description, category, module_order, estimated_minutes, module_group')
         .eq('is_published', true).is('deleted_at', null).order('module_order', { ascending: true }),
       supabase.from('learner_progress').select('module_id, status, started_at, completed_at').eq('learner_id', user.id),
       // Historical provenance: source session -> session teachers (never permanent assignments).
@@ -100,7 +101,8 @@ export async function getLearnerDashboardData(): Promise<ActionResult<LearnerDas
         id: row.id, title: row.title, module_code: row.module_code, description: row.description,
         category: row.category, module_order: row.module_order, estimated_minutes: row.estimated_minutes,
         status, completed_at: progress?.completed_at ?? null, started_at: progress?.started_at ?? null,
-        parent_id: row.parent_id, trackTitle: row.parent_id ? titleById.get(row.parent_id) ?? null : null,
+        parent_id: row.parent_id, module_group: row.module_group,
+        trackTitle: row.parent_id ? titleById.get(row.parent_id) ?? null : null,
         provenance: status === 'completed' && provenance ? {
           method: provenance.completion_method,
           sessionTitle: provenance.session?.title ?? null,

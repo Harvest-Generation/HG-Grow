@@ -19,6 +19,7 @@ export function ModuleForm({ module, curriculums }: ModuleFormProps) {
   const [title, setTitle] = useState(module.title || '')
   const [description, setDescription] = useState(module.description || '')
   const [parentId, setParentId] = useState<string>(module.parent_id || 'None')
+  const [moduleGroup, setModuleGroup] = useState(module.module_group || '')
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -27,6 +28,7 @@ export function ModuleForm({ module, curriculums }: ModuleFormProps) {
         title,
         description,
         parent_id: parentId === 'None' ? null : parentId,
+        module_group: parentId === 'None' ? null : moduleGroup,
       }
 
       const result = await updateModule(module.id, payload)
@@ -51,6 +53,21 @@ export function ModuleForm({ module, curriculums }: ModuleFormProps) {
         />
       </div>
 
+      {parentId !== 'None' && (
+        <div className="space-y-3">
+          <label className="text-sm font-semibold text-muted-foreground block" htmlFor="module-group">Module (optional)</label>
+          <Input
+            id="module-group"
+            value={moduleGroup}
+            onChange={(e) => setModuleGroup(e.target.value)}
+            maxLength={100}
+            placeholder="e.g. Foundations"
+            className="h-11 rounded-lg"
+          />
+          <p className="text-xs text-muted-foreground">Leave blank to show this lesson directly in the Track.</p>
+        </div>
+      )}
+
       <div className="space-y-3">
         <label className="text-sm font-semibold text-muted-foreground block">Description</label>
         <textarea
@@ -61,7 +78,7 @@ export function ModuleForm({ module, curriculums }: ModuleFormProps) {
       </div>
 
       <div className="space-y-3">
-        <label className="text-sm font-semibold text-muted-foreground block">Move to Curriculum</label>
+        <label className="text-sm font-semibold text-muted-foreground block">Track</label>
         <Select value={parentId} onValueChange={(val) => setParentId(val || 'None')}>
           <SelectTrigger className="rounded-lg border-border focus:border-primary h-11 text-sm">
             <SelectValue placeholder="Select curriculum...">
@@ -75,7 +92,7 @@ export function ModuleForm({ module, curriculums }: ModuleFormProps) {
             ))}
           </SelectContent>
         </Select>
-        <p className="text-xs text-muted-foreground ">Placing this under a Track makes it a Module; sessions and teaching permissions attach to Modules.</p>
+        <p className="text-xs text-muted-foreground ">Lessons belong to a Track. Sessions and teaching permissions stay attached to the lesson.</p>
       </div>
 
       <div className="pt-6">
