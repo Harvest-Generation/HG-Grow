@@ -27,6 +27,7 @@ import { Search, Filter } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { groupLessons } from '@/lib/curriculum/hierarchy'
+import { ModuleGroupDialog } from './ModuleGroupDialog'
 
 interface Module {
   id: string
@@ -42,9 +43,10 @@ interface Module {
 
 interface ModuleSortableListProps {
   initialModules: Module[]
+  trackId: string
 }
 
-export function ModuleSortableList({ initialModules }: ModuleSortableListProps) {
+export function ModuleSortableList({ initialModules, trackId }: ModuleSortableListProps) {
   const [modules, setModules] = useState(initialModules)
   const [search, setSearch] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('all')
@@ -80,7 +82,7 @@ export function ModuleSortableList({ initialModules }: ModuleSortableListProps) 
       const newIndex = modules.findIndex((m) => m.id === over.id)
       if (oldIndex === -1 || newIndex === -1) return
       if ((modules[oldIndex].module_group?.trim() || '') !== (modules[newIndex].module_group?.trim() || '')) {
-        toast.info('Edit the lesson to move it to another Module')
+        toast.info('Use Manage Module to move lessons between Modules')
         return
       }
 
@@ -134,6 +136,7 @@ export function ModuleSortableList({ initialModules }: ModuleSortableListProps) 
             </SelectContent>
           </Select>
         </div>
+        <ModuleGroupDialog trackId={trackId} lessons={modules} />
       </div>
 
       <div className="bg-white border rounded-xl overflow-hidden">
@@ -165,12 +168,15 @@ export function ModuleSortableList({ initialModules }: ModuleSortableListProps) 
               lessonGroups.map((group, groupIndex) => (
                 <section key={group.title ?? 'direct'} className="space-y-2">
                   {(group.title || lessonGroups.length > 1) && (
-                    <div className="flex items-baseline justify-between gap-3 border-b pb-2 px-1">
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-2 px-1">
                       <div>
                         <span className="text-xs font-semibold text-primary">{group.title ? `Module ${lessonGroups.slice(0, groupIndex + 1).filter(item => item.title).length}` : 'Direct lessons'}</span>
                         {group.title && <h3 className="font-semibold text-slate-800">{group.title}</h3>}
                       </div>
-                      <span className="text-xs text-slate-500">{group.lessons.length} {group.lessons.length === 1 ? 'lesson' : 'lessons'}</span>
+                      <div className="flex items-center gap-3">
+                        <span className="text-xs text-slate-500">{group.lessons.length} {group.lessons.length === 1 ? 'lesson' : 'lessons'}</span>
+                        {group.title && <ModuleGroupDialog trackId={trackId} lessons={modules} groupName={group.title} />}
+                      </div>
                     </div>
                   )}
                   {group.lessons.map(module => (

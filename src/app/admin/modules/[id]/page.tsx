@@ -96,7 +96,7 @@ export default async function ModuleDetailPage({ params }: { params: Promise<{ i
                 <h3 className="text-xl font-semibold">Lessons</h3>
                 <CreateModuleDialog parentId={module.id} />
               </div>
-              <ModuleSortableList initialModules={lessons as any[]} />
+              <ModuleSortableList initialModules={lessons as any[]} trackId={module.id} />
             </div>
           </TabsContent>
         )}
