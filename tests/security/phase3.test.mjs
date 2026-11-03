@@ -79,6 +79,23 @@ test('Tracks group their Modules in order; Track rows never count as completions
   assert.deepEqual(progress[1], { trackId: T2, title: 'Discipleship', completed: 0, total: 1, percent: 0 })
 })
 
+test('optional Module headings group lessons without changing direct Track lessons', () => {
+  const direct = [{ title: 'Salvation', module_group: null }, { title: 'Prayer', module_group: null }]
+  assert.deepEqual(plain(hierarchy.groupLessons(direct)), [{ title: null, lessons: direct }])
+
+  const mixed = [
+    { title: 'Salvation', module_group: 'Foundations' },
+    { title: 'Prayer', module_group: 'Practice' },
+    { title: 'Baptism', module_group: 'Foundations' },
+    { title: 'Welcome', module_group: null },
+  ]
+  assert.deepEqual(plain(hierarchy.groupLessons(mixed)), [
+    { title: 'Foundations', lessons: [mixed[0], mixed[2]] },
+    { title: 'Practice', lessons: [mixed[1]] },
+    { title: null, lessons: [mixed[3]] },
+  ])
+})
+
 // ---------------------------------------------------------------- metrics
 const sessions = [
   { id: 's1', module_id: M101, title: 'HG101 Jan', starts_at: '2026-01-10T10:00:00.000Z', ends_at: '2026-01-10T12:00:00.000Z', status: 'completed', teacher_ids: ['john'] },

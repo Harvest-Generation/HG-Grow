@@ -53,28 +53,28 @@ export default async function ModuleDetailPage({ params }: { params: Promise<{ i
   }
 
   return (
-    <div className="max-w-6xl mx-auto space-y-8 pb-16">
+    <div className="max-w-6xl mx-auto space-y-6 pb-12">
       {/* Dynamic Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-12 border-b border-slate-100 pb-12">
-        <div className="space-y-4 max-w-2xl">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-5 border-b border-slate-100 pb-6">
+        <div className="space-y-2 max-w-2xl">
            <div className="flex items-center gap-3">
-              <span className="text-sm font-medium text-muted-foreground">Module Details</span>
+              <span className="text-sm font-medium text-muted-foreground">{isCurriculum ? 'Track' : 'Lesson'} Details</span>
               <div className="w-1 h-1 rounded-full bg-slate-300" />
               <span className="text-sm font-medium text-emerald-700">{module.is_published ? 'Live' : 'Draft'}</span>
            </div>
-           <h1 className="text-4xl font-bold tracking-tight text-slate-900">{module.title}</h1>
-           <p className="text-muted-foreground text-sm">Manage module details and study material.</p>
+           <h1 className="text-3xl font-semibold tracking-tight text-slate-900">{module.title}</h1>
+           <p className="text-muted-foreground text-sm">Manage {isCurriculum ? 'the Track and its Lessons' : 'lesson details and study material'}.</p>
         </div>
         <div className="w-full md:w-auto">
         </div>
       </div>
 
       <Tabs defaultValue={isCurriculum ? "lessons" : "preview"} className="w-full">
-        <div className="flex mb-8">
-          <TabsList className={cn("grid w-full max-w-2xl", isCurriculum ? "grid-cols-4" : "grid-cols-4")}>
+        <div className="flex mb-5">
+          <TabsList className={cn("grid w-full max-w-2xl", isCurriculum ? "grid-cols-2" : "grid-cols-3")}>
             {isCurriculum && (
               <TabsTrigger value="lessons">
-                Modules
+                Lessons
               </TabsTrigger>
             )}
             {!isCurriculum && (
@@ -82,14 +82,9 @@ export default async function ModuleDetailPage({ params }: { params: Promise<{ i
                 Learners
               </TabsTrigger>
             )}
-            <TabsTrigger value="preview">
-              Preview
-            </TabsTrigger>
+            {!isCurriculum && <TabsTrigger value="preview">Preview</TabsTrigger>}
             <TabsTrigger value="settings">
               Settings
-            </TabsTrigger>
-            <TabsTrigger value="versions">
-              History
             </TabsTrigger>
           </TabsList>
         </div>
@@ -97,8 +92,8 @@ export default async function ModuleDetailPage({ params }: { params: Promise<{ i
         {isCurriculum && (
           <TabsContent value="lessons" className="mt-0 outline-none">
             <div className="bg-white border rounded-xl p-6 md:p-8">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8 border-b pb-6">
-                <h3 className="text-xl font-semibold">Modules</h3>
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5 border-b pb-4">
+                <h3 className="text-xl font-semibold">Lessons</h3>
                 <CreateModuleDialog parentId={module.id} />
               </div>
               <ModuleSortableList initialModules={lessons as any[]} />
@@ -111,14 +106,14 @@ export default async function ModuleDetailPage({ params }: { params: Promise<{ i
             <div className="space-y-6">
                <div className="flex flex-col gap-2">
                  <h3 className="text-xl font-semibold">Learner Enrollments</h3>
-                 <p className="text-slate-500 text-sm">Bulk mark this module as complete for multiple learners at once.</p>
+                 <p className="text-slate-500 text-sm">Bulk mark this lesson as complete for multiple learners at once.</p>
                </div>
                <ModuleEnrollmentsTable moduleId={module.id} learners={learnersWithProgress} />
             </div>
           </TabsContent>
         )}
 
-        <TabsContent value="preview" className="mt-0 outline-none">
+        {!isCurriculum && <TabsContent value="preview" className="mt-0 outline-none">
           <div className="bg-white border rounded-xl p-6 md:p-8 relative overflow-hidden">
             {(enVersion || zhVersion) ? (
               <PdfViewerWrapper enPath={enVersion?.storage_path} zhPath={zhVersion?.storage_path} moduleId={module.id} moduleTitle={module.title} allowDownload={true} />
@@ -128,21 +123,21 @@ export default async function ModuleDetailPage({ params }: { params: Promise<{ i
               </div>
             )}
           </div>
-        </TabsContent>
+        </TabsContent>}
 
         <TabsContent value="settings" className="mt-0 outline-none">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
             <div className="lg:col-span-8">
                <div className="bg-white border rounded-xl p-6 md:p-8">
                   <div className="mb-8 border-b pb-6">
-                     <h3 className="text-xl font-semibold">Module Settings</h3>
+                     <h3 className="text-xl font-semibold">{isCurriculum ? 'Track' : 'Lesson'} Settings</h3>
                   </div>
                   <ModuleForm module={module} curriculums={curriculums} />
                </div>
             </div>
             <div className="lg:col-span-4 space-y-8">
                <div className="p-6 bg-slate-50 border rounded-xl">
-                  <h4 className="text-sm font-semibold mb-6">Module Info</h4>
+                  <h4 className="text-sm font-semibold mb-6">{isCurriculum ? 'Track' : 'Lesson'} Info</h4>
                   <div className="space-y-4">
                      <div className="flex justify-between border-b pb-3">
                         <span className="text-sm text-muted-foreground">ID</span>
@@ -162,48 +157,6 @@ export default async function ModuleDetailPage({ params }: { params: Promise<{ i
           </div>
         </TabsContent>
 
-        <TabsContent value="versions" className="mt-0 outline-none">
-          <div className="bg-white border rounded-xl p-6 md:p-8">
-            <div className="mb-8 border-b pb-6">
-               <h3 className="text-xl font-semibold">Version History</h3>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b">
-                  <tr>
-                    <th className="py-3 font-medium text-muted-foreground">Version</th>
-                    <th className="py-3 font-medium text-muted-foreground">File Name</th>
-                    <th className="py-3 font-medium text-muted-foreground">Uploaded At</th>
-                    <th className="py-3 text-right font-medium text-muted-foreground">State</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
-                  {module.module_versions?.sort((a: any, b: any) => b.version - a.version).map((v: any) => (
-                    <tr key={v.id} className="hover:bg-slate-50/50 transition-colors">
-                      <td className="py-4 text-muted-foreground">v{v.version.toString()}</td>
-                      <td className="py-4 font-medium">{v.file_name}</td>
-                      <td className="py-4 text-muted-foreground">
-                         {new Date(v.created_at).toLocaleString()}
-                      </td>
-                      <td className="py-4 text-right">
-                        {v.is_current ? (
-                          <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-primary/10 text-primary">Current</span>
-                        ) : (
-                          <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-muted-foreground">Archived</span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                  {(!module.module_versions || module.module_versions.length === 0) && (
-                    <tr>
-                      <td colSpan={4} className="py-12 text-center text-muted-foreground">No version history found.</td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </TabsContent>
       </Tabs>
     </div>
   )

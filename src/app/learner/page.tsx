@@ -36,9 +36,9 @@ export default async function LearnerHome() {
             <h2 id="journey-heading" className="text-2xl font-bold text-slate-800 flex items-center gap-2">
               <Sprout className="w-6 h-6 text-emerald-600" aria-hidden="true" />My Growth Journey
             </h2>
-            <p className="text-sm text-slate-500 mt-1">Modules completed in each Track.</p>
+          <p className="text-sm text-slate-500 mt-1">Lessons completed in each Track.</p>
           </div>
-          <p className="text-sm font-semibold text-slate-600 tabular-nums">{completedModules} / {totalModules} Modules overall · {progress}%</p>
+          <p className="text-sm font-semibold text-slate-600 tabular-nums">{completedModules} / {totalModules} Lessons overall · {progress}%</p>
         </div>
         {journey.length === 0 ? (
           <p className="mt-6 text-sm text-slate-500">No Tracks have been published yet.</p>
@@ -69,7 +69,7 @@ export default async function LearnerHome() {
         </div>
         {completed.length === 0 ? (
           <p className="rounded-xl border border-dashed p-8 text-center text-sm text-slate-500">
-            Completed Modules appear here after you check in to a session.
+            Completed Lessons appear here after you check in to a session.
           </p>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

@@ -18,6 +18,7 @@ const moduleSchema = z.object({
   estimated_minutes: z.coerce.number().int().positive().optional(),
   reminder_days: z.coerce.number().int().positive().optional(),
   parent_id: z.string().uuid().optional().nullable(),
+  module_group: z.string().trim().max(100).optional().nullable(),
 })
 
 /**
@@ -97,6 +98,7 @@ export async function createModule(input: z.infer<typeof moduleSchema>): Promise
       .from('modules')
       .insert({
         ...input,
+        module_group: input.parent_id ? input.module_group?.trim() || null : null,
         module_order: nextOrder,
         is_published: input.parent_id ? false : true
       })
@@ -123,7 +125,11 @@ export async function updateModule(id: string, input: Partial<z.infer<typeof mod
   try {
     const { error } = await supabase
       .from('modules')
-      .update(input)
+      .update({
+        ...input,
+        ...(input.parent_id === null ? { module_group: null } :
+          input.module_group !== undefined ? { module_group: input.module_group?.trim() || null } : {}),
+      })
       .eq('id', id)
 
     if (error) throw error

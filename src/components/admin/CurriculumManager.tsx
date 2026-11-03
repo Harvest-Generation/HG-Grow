@@ -26,6 +26,7 @@ import { reorderModules } from '@/lib/actions/modules'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { CreateModuleDialog } from './CreateModuleDialog'
+import { groupLessons } from '@/lib/curriculum/hierarchy'
 
 interface Module {
   id: string
@@ -37,6 +38,7 @@ interface Module {
   module_versions: any[]
   estimated_minutes: number | null
   parent_id: string | null
+  module_group?: string | null
 }
 
 interface CurriculumManagerProps {
@@ -112,7 +114,7 @@ export function CurriculumManager({ initialModules }: CurriculumManagerProps) {
         toast.error(result.error)
         setModules(modules)
       } else {
-        toast.success('Module order saved')
+        toast.success('Lesson order saved')
       }
     })
   }
@@ -232,14 +234,29 @@ function TrackItem({
     const oldIndex = lessons.findIndex(m => m.id === active.id)
     const newIndex = lessons.findIndex(m => m.id === over.id)
     if (oldIndex === -1 || newIndex === -1) return
+    if ((lessons[oldIndex].module_group?.trim() || '') !== (lessons[newIndex].module_group?.trim() || '')) {
+      toast.info('Edit the lesson to move it to another Module')
+      return
+    }
 
-    const reordered = arrayMove(lessons, oldIndex, newIndex).map((m, idx) => ({
+    const groupKey = lessons[oldIndex].module_group?.trim() || ''
+    const sameGroup = lessons.filter(lesson => (lesson.module_group?.trim() || '') === groupKey)
+    const reorderedGroup = arrayMove(
+      sameGroup,
+      sameGroup.findIndex(lesson => lesson.id === active.id),
+      sameGroup.findIndex(lesson => lesson.id === over.id)
+    )
+    let groupIndex = 0
+    const reordered = lessons.map(lesson =>
+      (lesson.module_group?.trim() || '') === groupKey ? reorderedGroup[groupIndex++] : lesson
+    ).map((m, idx) => ({
       ...m,
       module_order: idx + 1,
     }))
     onLessonReorder(track.id, reordered)
   }
 
+  const lessonGroups = groupLessons(lessons)
   const activeLesson = activeLessonId
     ? lessons.find(l => l.id === activeLessonId)
     : null
@@ -254,7 +271,7 @@ function TrackItem({
       )}
     >
       {/* Track header */}
-      <div className="bg-slate-50 border-b p-4 md:p-6 flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-slate-50 border-b p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex w-full min-w-0 items-center gap-3 sm:w-auto sm:flex-1">
           {/* Drag handle — spread listeners here, NOT on the whole card */}
           <button
@@ -290,7 +307,7 @@ function TrackItem({
                 Track {index}: {track.title}
               </h3>
               <p className="text-sm text-slate-500 mt-0.5">
-                {lessons.length} {lessons.length === 1 ? 'module' : 'modules'}
+                {lessons.length} {lessons.length === 1 ? 'lesson' : 'lessons'}
               </p>
             </div>
           </button>
@@ -310,7 +327,7 @@ function TrackItem({
 
       {/* Lesson list — separate DndContext so it doesn't conflict with track DnD */}
       {isExpanded && (
-        <div className="bg-white p-4 md:p-6">
+        <div className="bg-white p-4">
           <DndContext
             id={`lessons-dnd-${track.id}`}
             sensors={sensors}
@@ -322,21 +339,29 @@ function TrackItem({
               items={lessons.map(l => l.id)}
               strategy={verticalListSortingStrategy}
             >
-              <div className="space-y-3">
+              <div className="space-y-4">
                 {lessons.length === 0 ? (
-                  <div className="text-center py-8 border-2 border-dashed rounded-lg bg-slate-50/50">
+                  <div className="text-center py-6 rounded-lg bg-slate-50">
                     <p className="text-sm text-muted-foreground">
-                      No modules in this track yet.
+                      No lessons in this track yet.
                     </p>
                   </div>
                 ) : (
-                  lessons.map((lesson, idx) => (
-                    <LessonItem
-                      key={lesson.id}
-                      lesson={lesson}
-                      index={idx + 1}
-                      onDelete={onDelete}
-                    />
+                  lessonGroups.map((group, groupIndex) => (
+                    <section key={group.title ?? 'direct'} className="space-y-2">
+                      {(group.title || lessonGroups.length > 1) && (
+                        <div className="flex items-baseline justify-between gap-3 border-b pb-2">
+                          <div>
+                            <span className="text-xs font-semibold text-primary">{group.title ? `Module ${lessonGroups.slice(0, groupIndex + 1).filter(item => item.title).length}` : 'Direct lessons'}</span>
+                            {group.title && <h4 className="font-semibold text-slate-800">{group.title}</h4>}
+                          </div>
+                          <span className="text-xs text-slate-500">{group.lessons.length} {group.lessons.length === 1 ? 'lesson' : 'lessons'}</span>
+                        </div>
+                      )}
+                      {group.lessons.map(lesson => (
+                        <LessonItem key={lesson.id} lesson={lesson} index={lessons.indexOf(lesson) + 1} onDelete={onDelete} />
+                      ))}
+                    </section>
                   ))
                 )}
               </div>
@@ -394,7 +419,7 @@ function LessonItem({
       ref={setNodeRef}
       style={style}
       className={cn(
-        'grid grid-cols-[40px_1fr_100px_80px] md:grid-cols-[50px_1fr_120px_100px_80px] gap-4 p-4 items-center bg-white border rounded-lg hover:border-slate-300 transition-colors',
+        'grid grid-cols-[36px_1fr_80px] md:grid-cols-[45px_1fr_110px_80px] gap-3 p-3 items-center bg-white border rounded-lg hover:border-slate-300 transition-colors',
         isDragging && 'shadow-md ring-1 ring-primary/50'
       )}
     >
@@ -403,7 +428,7 @@ function LessonItem({
           className="cursor-grab active:cursor-grabbing text-slate-300 hover:text-slate-600 transition-colors focus:outline-none touch-none"
           {...attributes}
           {...listeners}
-          aria-label="Drag to reorder module"
+          aria-label="Drag to reorder lesson"
           tabIndex={0}
         >
           <GripVertical className="w-4 h-4" />
@@ -416,16 +441,6 @@ function LessonItem({
         <p className="text-xs text-muted-foreground truncate mt-0.5">
           {lesson.description || 'No description'}
         </p>
-      </div>
-
-      <div className="hidden md:flex items-center justify-center gap-2">
-        <div
-          className={cn(
-            'w-2 h-2 rounded-full',
-            latestVersion > 0 ? 'bg-emerald-500' : 'bg-slate-300'
-          )}
-        />
-        <span className="text-xs text-muted-foreground">v{latestVersion}</span>
       </div>
 
       <div className="hidden md:block text-center text-sm text-muted-foreground">

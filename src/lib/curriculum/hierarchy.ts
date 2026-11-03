@@ -11,6 +11,20 @@ export type CurriculumRow = {
 
 export type TrackGroup<T extends CurriculumRow> = { track: T; modules: T[] }
 
+export type ModuleGroup<T> = { title: string | null; lessons: T[] }
+
+/** Keep existing direct lessons flat; group only lessons with a module heading. */
+export function groupLessons<T extends { module_group?: string | null }>(lessons: T[]): ModuleGroup<T>[] {
+  const groups = new Map<string, ModuleGroup<T>>()
+  for (const lesson of lessons) {
+    const title = lesson.module_group?.trim() || null
+    const key = title ?? ''
+    if (!groups.has(key)) groups.set(key, { title, lessons: [] })
+    groups.get(key)!.lessons.push(lesson)
+  }
+  return [...groups.values()]
+}
+
 export const isTrack = (row: Pick<CurriculumRow, 'parent_id'>) => row.parent_id === null
 export const isModule = (row: Pick<CurriculumRow, 'parent_id'>) => row.parent_id !== null
 
