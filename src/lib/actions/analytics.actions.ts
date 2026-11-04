@@ -11,7 +11,7 @@ import {
 import type { Json } from '@/lib/types/database.types'
 import { APP_TIME_ZONE } from '@/lib/datetime'
 import type { ActionResult, ActivityEvent } from '@/lib/types/app.types'
-import { buildPeriodAnalytics, type AnalyticsPeriod } from '@/lib/reporting/analytics'
+import { buildPeriodAnalytics, type AnalyticsSelection } from '@/lib/reporting/analytics'
 
 export interface AnalyticsData {
   period: ReturnType<typeof buildPeriodAnalytics>
@@ -42,7 +42,7 @@ function isLearnerOriginated(event: ActivityEvent, metadata: Json | null) {
     && metadata.action !== 'admin_created' && metadata.learner_initiated !== false
 }
 
-export async function getAdminAnalytics(now = new Date(), period: AnalyticsPeriod = 'year'): Promise<ActionResult<AnalyticsData>> {
+export async function getAdminAnalytics(now = new Date(), selection?: AnalyticsSelection): Promise<ActionResult<AnalyticsData>> {
   try {
     await requirePermission('view_analytics')
     const data = await loadReportData({ kind: 'organization' })
@@ -70,7 +70,8 @@ export async function getAdminAnalytics(now = new Date(), period: AnalyticsPerio
       success: true,
       data: {
         period: buildPeriodAnalytics({
-          period, now, timeZone: APP_TIME_ZONE, members: learners,
+          selection: selection ?? { period: 'year', ...zonedParts(now, APP_TIME_ZONE) },
+          now, timeZone: APP_TIME_ZONE, members: learners,
           modules: data.modules, sessions: data.sessions, attendances: data.attendances,
           completions: data.completions, names: data.names,
         }),

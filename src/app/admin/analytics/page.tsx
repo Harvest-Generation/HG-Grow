@@ -1,7 +1,11 @@
 import { BookOpenCheck, CalendarCheck, Download, ShieldAlert, Users } from 'lucide-react'
 import { requirePermission } from '@/lib/auth/authorization'
 import { getAdminAnalytics } from '@/lib/actions/analytics.actions'
-import type { AnalyticsPeriod } from '@/lib/reporting/analytics'
+import { APP_TIME_ZONE } from '@/lib/datetime'
+import { zonedParts } from '@/lib/reporting/metrics'
+import { AnalyticsFilters } from '@/components/reporting/AnalyticsFilters'
+import { AnalyticsTrendChart } from '@/components/reporting/AnalyticsTrendChart'
+import type { AnalyticsPeriod, AnalyticsSelection } from '@/lib/reporting/analytics'
 
 export const dynamic = 'force-dynamic'
 
@@ -26,16 +30,26 @@ function AnalyticsMetric({ label, value, previous, icon: Icon }: {
   )
 }
 
-const periods: { value: AnalyticsPeriod; label: string }[] = [
-  { value: 'year', label: 'Yearly View' }, { value: 'month', label: 'Monthly' }, { value: '7d', label: 'Last 7 Days' },
-]
-
-export default async function AnalyticsPage({ searchParams }: { searchParams: Promise<{ period?: string | string[] }> }) {
-  const rawPeriod = (await searchParams).period
+export default async function AnalyticsPage({ searchParams }: {
+  searchParams: Promise<{ period?: string | string[]; year?: string | string[]; month?: string | string[] }>
+}) {
+  const query = await searchParams
+  const rawPeriod = query.period
   const period: AnalyticsPeriod = rawPeriod === 'month' || rawPeriod === '7d' ? rawPeriod : 'year'
+  const now = new Date()
+  const currentDate = zonedParts(now, APP_TIME_ZONE)
+  const requestedYear = typeof query.year === 'string' ? Number(query.year) : NaN
+  const year = Number.isInteger(requestedYear) && requestedYear >= 2000 && requestedYear <= currentDate.year
+    ? requestedYear : currentDate.year
+  const requestedMonth = typeof query.month === 'string' ? Number(query.month) : NaN
+  const validMonth = Number.isInteger(requestedMonth) && requestedMonth >= 1 && requestedMonth <= 12
+    ? requestedMonth : currentDate.month
+  const selection: AnalyticsSelection = {
+    period, year, month: year === currentDate.year ? Math.min(validMonth, currentDate.month) : validMonth,
+  }
   const { supabase } = await requirePermission('view_analytics')
   const [result, { data: canExport }] = await Promise.all([
-    getAdminAnalytics(new Date(), period),
+    getAdminAnalytics(now, selection),
     supabase.rpc('has_admin_permission', { requested_permission: 'export_analytics' }),
   ])
   if (!result.success) {
@@ -47,7 +61,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
       </div>
     )
   }
-  const { window, current, previous, signup, moduleRows } = result.data.period
+  const { window, current, previous, signup, moduleRows, trend, availableYears } = result.data.period
   const comparison = [
     { label: 'Sessions Held', current: current.sessions, previous: previous.sessions },
     { label: 'Check-ins', current: current.checkins, previous: previous.checkins },
@@ -65,20 +79,16 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
         {canExport && <a href="/api/reports/completions?format=csv" className="inline-flex min-h-11 items-center gap-2 self-start rounded-lg border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted"><Download className="size-4" aria-hidden="true" />Export all completions</a>}
       </header>
 
-      <nav aria-label="Analytics period" className="flex flex-wrap gap-2">
-        {periods.map(option => (
-          <a key={option.value} href={`/admin/analytics?period=${option.value}`} aria-current={period === option.value ? 'page' : undefined}
-            className={`inline-flex min-h-11 items-center rounded-lg border px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${period === option.value ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground hover:bg-muted'}`}>
-            {option.label}
-          </a>
-        ))}
-      </nav>
+      <AnalyticsFilters selection={selection} availableYears={availableYears}
+        currentYear={currentDate.year} currentMonth={currentDate.month} />
 
       <section aria-label="Key figures" className="grid gap-4 md:grid-cols-3">
         <AnalyticsMetric label="Sessions Held" value={current.sessions} previous={previous.sessions} icon={CalendarCheck} />
         <AnalyticsMetric label="Check-ins" value={current.checkins} previous={previous.checkins} icon={Users} />
         <AnalyticsMetric label="Modules Completed" value={current.modules} previous={previous.modules} icon={BookOpenCheck} />
       </section>
+
+      <AnalyticsTrendChart points={trend} period={period} label={window.label} />
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         <section className="rounded-xl border border-border bg-card p-5 sm:p-6">
@@ -105,7 +115,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
         <section className="overflow-hidden rounded-xl border border-border bg-card">
           <div className="border-b border-border px-5 py-5 sm:px-6">
             <h2 className="text-lg font-semibold text-foreground">Compared with the last period</h2>
-            <p className="mt-1 text-sm text-muted-foreground">{window.previousLabel}. Calendar views compare the same elapsed time.</p>
+            <p className="mt-1 text-sm text-muted-foreground">{window.previousLabel}. Current calendar periods compare the same elapsed time.</p>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[480px] text-left text-sm">
