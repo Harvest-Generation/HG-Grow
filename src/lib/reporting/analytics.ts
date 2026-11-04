@@ -1,9 +1,10 @@
 import {
-  inRange, isHeld, monthRange, yearRange, zonedParts,
+  inRange, isHeld, monthRange, yearRange, zonedMidnight, zonedParts,
   type ReportAttendance, type ReportCompletion, type ReportModule, type ReportSession,
 } from './metrics'
 
 export type AnalyticsPeriod = 'year' | 'month' | '7d'
+export type AnalyticsSelection = { period: AnalyticsPeriod; year: number; month: number }
 
 export type AnalyticsWindow = {
   label: string
@@ -20,6 +21,8 @@ export type AnalyticsTotals = {
   modules: number
   lessons: number
 }
+
+export type AnalyticsTrendPoint = AnalyticsTotals & { label: string }
 
 export type ModuleTeachingRow = {
   key: string
@@ -39,9 +42,10 @@ type GroupCompletion = { key: string; learnerId: string; completedAt: string }
 const dateLabel = (value: string, timeZone: string) =>
   new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone }).format(new Date(value))
 
-/** Current calendar year/month or rolling seven days; comparisons use equal elapsed time. */
-export function analyticsWindow(period: AnalyticsPeriod, now: Date, timeZone: string): AnalyticsWindow {
-  const { year, month } = zonedParts(now, timeZone)
+/** Selected calendar year/month or rolling seven days; current periods compare equal elapsed time. */
+export function analyticsWindow(selection: AnalyticsSelection, now: Date, timeZone: string): AnalyticsWindow {
+  const { period, year, month } = selection
+  const currentDate = zonedParts(now, timeZone)
   if (period === '7d') {
     const previousTo = new Date(now.getTime() - 7 * 86_400_000)
     const from = previousTo.toISOString()
@@ -56,15 +60,19 @@ export function analyticsWindow(period: AnalyticsPeriod, now: Date, timeZone: st
   const current = period === 'year' ? yearRange(year, timeZone) : monthRange(year, month, timeZone)
   const previous = period === 'year' ? yearRange(year - 1, timeZone)
     : monthRange(month === 1 ? year - 1 : year, month === 1 ? 12 : month - 1, timeZone)
-  const elapsed = now.getTime() - Date.parse(current.from)
-  const previousTo = new Date(Math.min(Date.parse(previous.to), Date.parse(previous.from) + elapsed)).toISOString()
+  const isCurrent = year === currentDate.year && (period === 'year' || month === currentDate.month)
+  const currentTo = isCurrent ? now.toISOString() : current.to
+  const elapsed = Date.parse(currentTo) - Date.parse(current.from)
+  const previousTo = isCurrent
+    ? new Date(Math.min(Date.parse(previous.to), Date.parse(previous.from) + elapsed)).toISOString()
+    : previous.to
   const monthName = (value: number) => new Intl.DateTimeFormat('en-US', { month: 'long', timeZone: 'UTC' })
     .format(new Date(Date.UTC(2020, value - 1, 1)))
   return {
     label: period === 'year' ? String(year) : `${monthName(month)} ${year}`,
-    previousLabel: period === 'year' ? `${year - 1}, same time elapsed`
-      : `${monthName(month === 1 ? 12 : month - 1)} ${month === 1 ? year - 1 : year}, same time elapsed`,
-    from: current.from, to: now.toISOString(), previousFrom: previous.from, previousTo,
+    previousLabel: period === 'year' ? `${year - 1}${isCurrent ? ', same time elapsed' : ''}`
+      : `${monthName(month === 1 ? 12 : month - 1)} ${month === 1 ? year - 1 : year}${isCurrent ? ', same time elapsed' : ''}`,
+    from: current.from, to: currentTo, previousFrom: previous.from, previousTo,
   }
 }
 
@@ -107,13 +115,13 @@ export function groupCompletionEvents(groups: Group[], completions: ReportComple
 }
 
 export function buildPeriodAnalytics({
-  period, now, timeZone, members, modules, sessions, attendances, completions, names,
+  selection, now, timeZone, members, modules, sessions, attendances, completions, names,
 }: {
-  period: AnalyticsPeriod; now: Date; timeZone: string; members: Member[]
+  selection: AnalyticsSelection; now: Date; timeZone: string; members: Member[]
   modules: ReportModule[]; sessions: ReportSession[]; attendances: ReportAttendance[]
   completions: ReportCompletion[]; names: Map<string, string>
 }) {
-  const window = analyticsWindow(period, now, timeZone)
+  const window = analyticsWindow(selection, now, timeZone)
   const groups = completionGroups(modules)
   const groupEvents = groupCompletionEvents(groups, completions)
   const lessonIds = new Set(groups.flatMap(group => group.lessonIds))
@@ -129,6 +137,40 @@ export function buildPeriodAnalytics({
         .map(row => `${row.learner_id}:${row.module_id}`)).size,
     }
   }
+
+  const trend: AnalyticsTrendPoint[] = []
+  function addTrendPoint(label: string, from: string, to: string) {
+    if (Date.parse(from) < Date.parse(window.to)) {
+      trend.push({ label, ...totals(from, Date.parse(to) < Date.parse(window.to) ? to : window.to) })
+    }
+  }
+  if (selection.period === 'year') {
+    for (let month = 1; month <= 12; month++) {
+      const range = monthRange(selection.year, month, timeZone)
+      const label = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' })
+        .format(new Date(Date.UTC(selection.year, month - 1, 1)))
+      addTrendPoint(label, range.from, range.to)
+    }
+  } else if (selection.period === 'month') {
+    const days = new Date(Date.UTC(selection.year, selection.month, 0)).getUTCDate()
+    for (let day = 1; day <= days; day++) {
+      addTrendPoint(String(day), zonedMidnight(selection.year, selection.month, day, timeZone),
+        zonedMidnight(selection.year, selection.month, day + 1, timeZone))
+    }
+  } else {
+    for (let day = 0; day < 7; day++) {
+      const from = new Date(Date.parse(window.from) + day * 86_400_000)
+      const to = new Date(from.getTime() + 86_400_000)
+      addTrendPoint(dateLabel(new Date(to.getTime() - 1).toISOString(), timeZone), from.toISOString(), to.toISOString())
+    }
+  }
+
+  const availableYears = [...new Set([
+    zonedParts(now, timeZone).year,
+    ...members.map(row => zonedParts(new Date(row.created_at), timeZone).year),
+    ...sessions.map(row => zonedParts(new Date(row.starts_at), timeZone).year),
+    ...completions.filter(row => row.completed_at).map(row => zonedParts(new Date(row.completed_at!), timeZone).year),
+  ])].sort((a, b) => b - a)
 
   const signedUp = members.filter(row => inRange(row.created_at, window.from, window.to))
   const signupIds = new Set(signedUp.map(row => row.id))
@@ -156,6 +198,6 @@ export function buildPeriodAnalytics({
 
   return {
     window, current: totals(window.from, window.to), previous: totals(window.previousFrom, window.previousTo),
-    signup: { signedUp: signedUp.length, lessonLearners, moduleLearners }, moduleRows,
+    signup: { signedUp: signedUp.length, lessonLearners, moduleLearners }, moduleRows, trend, availableYears,
   }
 }
