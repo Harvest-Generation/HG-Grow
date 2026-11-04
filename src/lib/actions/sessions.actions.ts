@@ -97,7 +97,7 @@ export async function getSessionModuleOptions(): Promise<SessionModuleOption[]> 
   try {
     const { supabase, user } = await requirePermission('manage_sessions')
     const { data: modules, error } = await supabase.from('modules')
-      .select('id, title, module_code, parent_id, module_order').is('deleted_at', null).order('module_order')
+      .select('id, title, module_code, parent_id, module_order, archived_at').is('deleted_at', null).order('module_order')
     if (error) throw error
     let teachable = (_moduleId: string) => true
     if (!isSuperAdmin(user.role)) {
@@ -108,7 +108,7 @@ export async function getSessionModuleOptions(): Promise<SessionModuleOption[]> 
       teachable = moduleId => granted.has(moduleId)
     }
     // Sessions are held for lessons; tracks are offered only to group them.
-    const lessons = (modules || []).filter(module => module.parent_id && teachable(module.id))
+    const lessons = (modules || []).filter(module => module.parent_id && !module.archived_at && teachable(module.id))
     const tracks = new Set(lessons.map(lesson => lesson.parent_id))
     return (modules || []).filter(module => lessons.includes(module) || (!module.parent_id && tracks.has(module.id)))
   } catch (err) {

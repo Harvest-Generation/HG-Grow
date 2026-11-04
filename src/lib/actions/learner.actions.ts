@@ -68,7 +68,9 @@ export async function getLearnerDashboardData(): Promise<ActionResult<LearnerDas
     const [modulesResult, progressResult, completionsResult] = await Promise.all([
       supabase.from('modules')
         .select('id, parent_id, title, module_code, description, category, module_order, estimated_minutes, module_group')
-        .eq('is_published', true).is('deleted_at', null).order('module_order', { ascending: true }),
+        .eq('is_published', true).is('deleted_at', null)
+        .is('archived_at', null).is('hidden_at', null)
+        .order('module_order', { ascending: true }),
       supabase.from('learner_progress').select('module_id, status, started_at, completed_at').eq('learner_id', user.id),
       // Historical provenance: source session -> session teachers (never permanent assignments).
       supabase.rpc('get_my_completions'),
@@ -90,7 +92,8 @@ export async function getLearnerDashboardData(): Promise<ActionResult<LearnerDas
 
     const progressByModule = new Map((progressResult.data || []).map(row => [row.module_id, row]))
     const provenanceByModule = new Map(((completionsResult.data ?? []) as unknown as CompletionRow[]).map(row => [row.module_id, row]))
-    const rows = modulesResult.data || []
+    const availableTracks = new Set((modulesResult.data || []).filter(row => !row.parent_id).map(row => row.id))
+    const rows = (modulesResult.data || []).filter(row => !row.parent_id || availableTracks.has(row.parent_id))
     const titleById = new Map(rows.map(row => [row.id, row.title]))
 
     const toModule = (row: typeof rows[number]): LearnerModule => {

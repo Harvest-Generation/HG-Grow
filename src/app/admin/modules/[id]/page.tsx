@@ -9,6 +9,8 @@ import { getLessons, getModules } from '@/lib/actions/modules'
 import { ModuleSortableList } from '@/components/admin/ModuleSortableList'
 import { CreateModuleDialog } from '@/components/admin/CreateModuleDialog'
 import { ModuleEnrollmentsTable } from '@/components/admin/ModuleEnrollmentsTable'
+import { ModuleRowActions } from '@/components/admin/ModuleRowActions'
+import { Archive, EyeOff } from 'lucide-react'
 
 export default async function ModuleDetailPage({ params }: { params: Promise<{ id: string }> }) {
   await requirePermission('manage_curriculum')
@@ -60,14 +62,46 @@ export default async function ModuleDetailPage({ params }: { params: Promise<{ i
            <div className="flex items-center gap-3">
               <span className="text-sm font-medium text-muted-foreground">{isCurriculum ? 'Track' : 'Lesson'} Details</span>
               <div className="w-1 h-1 rounded-full bg-slate-300" />
-              <span className="text-sm font-medium text-emerald-700">{module.is_published ? 'Live' : 'Draft'}</span>
+              <span className="text-sm font-medium text-emerald-700">{module.archived_at ? 'Archived' : module.hidden_at ? 'Hidden' : module.is_published ? 'Live' : 'Draft'}</span>
            </div>
            <h1 className="text-3xl font-semibold tracking-tight text-slate-900">{module.title}</h1>
            <p className="text-muted-foreground text-sm">Manage {isCurriculum ? 'the Track and its Lessons' : 'lesson details and study material'}.</p>
         </div>
         <div className="w-full md:w-auto">
+          <ModuleRowActions
+            moduleId={module.id}
+            moduleTitle={module.title}
+            currentVersion={0}
+            isTrack={isCurriculum}
+            archivedAt={module.archived_at}
+            hiddenAt={module.hidden_at}
+          />
         </div>
       </div>
+
+      {module.archived_at && (
+        <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-center justify-between gap-3 text-amber-900">
+          <div className="flex items-center gap-3">
+            <Archive className="w-5 h-5 text-amber-700 shrink-0" />
+            <div>
+              <p className="text-sm font-semibold">This lesson is archived</p>
+              <p className="text-xs text-amber-700">Archived lessons are hidden from learners and the active curriculum sequence.</p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {module.hidden_at && (
+        <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-center justify-between gap-3 text-amber-900">
+          <div className="flex items-center gap-3">
+            <EyeOff className="w-5 h-5 text-amber-700 shrink-0" />
+            <div>
+              <p className="text-sm font-semibold">This track is hidden</p>
+              <p className="text-xs text-amber-700">This track and all its lessons are hidden from learners.</p>
+            </div>
+          </div>
+        </div>
+      )}
 
       <Tabs defaultValue={isCurriculum ? "lessons" : "preview"} className="w-full">
         <div className="flex mb-5">
@@ -149,7 +183,7 @@ export default async function ModuleDetailPage({ params }: { params: Promise<{ i
                      </div>
                      <div className="flex justify-between border-b pb-3">
                         <span className="text-sm text-muted-foreground">Status</span>
-                        <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-slate-100">{module.is_published ? 'Public' : 'Hidden'}</span>
+                        <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-slate-100">{module.archived_at ? 'Archived' : module.hidden_at ? 'Hidden' : module.is_published ? 'Public' : 'Draft'}</span>
                      </div>
                   </div>
                </div>

@@ -64,18 +64,19 @@ export async function markModuleInProgress(moduleId: string, skipRevalidate = fa
     const parsedModuleId = uuidSchema.safeParse(moduleId)
     if (!parsedModuleId.success) return { success: false, error: 'Invalid module ID.' }
 
-    const { user } = await requireActiveUser()
+    const { user, supabase } = await requireActiveUser()
     const { createAdminClient } = await import('@/lib/supabase/admin')
     const adminClient = createAdminClient()
 
     const { data: moduleData, error: moduleError } = await adminClient
       .from('modules')
-      .select('id, is_published, deleted_at')
+      .select('id, is_published, deleted_at, archived_at')
       .eq('id', parsedModuleId.data)
       .maybeSingle()
 
     if (moduleError) throw moduleError
-    if (!moduleData || !moduleData.is_published || moduleData.deleted_at) {
+    const { data: visible } = await supabase.rpc('curriculum_item_visible', { target_module_id: parsedModuleId.data })
+    if (!moduleData || !moduleData.is_published || moduleData.deleted_at || moduleData.archived_at || !visible) {
       return { success: false, error: 'Module is not available.' }
     }
 

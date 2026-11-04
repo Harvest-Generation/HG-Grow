@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState, useTransition } from 'react'
-import { MoreHorizontal, Trash2, Eye, UploadCloud, QrCode } from 'lucide-react'
+import { MoreHorizontal, Trash2, Eye, EyeOff, Archive, ArchiveRestore, UploadCloud, QrCode } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -21,10 +21,10 @@ import {
 } from '@/components/ui/dialog'
 import { UploadPdfDialog } from './UploadPdfDialog'
 import { SessionFormDialog } from '@/components/sessions/SessionFormDialog'
-import { deleteModule } from '@/lib/actions/modules'
+import { deleteModule, setLessonArchived, setTrackHidden } from '@/lib/actions/modules'
 import { toast } from 'sonner'
 import Link from 'next/link'
-import { cn } from '@/lib/utils'
+import { useRouter } from 'next/navigation'
 
 interface ModuleRowActionsProps {
   moduleId: string
@@ -32,13 +32,31 @@ interface ModuleRowActionsProps {
   currentVersion: number
   onDeleted?: () => void
   isTrack?: boolean
+  archivedAt?: string | null
+  hiddenAt?: string | null
+  onVisibilityChange?: (inactive: boolean) => void
 }
 
-export function ModuleRowActions({ moduleId, moduleTitle, currentVersion, onDeleted, isTrack }: ModuleRowActionsProps) {
+export function ModuleRowActions({ moduleId, moduleTitle, currentVersion, onDeleted, isTrack, archivedAt, hiddenAt, onVisibilityChange }: ModuleRowActionsProps) {
+  const router = useRouter()
+  const inactive = Boolean(isTrack ? hiddenAt : archivedAt)
   const [isUploadPdfOpen, setIsUploadPdfOpen] = useState(false)
   const [isCreateSessionOpen, setIsCreateSessionOpen] = useState(false)
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
   const [isPending, startTransition] = useTransition()
+
+  function toggleVisibility() {
+    startTransition(async () => {
+      const result = isTrack ? await setTrackHidden(moduleId, !inactive) : await setLessonArchived(moduleId, !inactive)
+      if (!result.success) {
+        toast.error(result.error)
+        return
+      }
+      toast.success(isTrack ? (inactive ? 'Track shown to learners' : 'Track hidden from learners') : (inactive ? 'Lesson unarchived' : 'Lesson archived'))
+      onVisibilityChange?.(!inactive)
+      router.refresh()
+    })
+  }
 
   function confirmDelete() {
     startTransition(async () => {
@@ -107,6 +125,12 @@ export function ModuleRowActions({ moduleId, moduleTitle, currentVersion, onDele
                 </DropdownMenuItem>
               </>
             )}
+
+            <DropdownMenuItem className="cursor-pointer" onClick={toggleVisibility} disabled={isPending}>
+              {isTrack ? (inactive ? <Eye className="w-4 h-4 mr-2" /> : <EyeOff className="w-4 h-4 mr-2" />) :
+                (inactive ? <ArchiveRestore className="w-4 h-4 mr-2" /> : <Archive className="w-4 h-4 mr-2" />)}
+              {isTrack ? (inactive ? 'Show Track' : 'Hide Track') : (inactive ? 'Unarchive Lesson' : 'Archive Lesson')}
+            </DropdownMenuItem>
 
             <DropdownMenuSeparator />
 

@@ -438,6 +438,7 @@ export type Database = {
       }
       modules: {
         Row: {
+          archived_at: string | null
           category: string | null
           created_at: string
           created_by: string | null
@@ -446,6 +447,7 @@ export type Database = {
           estimated_minutes: number | null
           id: string
           is_published: boolean
+          hidden_at: string | null
           module_code: string | null
           module_group: string | null
           module_order: number
@@ -456,6 +458,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          archived_at?: string | null
           category?: string | null
           created_at?: string
           created_by?: string | null
@@ -464,6 +467,7 @@ export type Database = {
           estimated_minutes?: number | null
           id?: string
           is_published?: boolean
+          hidden_at?: string | null
           module_code?: string | null
           module_group?: string | null
           module_order?: number
@@ -474,6 +478,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          archived_at?: string | null
           category?: string | null
           created_at?: string
           created_by?: string | null
@@ -482,6 +487,7 @@ export type Database = {
           estimated_minutes?: number | null
           id?: string
           is_published?: boolean
+          hidden_at?: string | null
           module_code?: string | null
           module_group?: string | null
           module_order?: number
@@ -856,6 +862,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      curriculum_item_visible: { Args: { target_module_id: string }; Returns: boolean }
       can_delete_unused_account: { Args: { target_user_id: string }; Returns: boolean }
       add_session_attendees: {
         Args: { learner_ids: string[]; target_session_id: string }

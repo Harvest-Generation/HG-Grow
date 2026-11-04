@@ -216,6 +216,58 @@ export async function deleteModule(id: string): Promise<ActionResult<void>> {
   }
 }
 
+/** Archive a Lesson without deleting its sessions, progress, notes, or order. */
+export async function setLessonArchived(id: string, archived: boolean): Promise<ActionResult<void>> {
+  const auth = await requireCurriculumPermission()
+  if (auth.error) return { success: false, error: auth.error }
+  if (!z.string().uuid().safeParse(id).success) return { success: false, error: 'Invalid lesson ID' }
+
+  try {
+    const { data, error } = await auth.supabase.from('modules')
+      .update({ archived_at: archived ? new Date().toISOString() : null })
+      .eq('id', id).not('parent_id', 'is', null).is('deleted_at', null)
+      .select('id').maybeSingle()
+    if (error) throw error
+    if (!data) return { success: false, error: 'Lesson not found' }
+    await logEvent(auth.userId, 'module_updated', 'modules', id, { action: archived ? 'archived' : 'unarchived' })
+    revalidatePath('/admin/modules')
+    revalidatePath(`/admin/modules/${id}`)
+    revalidatePath('/learner')
+    revalidatePath('/learner/modules')
+    revalidatePath('/learner/progress')
+    return { success: true, data: undefined }
+  } catch (error) {
+    console.error('[setLessonArchived]', error)
+    return { success: false, error: 'Could not update lesson archive status' }
+  }
+}
+
+/** Hide a Track from learners while keeping it available to curriculum admins. */
+export async function setTrackHidden(id: string, hidden: boolean): Promise<ActionResult<void>> {
+  const auth = await requireCurriculumPermission()
+  if (auth.error) return { success: false, error: auth.error }
+  if (!z.string().uuid().safeParse(id).success) return { success: false, error: 'Invalid track ID' }
+
+  try {
+    const { data, error } = await auth.supabase.from('modules')
+      .update({ hidden_at: hidden ? new Date().toISOString() : null })
+      .eq('id', id).is('parent_id', null).is('deleted_at', null)
+      .select('id').maybeSingle()
+    if (error) throw error
+    if (!data) return { success: false, error: 'Track not found' }
+    await logEvent(auth.userId, 'module_updated', 'modules', id, { action: hidden ? 'hidden' : 'shown' })
+    revalidatePath('/admin/modules')
+    revalidatePath(`/admin/modules/${id}`)
+    revalidatePath('/learner')
+    revalidatePath('/learner/modules')
+    revalidatePath('/learner/progress')
+    return { success: true, data: undefined }
+  } catch (error) {
+    console.error('[setTrackHidden]', error)
+    return { success: false, error: 'Could not update track visibility' }
+  }
+}
+
 export async function reorderModules(moduleIds: string[]): Promise<ActionResult<void>> {
   const auth = await requireCurriculumPermission()
   if (auth.error) return { success: false, error: auth.error }
