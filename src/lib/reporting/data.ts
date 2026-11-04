@@ -41,7 +41,7 @@ export async function loadReportData(scope: ReportScope): Promise<ReportData> {
   // own-scope sessions and attendance are read with the caller's client (RLS).
   const service = createAdminClient()
   const modules = await fetchAllRows((from, to) => service.from('modules')
-    .select('id, parent_id, title, module_code, module_order, is_published').is('deleted_at', null).order('id').range(from, to))
+    .select('id, parent_id, title, module_code, module_order, module_group, is_published').is('deleted_at', null).order('id').range(from, to))
 
   let sessions: ReportSession[]
   let attendances: ReportAttendance[]
