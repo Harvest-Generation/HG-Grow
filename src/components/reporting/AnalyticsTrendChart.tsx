@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { AnalyticsPeriod, AnalyticsTrendPoint } from '@/lib/reporting/analytics'
+import { NativeSelect } from '@/components/ui/native-select'
 
 type Metric = 'sessions' | 'checkins' | 'modules'
 const measures: { value: Metric; label: string }[] = [
@@ -27,10 +28,10 @@ export function AnalyticsTrendChart({ points, period, label }: {
         </figcaption>
         <label className="text-sm font-medium text-foreground">
           <span className="mb-1.5 block">Measure</span>
-          <select value={metric} onChange={event => setMetric(event.target.value as Metric)}
-            className="min-h-11 w-full min-w-44 rounded-lg border border-border bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
+          <NativeSelect value={metric} onChange={event => setMetric(event.target.value as Metric)}
+            className="min-h-11 min-w-44 rounded-lg border border-border bg-card pl-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
             {measures.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-          </select>
+          </NativeSelect>
         </label>
       </div>
       {points.some(point => point[metric] > 0) ? (

@@ -1,9 +1,10 @@
 import type { ParsedReportFilters } from '@/lib/reporting/filters'
 import { moduleLabel } from '@/lib/curriculum/hierarchy'
 import { DateFilterField } from '@/components/reporting/DateFilterField'
+import { NativeSelect } from '@/components/ui/native-select'
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
-const selectClass = 'h-11 w-full min-w-0 rounded-lg border border-border bg-white px-3 text-sm focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20'
+const selectClass = 'h-11 min-w-0 rounded-lg border border-border bg-white pl-3 text-sm focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20'
 const labelClass = 'flex min-w-0 flex-col gap-1.5 text-sm font-medium text-foreground'
 
 /** Server-rendered GET form: filters live in the URL (shareable, no client JS required). */
@@ -23,49 +24,49 @@ export function ReportFilterForm({ filters, dates = {}, tracks, modules, teacher
     <form method="get" action={action} className="rounded-xl border border-border bg-card p-5 sm:p-6" aria-label="Report filters">
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
       <label className={labelClass}>Year
-        <select name="year" defaultValue={filters.year} className={selectClass}>
+        <NativeSelect name="year" defaultValue={filters.year} className={selectClass}>
           {years.map(year => <option key={year} value={year}>{year}</option>)}
-        </select>
+        </NativeSelect>
       </label>
       <label className={labelClass}>Month
-        <select name="month" defaultValue={filters.month ?? ''} className={selectClass}>
+        <NativeSelect name="month" defaultValue={filters.month ?? ''} className={selectClass}>
           <option value="">Whole year</option>
           {MONTHS.map((name, index) => <option key={name} value={index + 1}>{name}</option>)}
-        </select>
+        </NativeSelect>
       </label>
       <DateFilterField name="from" label="From" defaultValue={dates.from} />
       <DateFilterField name="to" label="To" defaultValue={dates.to} />
       <label className={labelClass}>Track
-        <select name="track" defaultValue={filters.trackId ?? ''} className={selectClass}>
+        <NativeSelect name="track" defaultValue={filters.trackId ?? ''} className={selectClass}>
           <option value="">All Tracks</option>
           {tracks.map(track => <option key={track.id} value={track.id}>{track.title}</option>)}
-        </select>
+        </NativeSelect>
       </label>
       <label className={labelClass}>Module
-        <select name="module" defaultValue={filters.moduleId ?? ''} className={selectClass}>
+        <NativeSelect name="module" defaultValue={filters.moduleId ?? ''} className={selectClass}>
           <option value="">All Modules</option>
           {modules.map(module => (
             <option key={module.id} value={module.id}>{trackTitle.get(module.parent_id) ?? 'Track'} · {moduleLabel(module)}</option>
           ))}
-        </select>
+        </NativeSelect>
       </label>
       {teachers && (
         <label className={labelClass}>Session teacher
-          <select name="teacher" defaultValue={filters.teacherId ?? ''} className={selectClass}>
+          <NativeSelect name="teacher" defaultValue={filters.teacherId ?? ''} className={selectClass}>
             <option value="">All teachers</option>
             {teachers.map(teacher => <option key={teacher.id} value={teacher.id}>{teacher.name}</option>)}
-          </select>
+          </NativeSelect>
         </label>
       )}
       {showStatus && (
         <label className={labelClass}>Session status
-          <select name="status" defaultValue={filters.status ?? ''} className={selectClass}>
+          <NativeSelect name="status" defaultValue={filters.status ?? ''} className={selectClass}>
             <option value="">Any status</option>
             <option value="scheduled">Scheduled</option>
             <option value="active">Active</option>
             <option value="completed">Completed</option>
             <option value="cancelled">Cancelled</option>
-          </select>
+          </NativeSelect>
         </label>
       )}
       </div>
