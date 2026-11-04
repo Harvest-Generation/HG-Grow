@@ -42,7 +42,7 @@ export function DatePicker({ id, label, value, onChange, min, disabled }: {
         disabled={disabled}
         aria-label={`${label}: ${date ? format(date, 'd MMMM yyyy') : 'choose a date'}`}
         className={cn(
-          'group flex h-11 w-full items-center gap-3 rounded-lg border border-input bg-background px-3 text-left text-sm shadow-none transition-colors hover:border-primary/40 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 data-popup-open:border-primary/40 data-popup-open:bg-background disabled:pointer-events-none disabled:opacity-50',
+          'group flex h-11 w-full items-center gap-3 rounded-lg border border-input bg-background pl-3 pr-4 text-left text-sm shadow-none transition-colors hover:border-primary/40 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 data-popup-open:border-primary/40 data-popup-open:bg-background disabled:pointer-events-none disabled:opacity-50',
           date ? 'font-medium text-slate-900' : 'text-slate-500'
         )}
       >
