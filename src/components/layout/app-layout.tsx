@@ -86,11 +86,8 @@ export function AppLayout({ children, user, permissions = [] }: AppLayoutProps) 
     <div className="flex flex-col h-full bg-card border-r border-border relative z-20">
       <div className="px-6 py-8">
         <Link href={roleHome(user.role)} className="flex items-center gap-3 group transition-opacity hover:opacity-90">
-          <div className="relative">
-            <Image src="/hg-logo.png" alt="Harvest Generation" width={40} height={40} className="object-cover rounded-lg" />
-          </div>
-          <div className="flex flex-col gap-0.5">
-            <h1 className="text-xl font-extrabold tracking-tight text-slate-800 leading-none">
+          <div className="flex flex-col gap-1">
+            <h1 className="font-sans text-[15px] font-bold uppercase tracking-[0.025em] text-foreground leading-none">
               Harvest Generation
             </h1>
             <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">
@@ -184,8 +181,7 @@ export function AppLayout({ children, user, permissions = [] }: AppLayoutProps) 
             </SheetContent>
           </Sheet>
           <Link href={roleHome(user.role)} className="flex items-center gap-2 group min-w-0">
-            <Image src="/hg-logo.png" alt="" width={28} height={28} className="object-cover rounded-lg shrink-0" />
-            <span className="text-lg font-semibold tracking-tight group-hover:text-primary transition-colors text-foreground truncate">Harvest Generation</span>
+            <span className="text-[15px] font-bold uppercase tracking-[0.025em] text-foreground truncate">Harvest Generation</span>
           </Link>
           <Link
             href={user.role === 'super_admin' ? '/admin/settings' : '/learner/settings'}
